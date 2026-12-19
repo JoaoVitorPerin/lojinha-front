@@ -1,8 +1,8 @@
 import { isPlatformBrowser } from '@angular/common';
 import { Injectable, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
-import { Produto } from '../../models/produto.model';
-import { TenantService } from '../../core/tenant/tenant.service';
-import { ItemCarrinho } from '../../models/itemCarrinho.model';
+import { Produto } from '../../../models/produto.model';
+import { TenantService } from '../../../core/tenant/tenant.service';
+import { ItemCarrinho } from '../../../models/itemCarrinho.model';
 
 const QTD_MAXIMA = 99;
 

@@ -1,7 +1,7 @@
 import { isPlatformBrowser } from '@angular/common';
 import { Injectable, PLATFORM_ID, effect, inject, signal } from '@angular/core';
-import { TenantService } from '../../core/tenant/tenant.service';
-import { Endereco } from '../../models/endereco.model';
+import { TenantService } from '../../../core/tenant/tenant.service';
+import { Endereco } from '../../../models/endereco.model';
 
 interface EnderecosSalvos {
   enderecos: Endereco[];

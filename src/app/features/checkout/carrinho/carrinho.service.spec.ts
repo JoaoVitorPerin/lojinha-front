@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { TenantService } from '../../core/tenant/tenant.service';
-import { Produto } from '../../models/produto.model';
+import { TenantService } from '../../../core/tenant/tenant.service';
+import { Produto } from '../../../models/produto.model';
 import { CarrinhoService } from './carrinho.service';
 
 describe('CarrinhoService', () => {

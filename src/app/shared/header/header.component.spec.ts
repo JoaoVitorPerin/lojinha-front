@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { CarrinhoService } from '../../features/carrinho/carrinho.service';
+import { CarrinhoService } from '../../features/checkout/carrinho/carrinho.service';
 import { Loja } from '../../models/loja.model';
 import { TenantService } from '../../core/tenant/tenant.service';
 

@@ -1,0 +1,135 @@
+@if (tenant.loja(); as loja) {
+    <app-header [mostrarBusca]="false"></app-header>
+
+    <main class="pagina-revisao">
+        <nav class="etapas content-container" aria-label="Etapas da compra">
+            <ol>
+                @for (etapa of etapas; track etapa.nome) {
+                    <li
+                        [class.concluida]="$index < 2"
+                        [class.atual]="$index === 2"
+                        [attr.aria-current]="$index === 2 ? 'step' : null"
+                    >
+                        <i [class]="etapa.icone" aria-hidden="true"></i>
+                        <span>{{ etapa.nome }}</span>
+                    </li>
+                }
+            </ol>
+        </nav>
+
+        <div class="layout-revisao content-container">
+            <div class="conteudo-revisao">
+                <div class="cartoes-informacao">
+                    <section class="cartao-informacao">
+                        <h1>Informações na nota fiscal do pedido</h1>
+                        <p>
+                            Os dados pessoais do titular ainda não estão cadastrados.
+                            <a [routerLink]="['/', loja.slug, 'minha-conta']">Acesse Minha conta</a>
+                            para consultar as opções disponíveis.
+                        </p>
+                    </section>
+
+                    <section class="cartao-informacao">
+                        <h2>Seu pedido será entregue em:</h2>
+                        @if (endereco(); as endereco) {
+                            <dl class="dados-endereco">
+                                <div><dt>Identificação:</dt><dd>{{ endereco.identificacao }}</dd></div>
+                                <div>
+                                    <dt>Endereço:</dt>
+                                    <dd>{{ endereco.logradouro }}, {{ endereco.numero }}</dd>
+                                </div>
+                                @if (endereco.complemento) {
+                                    <div><dt>Complemento:</dt><dd>{{ endereco.complemento }}</dd></div>
+                                }
+                                <div><dt>Bairro:</dt><dd>{{ endereco.bairro }}</dd></div>
+                                <div><dt>Cidade:</dt><dd>{{ endereco.cidade }}/{{ endereco.uf }}</dd></div>
+                                <div><dt>CEP:</dt><dd>{{ endereco.cep }}</dd></div>
+                            </dl>
+                        } @else {
+                            <p>Nenhum endereço selecionado.</p>
+                        }
+                        <a class="alterar-endereco" [routerLink]="['/', loja.slug, 'checkout', 'endereco']">
+                            Alterar endereço
+                        </a>
+                    </section>
+                </div>
+
+                <section class="cartao-entrega">
+                    <h2><i class="pi pi-truck" aria-hidden="true"></i> Entrega</h2>
+                    <p>
+                        A previsão e o valor do frete serão confirmados quando as opções de entrega
+                        estiverem disponíveis.
+                    </p>
+                </section>
+
+                <section class="cartao-itens" aria-labelledby="titulo-itens-revisao">
+                    <h2 id="titulo-itens-revisao">Produtos do pedido</h2>
+                    @if (itens().length > 0) {
+                        <div class="lista-itens">
+                            @for (item of itens(); track item.produtoId) {
+                                <article class="item-revisao">
+                                    @if (item.imagemUrl) {
+                                        <img [src]="item.imagemUrl" [alt]="item.nome">
+                                    } @else {
+                                        <span class="imagem-sem-produto pi pi-image" aria-hidden="true"></span>
+                                    }
+                                    <div class="dados-item">
+                                        <h3>{{ item.nome }}</h3>
+                                        <p>{{ item.quantidade }} unidade(s) · {{ item.precoCentavos / 100 | currency: 'BRL' }} cada</p>
+                                    </div>
+                                    <strong>
+                                        {{ item.precoCentavos * item.quantidade / 100 | currency: 'BRL' }}
+                                    </strong>
+                                </article>
+                            }
+                        </div>
+                    } @else {
+                        <p class="carrinho-vazio">Seu carrinho está vazio.</p>
+                    }
+                </section>
+            </div>
+
+            <aside class="coluna-resumo" aria-label="Resumo do pedido">
+                <section class="painel-resumo">
+                    <h2><i class="pi pi-file" aria-hidden="true"></i> Resumo do pedido</h2>
+                    <div class="linha-resumo">
+                        <span>Valor dos produtos ({{ carrinho.quantidadeTotal() }}):</span>
+                        <strong>{{ totalProdutos() / 100 | currency: 'BRL' }}</strong>
+                    </div>
+                    <div class="linha-resumo">
+                        <span>Frete:</span>
+                        <strong class="frete-a-calcular">A calcular</strong>
+                    </div>
+                    <hr>
+                    <div class="linha-resumo total">
+                        <span>Total:</span>
+                        <strong>{{ totalProdutos() / 100 | currency: 'BRL' }}</strong>
+                    </div>
+                </section>
+
+                <section class="painel-finalizar">
+                    <label class="confirmacao-revisao">
+                        <input
+                            type="checkbox"
+                            [checked]="confirmacao()"
+                            (change)="alterarConfirmacao($event)"
+                        >
+                        <span>Confirmo que revisei os produtos e o endereço de entrega.</span>
+                    </label>
+                    <button
+                        class="botao-finalizar"
+                        type="button"
+                        [disabled]="!endereco() || itens().length === 0 || !confirmacao()"
+                        (click)="finalizar()"
+                    >
+                        Finalizar pedido
+                    </button>
+                    @if (mensagem()) {
+                        <p class="mensagem-finalizar" role="status">{{ mensagem() }}</p>
+                    }
+                    <a class="voltar" [routerLink]="['/', loja.slug, 'checkout', 'endereco']">Voltar</a>
+                </section>
+            </aside>
+        </div>
+    </main>
+}

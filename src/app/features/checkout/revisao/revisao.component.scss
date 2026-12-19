@@ -1,0 +1,371 @@
+:host {
+    display: block;
+    min-height: 100vh;
+}
+
+.pagina-revisao {
+    min-height: calc(100vh - 72px);
+    background: #f3f4f6;
+    color: #263238;
+}
+
+.etapas {
+    overflow-x: auto;
+    padding-block: 1.5rem;
+}
+
+.etapas ol {
+    display: flex;
+    min-width: 760px;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.etapas li {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.5rem;
+    color: #75828c;
+    font-size: 0.875rem;
+    white-space: nowrap;
+}
+
+.etapas li:not(:last-child)::after {
+    height: 1px;
+    flex: 1;
+    margin-inline: 0.75rem;
+    background: #aab4bb;
+    content: '';
+}
+
+.etapas li.atual,
+.etapas li.concluida {
+    color: var(--cor-primaria, #0866bd);
+    font-weight: 700;
+}
+
+.layout-revisao {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+    gap: 1rem;
+    padding-bottom: 2rem;
+}
+
+.conteudo-revisao,
+.coluna-resumo {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.cartoes-informacao {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.cartao-informacao,
+.cartao-entrega,
+.cartao-itens,
+.painel-resumo,
+.painel-finalizar {
+    min-width: 0;
+    border: 1px solid #e1e5e8;
+    border-radius: 0.45rem;
+    background: #fff;
+    box-shadow: 0 2px 5px rgb(15 23 42 / 7%);
+}
+
+.cartao-informacao {
+    padding: 1rem;
+}
+
+.cartao-informacao h1,
+.cartao-informacao h2,
+.cartao-entrega h2,
+.cartao-itens h2 {
+    margin: 0 0 0.55rem;
+    color: #334155;
+    font-size: 0.95rem;
+}
+
+.cartao-informacao p {
+    margin: 0;
+    color: #475569;
+    font-size: 0.88rem;
+    line-height: 1.55;
+}
+
+.cartao-informacao a,
+.alterar-endereco,
+.voltar {
+    color: var(--cor-primaria, #0866bd);
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.cartao-informacao a:hover,
+.alterar-endereco:hover,
+.voltar:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+
+.dados-endereco {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0;
+    color: #475569;
+    font-size: 0.86rem;
+}
+
+.dados-endereco div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.3rem;
+}
+
+.dados-endereco dt {
+    font-weight: 650;
+}
+
+.dados-endereco dd {
+    margin: 0;
+}
+
+.alterar-endereco {
+    display: inline-block;
+    margin-top: 0.65rem;
+    font-size: 0.84rem;
+}
+
+.cartao-entrega,
+.cartao-itens {
+    padding: 1rem;
+}
+
+.cartao-entrega h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.cartao-entrega h2 i,
+.painel-resumo h2 i {
+    color: var(--cor-primaria, #0866bd);
+}
+
+.cartao-entrega p {
+    margin: 0;
+    color: #64748b;
+    font-size: 0.88rem;
+    line-height: 1.5;
+}
+
+.lista-itens {
+    border-top: 1px solid #e2e8f0;
+}
+
+.item-revisao {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.85rem;
+    border-bottom: 1px solid #e2e8f0;
+    padding-block: 0.8rem;
+}
+
+.item-revisao:last-child {
+    border-bottom: 0;
+}
+
+.item-revisao img,
+.imagem-sem-produto {
+    display: grid;
+    width: 64px;
+    height: 64px;
+    place-items: center;
+    border-radius: 0.35rem;
+    background: #f8fafc;
+    color: #94a3b8;
+    font-size: 1.4rem;
+    object-fit: contain;
+}
+
+.dados-item {
+    min-width: 0;
+}
+
+.dados-item h3 {
+    margin: 0 0 0.3rem;
+    color: #334155;
+    font-size: 0.9rem;
+}
+
+.dados-item p {
+    margin: 0;
+    color: #64748b;
+    font-size: 0.8rem;
+}
+
+.item-revisao > strong {
+    color: #334155;
+    font-size: 0.9rem;
+    text-align: right;
+}
+
+.carrinho-vazio {
+    margin: 0;
+    color: #64748b;
+}
+
+.painel-resumo,
+.painel-finalizar {
+    padding: 1.1rem;
+}
+
+.painel-resumo h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin: 0 0 1rem;
+    color: #4a5359;
+    font-size: 1rem;
+}
+
+.linha-resumo {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-block: 0.75rem;
+    color: #68757f;
+    font-size: 0.83rem;
+}
+
+.linha-resumo strong {
+    color: #4d5961;
+    text-align: right;
+}
+
+.frete-a-calcular {
+    color: #64748b !important;
+}
+
+.painel-resumo hr {
+    border: 0;
+    border-top: 1px solid #dfe4e7;
+}
+
+.linha-resumo.total {
+    color: #3d484f;
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+.linha-resumo.total strong {
+    color: var(--cor-primaria, #0866bd);
+    font-size: 1rem;
+}
+
+.painel-finalizar {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    text-align: center;
+}
+
+.confirmacao-revisao {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    color: #4b5563;
+    font-size: 0.82rem;
+    line-height: 1.45;
+    text-align: left;
+}
+
+.confirmacao-revisao input {
+    width: 17px;
+    height: 17px;
+    flex: 0 0 17px;
+    margin: 0.1rem 0 0;
+    accent-color: var(--cor-primaria, #0866bd);
+}
+
+.botao-finalizar {
+    min-height: 44px;
+    border: 0;
+    border-radius: 0.4rem;
+    background: var(--cor-primaria, #0866bd);
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.botao-finalizar:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.mensagem-finalizar {
+    margin: 0;
+    color: #7a5a18;
+    font-size: 0.82rem;
+}
+
+.voltar {
+    align-self: center;
+}
+
+.confirmacao-revisao input:focus-visible,
+.botao-finalizar:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--cor-primaria, #0866bd) 45%, white);
+    outline-offset: 2px;
+}
+
+@media (max-width: 900px) {
+    .layout-revisao {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .coluna-resumo {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+    }
+
+    .painel-finalizar {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 600px) {
+    .cartoes-informacao,
+    .coluna-resumo {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .item-revisao {
+        grid-template-columns: 52px minmax(0, 1fr);
+        gap: 0.65rem;
+    }
+
+    .item-revisao img,
+    .imagem-sem-produto {
+        width: 52px;
+        height: 52px;
+    }
+
+    .item-revisao > strong {
+        grid-column: 2;
+        text-align: left;
+    }
+}

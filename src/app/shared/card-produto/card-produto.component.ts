@@ -3,7 +3,7 @@ import { Component, computed, inject, model } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TenantService } from '../../core/tenant/tenant.service';
-import { CarrinhoService } from '../../features/carrinho/carrinho.service';
+import { CarrinhoService } from '../../features/checkout/carrinho/carrinho.service';
 import { Produto } from '../../models/produto.model';
 
 @Component({

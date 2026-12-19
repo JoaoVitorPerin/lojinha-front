@@ -7,7 +7,7 @@ import { TenantService } from '../../core/tenant/tenant.service';
 import { AvaliacaoProduto, Produto } from '../../models/produto.model';
 import { CarouselProdutoComponent } from '../../shared/carousel-produto/carousel-produto.component';
 import { HeaderComponent } from '../../shared/header/header.component';
-import { CarrinhoService } from '../carrinho/carrinho.service';
+import { CarrinhoService } from '../checkout/carrinho/carrinho.service';
 import { ProdutoService } from '../catalogo/produto.service';
 
 @Component({

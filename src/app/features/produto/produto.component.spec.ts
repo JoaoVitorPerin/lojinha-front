@@ -5,7 +5,7 @@ import { of } from 'rxjs';
 import { TenantService } from '../../core/tenant/tenant.service';
 import { Loja } from '../../models/loja.model';
 import { Produto } from '../../models/produto.model';
-import { CarrinhoService } from '../carrinho/carrinho.service';
+import { CarrinhoService } from '../checkout/carrinho/carrinho.service';
 import { ProdutoService } from '../catalogo/produto.service';
 import { ProdutoComponent } from './produto.component';
 

@@ -1,6 +1,6 @@
 import { Component, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CarrinhoService } from '../../features/carrinho/carrinho.service';
+import { CarrinhoService } from '../../features/checkout/carrinho/carrinho.service';
 import { TenantService } from '../../core/tenant/tenant.service';
 
 @Component({

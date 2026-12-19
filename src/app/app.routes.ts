@@ -17,12 +17,17 @@ export const routes: Routes = [
           {
             path: 'carrinho',
             loadComponent: () =>
-              import('./features/carrinho/carrinho.component').then((m) => m.CarrinhoComponent),
+              import('./features/checkout/carrinho/carrinho.component').then((m) => m.CarrinhoComponent),
           },
           {
             path: 'endereco',
             loadComponent: () =>
-              import('./features/checkout/endereco.component').then((m) => m.EnderecoComponent),
+              import('./features/checkout/endereco/endereco.component').then((m) => m.EnderecoComponent),
+          },
+          {
+            path: 'revisao',
+            loadComponent: () =>
+              import('./features/checkout/revisao/revisao.component').then((m) => m.RevisaoComponent),
           },
         ],
       },

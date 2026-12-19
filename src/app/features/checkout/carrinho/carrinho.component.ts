@@ -1,9 +1,9 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { TenantService } from '../../core/tenant/tenant.service';
-import { ItemCarrinho } from '../../models/itemCarrinho.model';
-import { HeaderComponent } from '../../shared/header/header.component';
+import { TenantService } from '../../../core/tenant/tenant.service';
+import { ItemCarrinho } from '../../../models/itemCarrinho.model';
+import { HeaderComponent } from '../../../shared/header/header.component';
 import { CarrinhoService } from './carrinho.service';
 
 @Component({

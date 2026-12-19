@@ -1,11 +1,11 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { DialogModule } from 'primeng/dialog';
-import { TenantService } from '../../core/tenant/tenant.service';
-import { Endereco } from '../../models/endereco.model';
-import { HeaderComponent } from '../../shared/header/header.component';
+import { TenantService } from '../../../core/tenant/tenant.service';
+import { Endereco } from '../../../models/endereco.model';
+import { HeaderComponent } from '../../../shared/header/header.component';
 import { CarrinhoService } from '../carrinho/carrinho.service';
 import { EnderecoService } from './endereco.service';
 
@@ -31,6 +31,7 @@ export class EnderecoComponent {
   protected readonly carrinho = inject(CarrinhoService);
   protected readonly enderecoService = inject(EnderecoService);
   private readonly formBuilder = inject(FormBuilder);
+  private readonly router = inject(Router);
 
   protected readonly enderecos = this.enderecoService.enderecos;
   protected readonly selecionadoId = this.enderecoService.selecionadoId;
@@ -143,11 +144,9 @@ export class EnderecoComponent {
   }
 
   continuar(): void {
-    if (!this.selecionadoId()) {
-      this.mensagem.set('Selecione ou cadastre um endereço para continuar.');
-      return;
-    }
+    const slug = this.tenant.slug();
+    if (!slug || !this.selecionadoId()) return;
 
-    this.mensagem.set('As próximas etapas do checkout ainda não estão disponíveis.');
+    void this.router.navigate(['/', slug, 'checkout', 'revisao']);
   }
 }

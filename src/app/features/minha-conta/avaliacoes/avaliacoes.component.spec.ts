@@ -79,6 +79,7 @@ describe('AvaliacoesComponent', () => {
         {
           provide: DadosContaService,
           useValue: {
+            perfilAtual: signal(null),
             carregar: () => ({
               nomeCompleto: 'João Teste',
               telefone: '41999990000',

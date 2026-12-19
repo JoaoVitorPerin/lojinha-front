@@ -1,9 +1,11 @@
-import { signal } from '@angular/core';
+import { PLATFORM_ID, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { CarrinhoService } from '../../features/checkout/carrinho/carrinho.service';
 import { Loja } from '../../models/loja.model';
 import { TenantService } from '../../core/tenant/tenant.service';
+import { NotificacaoService } from '../notificacao.service';
+import { DadosContaService } from '../../features/minha-conta/dados-conta.service';
 
 import { HeaderComponent } from './header.component';
 
@@ -20,11 +22,17 @@ describe('HeaderComponent', () => {
   };
 
   beforeEach(async () => {
+    localStorage.removeItem(`dados-conta:${loja.slug}`);
     await TestBed.configureTestingModule({
       imports: [HeaderComponent],
       providers: [
         { provide: TenantService, useValue: { loja: signal(loja) } },
         { provide: CarrinhoService, useValue: { quantidadeTotal: signal(2) } },
+        { provide: PLATFORM_ID, useValue: 'browser' },
+        {
+          provide: NotificacaoService,
+          useValue: { erro: jasmine.createSpy('erro') },
+        },
         provideRouter([]),
       ],
     }).compileComponents();
@@ -35,6 +43,8 @@ describe('HeaderComponent', () => {
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
+
+  afterEach(() => localStorage.removeItem(`dados-conta:${loja.slug}`));
 
   it('should create', () => {
     expect(component).toBeTruthy();
@@ -54,6 +64,19 @@ describe('HeaderComponent', () => {
   it('links the profile control to the tenant account page', () => {
     expect(fixture.nativeElement.querySelector('.perfil')?.getAttribute('href')).toBe(
       '/loja-teste/minha-conta',
+    );
+  });
+
+  it('shows the saved first name in the profile control', () => {
+    TestBed.inject(DadosContaService).salvar(loja.slug, {
+      nomeCompleto: 'João Pedro',
+      telefone: '41999990000',
+      receberOfertas: false,
+    });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.texto-perfil strong')?.textContent).toContain(
+      'João',
     );
   });
 

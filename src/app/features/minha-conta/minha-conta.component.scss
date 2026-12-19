@@ -31,7 +31,8 @@
 
 .cartao-perfil,
 .atalho-conta,
-.pedido-vazio {
+.pedido-vazio,
+.cartao-ultimo-pedido {
     border-radius: 0.4rem;
     background: #fff;
     box-shadow: 0 0.15rem 0.6rem rgb(15 23 42 / 5%);
@@ -166,7 +167,9 @@
 .atalho-conta:focus-visible,
 .botao-editar:focus-visible,
 .link-pedidos:focus-visible,
-.botao-ver-produtos:focus-visible {
+.botao-ver-produtos:focus-visible,
+.botao-detalhes-pedido:focus-visible,
+.botao-tentar-pedidos:focus-visible {
     outline: 3px solid color-mix(in srgb, var(--cor-primaria, #0a58ca) 45%, white);
     outline-offset: 2px;
 }
@@ -228,6 +231,150 @@
     line-height: 1.5;
 }
 
+.pedido-vazio > i {
+    color: var(--cor-primaria, #0a58ca);
+}
+
+.cartao-ultimo-pedido {
+    overflow: hidden;
+}
+
+.cabecalho-ultimo-pedido {
+    display: flex;
+    min-height: 58px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.65rem 0.85rem;
+}
+
+.cabecalho-ultimo-pedido p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0;
+    color: #64748b;
+    font-size: 0.85rem;
+}
+
+.cabecalho-ultimo-pedido p strong {
+    color: #334155;
+}
+
+.botao-detalhes-pedido {
+    display: inline-flex;
+    min-height: 38px;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    border-radius: 0.35rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--cor-primaria, #0a58ca);
+    color: #fff;
+    font-size: 0.83rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.botao-detalhes-pedido:hover {
+    filter: brightness(0.94);
+}
+
+.status-ultimo-pedido {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    border-top: 1px solid #e2e8f0;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 0.65rem 0.85rem;
+}
+
+.status-ultimo-pedido strong {
+    color: var(--cor-primaria, #0a58ca);
+    font-size: 0.88rem;
+}
+
+.status-ultimo-pedido span {
+    color: #64748b;
+    font-size: 0.8rem;
+}
+
+.produto-ultimo-pedido {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.8rem 1rem;
+}
+
+.produto-ultimo-pedido + .produto-ultimo-pedido {
+    border-top: 1px solid #edf0f2;
+}
+
+.produto-ultimo-pedido img,
+.produto-ultimo-pedido .imagem-sem-produto {
+    display: grid;
+    width: 58px;
+    height: 58px;
+    place-items: center;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #94a3b8;
+    object-fit: contain;
+}
+
+.produto-ultimo-pedido > div {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+}
+
+.produto-ultimo-pedido h3 {
+    margin: 0;
+    color: #334155;
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+.produto-ultimo-pedido span {
+    color: #64748b;
+    font-size: 0.78rem;
+}
+
+.produto-ultimo-pedido > strong {
+    color: #334155;
+    font-size: 0.88rem;
+    text-align: right;
+}
+
+.rodape-ultimo-pedido {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    border-top: 1px solid #e2e8f0;
+    padding: 0.75rem 1rem;
+    color: #64748b;
+    font-size: 0.82rem;
+}
+
+.rodape-ultimo-pedido strong {
+    color: #334155;
+}
+
+.botao-tentar-pedidos {
+    min-height: 40px;
+    border: 0;
+    border-radius: 0.35rem;
+    padding: 0.5rem 0.8rem;
+    background: var(--cor-primaria, #0a58ca);
+    color: #fff;
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+}
+
 .botao-ver-produtos {
     flex: 0 0 auto;
     margin-left: auto;
@@ -240,6 +387,31 @@
 
     .pedido-vazio {
         flex-wrap: wrap;
+    }
+
+    .cabecalho-ultimo-pedido {
+        align-items: flex-start;
+    }
+
+    .produto-ultimo-pedido {
+        grid-template-columns: 48px minmax(0, 1fr);
+        gap: 0.6rem;
+    }
+
+    .produto-ultimo-pedido img,
+    .produto-ultimo-pedido .imagem-sem-produto {
+        width: 48px;
+        height: 48px;
+    }
+
+    .produto-ultimo-pedido > strong {
+        grid-column: 2;
+        text-align: left;
+    }
+
+    .rodape-ultimo-pedido {
+        flex-direction: column;
+        gap: 0.35rem;
     }
 
     .botao-ver-produtos {
@@ -266,6 +438,11 @@
         flex-direction: column;
     }
 
+    .cabecalho-ultimo-pedido {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
     .botao-ver-produtos {
         width: 100%;
         margin-left: 0;
@@ -275,7 +452,8 @@
 @media (prefers-reduced-motion: reduce) {
     .botao-editar,
     .botao-ver-produtos,
-    .atalho-conta {
+    .atalho-conta,
+    .botao-detalhes-pedido {
         transition: none;
     }
 }

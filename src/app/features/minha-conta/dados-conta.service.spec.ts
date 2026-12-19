@@ -28,10 +28,12 @@ describe('DadosContaService', () => {
     service.salvar('loja-teste', dados);
 
     expect(service.carregar('loja-teste')).toEqual(dados);
+    expect(service.perfilAtual()).toEqual({ lojaSlug: 'loja-teste', dados });
     expect(localStorage.getItem(chave)).toContain('Pessoa de teste');
   });
 
   it('returns null when the tenant has no saved profile', () => {
     expect(service.carregar('loja-teste')).toBeNull();
+    expect(service.perfilAtual()).toEqual({ lojaSlug: 'loja-teste', dados: null });
   });
 });

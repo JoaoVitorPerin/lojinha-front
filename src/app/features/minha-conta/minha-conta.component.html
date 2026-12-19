@@ -15,8 +15,13 @@
                 <i class="pi pi-user"></i>
             </div>
             <div class="dados-perfil">
-                <h2>Bem-vindo à sua conta</h2>
-                <p><i class="pi pi-envelope" aria-hidden="true"></i> Faça login para consultar seus dados</p>
+                @if (nomeCliente(); as nome) {
+                    <h2>Bem-vindo, {{ nome }}!</h2>
+                    <p><i class="pi pi-user" aria-hidden="true"></i> Seus dados e pedidos estão disponíveis nesta área.</p>
+                } @else {
+                    <h2>Bem-vindo à sua conta</h2>
+                    <p><i class="pi pi-envelope" aria-hidden="true"></i> Faça login para consultar seus dados</p>
+                }
             </div>
             <button class="botao-editar" type="button" (click)="editarDados()">
                 <i class="pi pi-pencil" aria-hidden="true"></i>
@@ -53,18 +58,80 @@
                 </button>
             </div>
 
-            <div class="pedido-vazio">
-                <span class="icone-pedido-vazio" aria-hidden="true">
-                    <i class="pi pi-shopping-bag"></i>
-                </span>
-                <div>
-                    <h3>Nenhum pedido por aqui ainda</h3>
-                    <p>Quando você fizer um pedido, poderá acompanhar os detalhes nesta área.</p>
+            @if (carregandoPedido()) {
+                <div class="pedido-vazio" role="status">
+                    <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+                    <p>Carregando seu último pedido...</p>
                 </div>
-                <a class="botao-ver-produtos" [routerLink]="['/', loja.slug]">
-                    Ver produtos
-                </a>
-            </div>
+            } @else if (erroPedido()) {
+                <div class="pedido-vazio">
+                    <p>Não foi possível carregar seu último pedido.</p>
+                    <button class="botao-tentar-pedidos" type="button" (click)="carregarPedidos()">
+                        Tentar novamente
+                    </button>
+                </div>
+            } @else if (ultimoPedido(); as pedido) {
+                <article class="cartao-ultimo-pedido">
+                    <header class="cabecalho-ultimo-pedido">
+                        <p>
+                            <strong>Pedido #{{ pedido.id }}</strong>
+                            <span aria-hidden="true">·</span>
+                            <time [attr.datetime]="pedido.criadoEm">
+                                {{ pedido.criadoEm | date: 'dd/MM/yyyy' }}
+                            </time>
+                        </p>
+                        <a
+                            class="botao-detalhes-pedido"
+                            [routerLink]="['/', loja.slug, 'checkout', 'confirmacao', pedido.id]"
+                        >
+                            Ver detalhes
+                            <i class="pi pi-angle-right" aria-hidden="true"></i>
+                        </a>
+                    </header>
+
+                    @if (!pedido.status || pedido.status === 'aguardando-whatsapp') {
+                        <div class="status-ultimo-pedido">
+                            <strong>Aguardando finalização pelo WhatsApp</strong>
+                            <span>Combine a entrega e a forma de pagamento com a loja.</span>
+                        </div>
+                    }
+
+                    @for (item of pedido.itens; track item.produtoId) {
+                        <div class="produto-ultimo-pedido">
+                            @if (item.imagemUrl) {
+                                <img [src]="item.imagemUrl" [alt]="item.nome" loading="lazy">
+                            } @else {
+                                <span class="imagem-sem-produto pi pi-image" aria-hidden="true"></span>
+                            }
+                            <div>
+                                <h3>{{ item.nome }}</h3>
+                                <span>Quantidade: {{ item.quantidade }}</span>
+                            </div>
+                            <strong>
+                                {{ item.precoCentavos * item.quantidade / 100 | currency: 'BRL' }}
+                            </strong>
+                        </div>
+                    }
+
+                    <footer class="rodape-ultimo-pedido">
+                        <span>{{ pedido.itens.length }} produto(s)</span>
+                        <strong>Total: {{ pedido.totalProdutosCentavos / 100 | currency: 'BRL' }}</strong>
+                    </footer>
+                </article>
+            } @else {
+                <div class="pedido-vazio">
+                    <span class="icone-pedido-vazio" aria-hidden="true">
+                        <i class="pi pi-shopping-bag"></i>
+                    </span>
+                    <div>
+                        <h3>Nenhum pedido por aqui ainda</h3>
+                        <p>Quando você fizer um pedido, poderá acompanhar os detalhes nesta área.</p>
+                    </div>
+                    <a class="botao-ver-produtos" [routerLink]="['/', loja.slug]">
+                        Ver produtos
+                    </a>
+                </div>
+            }
         </section>
     </main>
 }

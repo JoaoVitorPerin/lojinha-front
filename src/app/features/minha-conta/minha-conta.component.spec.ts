@@ -1,10 +1,14 @@
-import { signal } from '@angular/core';
+import { PLATFORM_ID, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { TenantService } from '../../core/tenant/tenant.service';
+import { Endereco } from '../../models/endereco.model';
 import { Loja } from '../../models/loja.model';
+import { Pedido } from '../../models/pedido.model';
 import { NotificacaoService } from '../../shared/notificacao.service';
 import { CarrinhoService } from '../checkout/carrinho/carrinho.service';
+import { PedidoService } from '../checkout/pedido.service';
+import { DadosContaService } from './dados-conta.service';
 import { MinhaContaComponent } from './minha-conta.component';
 
 describe('MinhaContaComponent', () => {
@@ -17,12 +21,42 @@ describe('MinhaContaComponent', () => {
     whatsapp: '5541999990001',
     tema: { primaria: '#d62828', fundo: '#fff8f0', texto: '#2b2b2b' },
   };
+  const endereco: Endereco = {
+    id: 'end-1',
+    identificacao: 'Casa',
+    cep: '80000-000',
+    logradouro: 'Rua de teste',
+    numero: '10',
+    complemento: '',
+    referencia: '',
+    bairro: 'Centro',
+    cidade: 'Curitiba',
+    uf: 'PR',
+  };
+  const pedido: Pedido = {
+    id: 'PED-RECENTE',
+    lojaId: loja.id,
+    lojaSlug: loja.slug,
+    lojaNome: loja.nome,
+    criadoEm: '2026-12-19T12:00:00.000Z',
+    itens: [{ produtoId: 'p1', nome: 'Pão francês', quantidade: 2, precoCentavos: 1000 }],
+    endereco,
+    totalProdutosCentavos: 2000,
+    status: 'aguardando-whatsapp',
+  };
+  const listarPedidos = jasmine.createSpy('listar').and.returnValue([]);
+
   beforeEach(async () => {
+    localStorage.removeItem(`dados-conta:${loja.slug}`);
+    listarPedidos.calls.reset();
+    listarPedidos.and.returnValue([]);
     await TestBed.configureTestingModule({
       imports: [MinhaContaComponent],
       providers: [
         { provide: TenantService, useValue: { loja: signal(loja), slug: () => loja.slug } },
         { provide: CarrinhoService, useValue: { quantidadeTotal: () => 0 } },
+        { provide: PedidoService, useValue: { listar: listarPedidos } },
+        { provide: PLATFORM_ID, useValue: 'browser' },
         {
           provide: NotificacaoService,
           useValue: { informacao: jasmine.createSpy('informacao'), erro: jasmine.createSpy('erro') },
@@ -32,17 +66,51 @@ describe('MinhaContaComponent', () => {
     }).compileComponents();
   });
 
-  beforeEach(() => {
+  beforeEach(async () => {
     fixture = TestBed.createComponent(MinhaContaComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
   });
+
+  afterEach(() => localStorage.removeItem(`dados-conta:${loja.slug}`));
 
   it('shows the account dashboard and its shortcuts', () => {
     expect(component).toBeTruthy();
     expect(fixture.nativeElement.textContent).toContain('Central Minha Conta');
+    expect(fixture.nativeElement.textContent).toContain('Bem-vindo à sua conta');
     expect(fixture.nativeElement.querySelectorAll('.atalho-conta').length).toBe(4);
     expect(fixture.nativeElement.textContent).toContain('Nenhum pedido por aqui ainda');
+  });
+
+  it('shows the newest order with its items and total', () => {
+    listarPedidos.and.returnValue([pedido]);
+    component.carregarPedidos();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('#PED-RECENTE');
+    expect(fixture.nativeElement.textContent).toContain('Pão francês');
+    expect(fixture.nativeElement.textContent).toContain('Aguardando finalização pelo WhatsApp');
+    expect(fixture.nativeElement.querySelector('.botao-detalhes-pedido')?.getAttribute('href')).toBe(
+      `/${loja.slug}/checkout/confirmacao/${pedido.id}`,
+    );
+  });
+
+  it('welcomes the customer by first name when a local profile exists', () => {
+    TestBed.inject(DadosContaService).salvar(loja.slug, {
+      nomeCompleto: 'João Pedro',
+      telefone: '41999990000',
+      receberOfertas: false,
+    });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.dados-perfil h2')?.textContent).toContain(
+      'Bem-vindo, João!',
+    );
+    expect(fixture.nativeElement.querySelector('.texto-perfil strong')?.textContent).toContain(
+      'João',
+    );
   });
 
   it('navigates to address management from the addresses shortcut', () => {

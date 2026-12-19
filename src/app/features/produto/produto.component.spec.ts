@@ -95,7 +95,7 @@ describe('ProdutoComponent', () => {
         },
         {
           provide: NotificacaoService,
-          useValue: { sucesso: notificarSucesso },
+          useValue: { sucesso: notificarSucesso, erro: jasmine.createSpy('erro') },
         },
         provideRouter([]),
       ],

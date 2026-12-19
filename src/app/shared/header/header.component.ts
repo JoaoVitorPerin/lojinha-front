@@ -1,7 +1,19 @@
-import { Component, inject, input, output, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import {
+  Component,
+  PLATFORM_ID,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CarrinhoService } from '../../features/checkout/carrinho/carrinho.service';
 import { TenantService } from '../../core/tenant/tenant.service';
+import { DadosContaService } from '../../features/minha-conta/dados-conta.service';
+import { NotificacaoService } from '../notificacao.service';
 
 @Component({
   selector: 'app-header',
@@ -12,10 +24,36 @@ import { TenantService } from '../../core/tenant/tenant.service';
 export class HeaderComponent {
   protected readonly tenant = inject(TenantService);
   protected readonly carrinho = inject(CarrinhoService);
+  private readonly dadosContaService = inject(DadosContaService);
+  private readonly notificacoes = inject(NotificacaoService);
+  private readonly platformId = inject(PLATFORM_ID);
   protected readonly termoBusca = signal('');
+  protected readonly nomeCliente = computed(() => {
+    const slug = this.tenant.loja()?.slug;
+    const perfil = this.dadosContaService.perfilAtual();
+    if (!slug || perfil?.lojaSlug !== slug || !perfil.dados) return null;
+
+    return perfil.dados.nomeCompleto.trim().split(/\s+/)[0] || null;
+  });
   mostrarBusca = input(true);
   mostrarCarrinho = input(true);
   readonly buscaChange = output<string>();
+
+  constructor() {
+    effect(() => {
+      const slug = this.tenant.loja()?.slug;
+      if (!slug || !isPlatformBrowser(this.platformId)) return;
+
+      try {
+        this.dadosContaService.carregar(slug);
+      } catch (erro) {
+        this.notificacoes.erro(
+          erro instanceof Error ? erro.message : 'Não foi possível carregar os dados da conta.',
+          'Minha conta',
+        );
+      }
+    });
+  }
 
   atualizarBusca(event: Event): void {
     const termo = (event.target as HTMLInputElement).value;

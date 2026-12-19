@@ -51,6 +51,7 @@ function ehPedidoValido(valor: unknown): valor is Pedido {
     typeof pedido['lojaSlug'] === 'string' &&
     typeof pedido['lojaNome'] === 'string' &&
     typeof pedido['criadoEm'] === 'string' &&
+    (pedido['status'] === undefined || pedido['status'] === 'aguardando-whatsapp') &&
     Array.isArray(itens) &&
     itens.every(ehItemValido) &&
     ehEnderecoValido(pedido['endereco']) &&
@@ -80,6 +81,7 @@ export class PedidoService {
       lojaSlug: dados.loja.slug,
       lojaNome: dados.loja.nome,
       criadoEm: new Date().toISOString(),
+      status: 'aguardando-whatsapp',
       itens: dados.itens.map((item) => ({ ...item })),
       endereco: { ...dados.endereco },
       totalProdutosCentavos: dados.itens.reduce(
@@ -112,6 +114,39 @@ export class PedidoService {
       console.error('Não foi possível carregar o pedido registrado.', erro);
       return null;
     }
+  }
+
+  listar(lojaSlug: string): Pedido[] {
+    if (!isPlatformBrowser(this.platformId)) return [];
+
+    const prefixo = `pedido:${lojaSlug}:`;
+    const pedidos: Pedido[] = [];
+
+    try {
+      for (let indice = 0; indice < localStorage.length; indice += 1) {
+        const chave = localStorage.key(indice);
+        if (!chave?.startsWith(prefixo)) continue;
+
+        const bruto = localStorage.getItem(chave);
+        if (!bruto) continue;
+
+        const pedido: unknown = JSON.parse(bruto);
+        if (
+          ehPedidoValido(pedido) &&
+          pedido.lojaSlug === lojaSlug &&
+          chave === `${prefixo}${pedido.id}`
+        ) {
+          pedidos.push(pedido);
+        }
+      }
+    } catch (erro) {
+      console.error('Não foi possível listar os pedidos salvos neste navegador.', erro);
+      throw new Error('Não foi possível carregar seus pedidos salvos neste navegador.');
+    }
+
+    return pedidos.sort(
+      (pedidoA, pedidoB) => Date.parse(pedidoB.criadoEm) - Date.parse(pedidoA.criadoEm),
+    );
   }
 
   private gerarId(): string {

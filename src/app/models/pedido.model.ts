@@ -7,6 +7,7 @@ export interface Pedido {
   lojaSlug: string;
   lojaNome: string;
   criadoEm: string;
+  status?: 'aguardando-whatsapp';
   itens: ItemCarrinho[];
   endereco: Endereco;
   totalProdutosCentavos: number;

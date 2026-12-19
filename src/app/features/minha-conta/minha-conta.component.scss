@@ -8,6 +8,21 @@
     padding-block: 1.25rem 3rem;
 }
 
+.caminho-conta {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 1rem;
+    color: #64748b;
+    font-size: 0.85rem;
+}
+
+.caminho-conta a {
+    color: var(--cor-primaria, #0a58ca);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+
 .titulo-pagina {
     margin: 0 0 1rem;
     color: #334155;

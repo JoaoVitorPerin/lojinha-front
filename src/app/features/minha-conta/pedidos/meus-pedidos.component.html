@@ -1,0 +1,125 @@
+@if (tenant.loja(); as loja) {
+    <app-header></app-header>
+
+    <main class="pagina-pedidos content-container">
+        <nav class="caminho-produto" aria-label="Navegação estrutural">
+            <a [routerLink]="['/', loja.slug]">Início</a>
+            <i class="pi pi-angle-right" aria-hidden="true"></i>
+            <a [routerLink]="['/', loja.slug, 'minha-conta']">Minha Conta</a>
+            <i class="pi pi-angle-right" aria-hidden="true"></i>
+            <span aria-current="page">Meus Pedidos</span>
+        </nav>
+
+        <h1 class="titulo-pagina">
+            <i class="pi pi-shopping-bag" aria-hidden="true"></i>
+            Meus pedidos
+        </h1>
+
+        <section class="filtros-pedidos" aria-label="Buscar e filtrar pedidos">
+            <label class="busca-pedidos">
+                <span class="sr-only">Buscar por pedido ou produto</span>
+                <input
+                    type="search"
+                    placeholder="Buscar por pedido ou produto"
+                    [value]="busca()"
+                    (input)="atualizarBusca($event)"
+                >
+                <i class="pi pi-search" aria-hidden="true"></i>
+            </label>
+
+            <label class="filtro-select">
+                <span>Período</span>
+                <select [value]="periodo()" (change)="atualizarPeriodo($event)">
+                    <option value="todos">Todos os períodos</option>
+                    <option value="30-dias">Últimos 30 dias</option>
+                    <option value="90-dias">Últimos 90 dias</option>
+                    <option value="ano">Este ano</option>
+                </select>
+            </label>
+
+            <label class="filtro-select">
+                <span>Status do pedido</span>
+                <select [value]="status()" (change)="atualizarStatus($event)">
+                    <option value="todos">Todos</option>
+                    <option value="aguardando-whatsapp">Aguardando WhatsApp</option>
+                </select>
+            </label>
+        </section>
+
+        @if (carregando()) {
+            <section class="estado-pedidos" role="status">
+                <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+                <p>Carregando pedidos...</p>
+            </section>
+        } @else if (erroCarregamento()) {
+            <section class="estado-pedidos" aria-label="Falha ao carregar pedidos">
+                <button class="botao-tentar-novamente" type="button" (click)="carregarNovamente()">
+                    Tentar novamente
+                </button>
+            </section>
+        } @else if (pedidosFiltrados().length > 0) {
+            <section class="lista-pedidos" aria-label="Lista de pedidos">
+                @for (pedido of pedidosFiltrados(); track pedido.id) {
+                    <article class="cartao-pedido">
+                        <header class="cabecalho-pedido">
+                            <p>
+                                <strong>Pedido: #{{ pedido.id }}</strong>
+                                <span aria-hidden="true">·</span>
+                                {{ pedido.criadoEm | date: 'dd/MM/yyyy' }}
+                            </p>
+                            <a
+                                class="botao-detalhes"
+                                [routerLink]="['/', loja.slug, 'checkout', 'confirmacao', pedido.id]"
+                            >
+                                Ver detalhes
+                                <i class="pi pi-angle-right" aria-hidden="true"></i>
+                            </a>
+                        </header>
+
+                        <div class="status-pedido">
+                            <strong>Aguardando finalização pelo WhatsApp</strong>
+                            <span>
+                                Combine a entrega e a forma de pagamento com a loja.
+                            </span>
+                        </div>
+
+                        @for (item of pedido.itens; track item.produtoId) {
+                            <div class="item-pedido">
+                                @if (item.imagemUrl) {
+                                    <img [src]="item.imagemUrl" [alt]="item.nome" loading="lazy">
+                                } @else {
+                                    <span class="imagem-sem-produto pi pi-image" aria-hidden="true"></span>
+                                }
+                                <div class="dados-item">
+                                    <h2>{{ item.nome }}</h2>
+                                    <span>Quantidade: {{ item.quantidade }}</span>
+                                </div>
+                                <strong class="preco-item">
+                                    {{ item.precoCentavos * item.quantidade / 100 | currency: 'BRL' }}
+                                </strong>
+                            </div>
+                        }
+
+                        <footer class="rodape-pedido">
+                            <span>{{ pedido.itens.length }} produto(s)</span>
+                            <strong>Total dos produtos: {{ pedido.totalProdutosCentavos / 100 | currency: 'BRL' }}</strong>
+                        </footer>
+                    </article>
+                }
+            </section>
+        } @else if (pedidos().length === 0) {
+            <section class="estado-pedidos">
+                <i class="pi pi-shopping-bag" aria-hidden="true"></i>
+                <h2>Nenhum pedido por aqui ainda</h2>
+                <p>Quando você fizer um pedido, ele aparecerá nesta lista.</p>
+                <a class="botao-detalhes" [routerLink]="['/', loja.slug]">Ver produtos</a>
+            </section>
+        } @else {
+            <section class="estado-pedidos">
+                <i class="pi pi-search" aria-hidden="true"></i>
+                <h2>Nenhum pedido encontrado</h2>
+                <p>Não encontramos pedidos com os filtros selecionados.</p>
+            </section>
+        }
+    </main>
+}

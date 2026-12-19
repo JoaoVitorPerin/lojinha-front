@@ -1,11 +1,12 @@
 :host {
     display: block;
     min-height: 100vh;
+    background: var(--cor-fundo, #f5f5f5);
 }
 
 .pagina-endereco {
     min-height: calc(100vh - 72px);
-    background: #f3f4f6;
+    background: var(--cor-fundo, #f5f5f5);
     color: #263238;
 }
 

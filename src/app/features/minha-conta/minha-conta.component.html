@@ -2,6 +2,12 @@
     <app-header></app-header>
 
     <main class="pagina-conta content-container">
+        <nav class="caminho-conta" aria-label="Navegação estrutural">
+            <a [routerLink]="['/', loja.slug]">Início</a>
+            <i class="pi pi-angle-right" aria-hidden="true"></i>
+            <span aria-current="page">Minha Conta</span>
+        </nav>
+
         <h1 class="titulo-pagina">Central Minha Conta</h1>
 
         <section class="cartao-perfil" aria-label="Dados da conta">

@@ -1,5 +1,5 @@
 import { Component, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TenantService } from '../../core/tenant/tenant.service';
 import { HeaderComponent } from '../../shared/header/header.component';
 import { NotificacaoService } from '../../shared/notificacao.service';
@@ -18,6 +18,7 @@ interface AtalhoConta {
 })
 export class MinhaContaComponent {
   protected readonly tenant = inject(TenantService);
+  private readonly router = inject(Router);
   private readonly notificacoes = inject(NotificacaoService);
 
   protected readonly atalhos: AtalhoConta[] = [
@@ -28,15 +29,24 @@ export class MinhaContaComponent {
   ];
 
   abrirAtalho(atalho: AtalhoConta): void {
+    if (atalho.id === 'pedidos') {
+      this.abrirMeusPedidos();
+      return;
+    }
+
     this.notificacoes.informacao(
-      atalho.id === 'pedidos'
-        ? 'Você ainda não realizou pedidos nesta loja.'
-        : `A seção "${atalho.titulo}" estará disponível em breve.`,
+      `A seção "${atalho.titulo}" estará disponível em breve.`,
     );
   }
 
   abrirMeusPedidos(): void {
-    this.notificacoes.informacao('Você ainda não realizou pedidos nesta loja.');
+    const slug = this.tenant.slug();
+    if (!slug) {
+      this.notificacoes.erro('Não foi possível identificar a loja para abrir seus pedidos.');
+      return;
+    }
+
+    void this.router.navigate(['/', slug, 'minha-conta', 'pedidos']);
   }
 
   editarDados(): void {

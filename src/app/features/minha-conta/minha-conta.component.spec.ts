@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { TenantService } from '../../core/tenant/tenant.service';
 import { Loja } from '../../models/loja.model';
 import { NotificacaoService } from '../../shared/notificacao.service';
@@ -54,5 +54,14 @@ describe('MinhaContaComponent', () => {
     expect(notificarInformacao).toHaveBeenCalledWith(
       'A seção "Meus dados" estará disponível em breve.',
     );
+  });
+
+  it('navigates to the order list from the orders shortcut', () => {
+    const router = TestBed.inject(Router);
+    const navegar = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+
+    fixture.nativeElement.querySelectorAll('.atalho-conta')[0]!.click();
+
+    expect(navegar).toHaveBeenCalledWith(['/', loja.slug, 'minha-conta', 'pedidos']);
   });
 });

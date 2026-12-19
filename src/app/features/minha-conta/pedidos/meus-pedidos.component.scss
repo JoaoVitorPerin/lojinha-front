@@ -1,0 +1,332 @@
+:host {
+    display: block;
+    min-height: 100vh;
+    background: var(--cor-fundo, #f5f5f5);
+}
+
+.pagina-pedidos {
+    padding-block: 1.25rem 3rem;
+}
+
+.caminho-produto {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 1rem;
+    color: #64748b;
+    font-size: 0.85rem;
+}
+
+.caminho-produto a {
+    color: var(--cor-primaria, #0a58ca);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+
+.titulo-pagina {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0 0 1rem;
+    color: #334155;
+    font-size: 1.2rem;
+    text-transform: uppercase;
+}
+
+.titulo-pagina i {
+    color: var(--cor-primaria, #0866bd);
+}
+
+.filtros-pedidos {
+    display: grid;
+    grid-template-columns: minmax(240px, 1fr) repeat(2, minmax(180px, 220px));
+    align-items: end;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+}
+
+.busca-pedidos {
+    position: relative;
+    display: block;
+    min-width: 0;
+}
+
+.busca-pedidos input,
+.filtro-select select {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 42px;
+    border: 1px solid #aeb8c2;
+    border-radius: 0.35rem;
+    background: #fff;
+    color: #334155;
+    font: inherit;
+}
+
+.busca-pedidos input {
+    padding: 0.6rem 2.5rem 0.6rem 0.75rem;
+}
+
+.busca-pedidos > i {
+    position: absolute;
+    top: 50%;
+    right: 0.8rem;
+    color: #64748b;
+    transform: translateY(-50%);
+}
+
+.filtro-select {
+    display: grid;
+    gap: 0.3rem;
+    color: #64748b;
+    font-size: 0.75rem;
+}
+
+.filtro-select select {
+    padding: 0.5rem 0.65rem;
+    font-size: 0.85rem;
+}
+
+.cartao-pedido {
+    overflow: hidden;
+    margin-bottom: 0.9rem;
+    border: 1px solid #e1e5e8;
+    border-radius: 0.4rem;
+    background: #fff;
+    box-shadow: 0 2px 5px rgb(15 23 42 / 5%);
+}
+
+.cabecalho-pedido {
+    display: flex;
+    min-height: 58px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.65rem 0.85rem;
+}
+
+.cabecalho-pedido p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0;
+    color: #64748b;
+    font-size: 0.85rem;
+}
+
+.cabecalho-pedido p strong {
+    color: #334155;
+}
+
+.botao-detalhes {
+    display: inline-flex;
+    min-height: 38px;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    border: 0;
+    border-radius: 0.35rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--cor-primaria, #0866bd);
+    color: #fff;
+    font-size: 0.83rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.botao-detalhes:hover {
+    filter: brightness(0.94);
+}
+
+.status-pedido {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    border-top: 1px solid #e2e8f0;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 0.65rem 0.85rem;
+}
+
+.status-pedido strong {
+    color: var(--cor-primaria, #0866bd);
+    font-size: 0.88rem;
+}
+
+.status-pedido span {
+    color: #64748b;
+    font-size: 0.8rem;
+}
+
+.item-pedido {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.8rem 1rem;
+}
+
+.item-pedido + .item-pedido {
+    border-top: 1px solid #edf0f2;
+}
+
+.item-pedido img,
+.imagem-sem-produto {
+    display: grid;
+    width: 58px;
+    height: 58px;
+    place-items: center;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #94a3b8;
+    object-fit: contain;
+}
+
+.imagem-sem-produto {
+    font-size: 1.4rem;
+}
+
+.dados-item {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+}
+
+.dados-item h2 {
+    margin: 0;
+    color: #334155;
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+.dados-item span {
+    color: #64748b;
+    font-size: 0.78rem;
+}
+
+.preco-item {
+    color: #334155;
+    font-size: 0.88rem;
+    text-align: right;
+}
+
+.rodape-pedido {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    border-top: 1px solid #e2e8f0;
+    padding: 0.75rem 1rem;
+    color: #64748b;
+    font-size: 0.82rem;
+}
+
+.rodape-pedido strong {
+    color: #334155;
+}
+
+.estado-pedidos {
+    display: flex;
+    min-height: 220px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem;
+    border: 1px solid #e1e5e8;
+    border-radius: 0.4rem;
+    padding: 1.5rem;
+    background: #fff;
+    color: #64748b;
+    text-align: center;
+}
+
+.estado-pedidos > i {
+    color: var(--cor-primaria, #0866bd);
+    font-size: 2rem;
+}
+
+.estado-pedidos h2 {
+    margin: 0;
+    color: #334155;
+    font-size: 1rem;
+}
+
+.estado-pedidos p {
+    margin: 0;
+    font-size: 0.88rem;
+}
+
+.botao-tentar-novamente {
+    min-height: 40px;
+    border: 0;
+    border-radius: 0.35rem;
+    padding: 0.5rem 0.8rem;
+    background: var(--cor-primaria, #0866bd);
+    color: #fff;
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.busca-pedidos input:focus-visible,
+.filtro-select select:focus-visible,
+.botao-detalhes:focus-visible,
+.botao-tentar-novamente:focus-visible,
+.caminho-produto a:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--cor-primaria, #0866bd) 45%, white);
+    outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+    .filtros-pedidos {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .busca-pedidos {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 520px) {
+    .cabecalho-pedido {
+        align-items: flex-start;
+    }
+
+    .cabecalho-pedido p {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .item-pedido {
+        grid-template-columns: 48px minmax(0, 1fr);
+        gap: 0.6rem;
+    }
+
+    .item-pedido img,
+    .imagem-sem-produto {
+        width: 48px;
+        height: 48px;
+    }
+
+    .preco-item {
+        grid-column: 2;
+        text-align: left;
+    }
+
+    .rodape-pedido {
+        flex-direction: column;
+        gap: 0.35rem;
+    }
+}

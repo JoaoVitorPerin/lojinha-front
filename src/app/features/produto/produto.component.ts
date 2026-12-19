@@ -1,10 +1,11 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { CurrencyPipe, DatePipe, isPlatformBrowser } from '@angular/common';
+import { Component, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map, of, switchMap } from 'rxjs';
 import { TenantService } from '../../core/tenant/tenant.service';
 import { AvaliacaoProduto, Produto } from '../../models/produto.model';
+import { AvaliacaoComprador, AvaliacaoService } from '../../shared/avaliacao.service';
 import { CarouselProdutoComponent } from '../../shared/carousel-produto/carousel-produto.component';
 import { HeaderComponent } from '../../shared/header/header.component';
 import { NotificacaoService } from '../../shared/notificacao.service';
@@ -24,6 +25,8 @@ export class ProdutoComponent {
   private readonly produtoService = inject(ProdutoService);
   private readonly carrinho = inject(CarrinhoService);
   private readonly notificacoes = inject(NotificacaoService);
+  private readonly avaliacaoService = inject(AvaliacaoService);
+  private readonly platformId = inject(PLATFORM_ID);
   private readonly produtoId = toSignal(
     this.route.paramMap.pipe(map((params) => params.get('produtoId'))),
     { initialValue: null },
@@ -40,8 +43,18 @@ export class ProdutoComponent {
   protected readonly produtosRelacionados = computed(
     () => this.produtos()?.filter((produto) => produto.id !== this.produtoId()) ?? [],
   );
+  protected readonly avaliacoesLocais = signal<AvaliacaoComprador[]>([]);
   protected readonly avaliacoes = computed<AvaliacaoProduto[]>(
-    () => this.produto()?.avaliacoes ?? [],
+    () => {
+      const avaliacoes = [
+        ...(this.produto()?.avaliacoes ?? []),
+        ...this.avaliacoesLocais(),
+      ];
+      return avaliacoes.sort(
+        (avaliacaoA, avaliacaoB) =>
+          Date.parse(avaliacaoB.data) - Date.parse(avaliacaoA.data),
+      );
+    },
   );
   protected readonly mediaAvaliacoes = computed(() => {
     const notas = this.avaliacoes()
@@ -77,6 +90,30 @@ export class ProdutoComponent {
       percentual: Math.round((1 - precoDesconto / produto.precoCentavos) * 100),
     };
   });
+
+  constructor() {
+    effect(() => {
+      const lojaSlug = this.tenant.slug();
+      const produtoId = this.produto()?.id;
+      if (!isPlatformBrowser(this.platformId) || !lojaSlug || !produtoId) {
+        this.avaliacoesLocais.set([]);
+        return;
+      }
+
+      try {
+        this.avaliacoesLocais.set(
+          this.avaliacaoService.listar(lojaSlug).filter((avaliacao) => avaliacao.produtoId === produtoId),
+        );
+      } catch (erro) {
+        this.avaliacoesLocais.set([]);
+        this.notificacoes.erro(
+          erro instanceof Error ? erro.message : 'Não foi possível carregar as avaliações.',
+          'Avaliações',
+        );
+      }
+    });
+  }
+
   selecionarImagem(imagemUrl: string): void {
     this.imagemSelecionada.set(imagemUrl);
   }

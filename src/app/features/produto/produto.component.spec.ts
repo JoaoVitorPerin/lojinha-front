@@ -5,6 +5,7 @@ import { of } from 'rxjs';
 import { TenantService } from '../../core/tenant/tenant.service';
 import { Loja } from '../../models/loja.model';
 import { Produto } from '../../models/produto.model';
+import { AvaliacaoService } from '../../shared/avaliacao.service';
 import { CarrinhoService } from '../checkout/carrinho/carrinho.service';
 import { ProdutoService } from '../catalogo/produto.service';
 import { NotificacaoService } from '../../shared/notificacao.service';
@@ -54,10 +55,24 @@ describe('ProdutoComponent', () => {
   };
   const adicionarAoCarrinho = jasmine.createSpy('adicionar');
   const notificarSucesso = jasmine.createSpy('sucesso');
+  const listarAvaliacoes = jasmine.createSpy('listar');
 
   beforeEach(async () => {
     adicionarAoCarrinho.calls.reset();
     notificarSucesso.calls.reset();
+    listarAvaliacoes.calls.reset();
+    listarAvaliacoes.and.returnValue([
+      {
+        id: 'local-1',
+        produtoId: 'p1',
+        pedidoId: 'PED-1',
+        autor: 'João',
+        nota: 5,
+        data: '2026-12-01T12:00:00.000Z',
+        titulo: 'Compra verificada',
+        comentario: 'Gostei muito.',
+      },
+    ]);
     await TestBed.configureTestingModule({
       imports: [ProdutoComponent],
       providers: [
@@ -73,6 +88,7 @@ describe('ProdutoComponent', () => {
           provide: ProdutoService,
           useValue: { listar: () => of([produto, produtoRelacionado]) },
         },
+        { provide: AvaliacaoService, useValue: { listar: listarAvaliacoes } },
         {
           provide: CarrinhoService,
           useValue: { adicionar: adicionarAoCarrinho, quantidadeTotal: () => 0 },
@@ -102,6 +118,8 @@ describe('ProdutoComponent', () => {
 
     expect(page.querySelector('.secao-avaliacoes')?.textContent).toContain('Avaliações dos usuários');
     expect(page.querySelector('.secao-avaliacoes')?.textContent).toContain('Muito bom!');
+    expect(page.querySelector('.secao-avaliacoes')?.textContent).toContain('Compra verificada');
+    expect(page.querySelectorAll('.secao-avaliacoes .avaliacao').length).toBe(3);
     expect(page.querySelector('.secao-avaliacoes select')).toBeNull();
     expect(page.querySelector('.secao-avaliacoes button')).toBeNull();
     expect(page.querySelector('app-carousel-produto')).toBeTruthy();

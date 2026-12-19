@@ -53,6 +53,20 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'minha-conta/enderecos',
+        loadComponent: () =>
+          import('./features/minha-conta/enderecos/meus-enderecos.component').then(
+            (m) => m.MeusEnderecosComponent,
+          ),
+      },
+      {
+        path: 'minha-conta/avaliacoes',
+        loadComponent: () =>
+          import('./features/minha-conta/avaliacoes/avaliacoes.component').then(
+            (m) => m.AvaliacoesComponent,
+          ),
+      },
+      {
         path: 'minha-conta',
         loadComponent: () =>
           import('./features/minha-conta/minha-conta.component').then((m) => m.MinhaContaComponent),

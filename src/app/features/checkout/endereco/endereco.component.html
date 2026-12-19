@@ -1,5 +1,6 @@
 @if (tenant.loja(); as loja) {
     <app-header [mostrarBusca]="false"></app-header>
+    <app-endereco-editor #editor></app-endereco-editor>
 
     <main class="pagina-endereco">
         <nav class="etapas content-container" aria-label="Etapas da compra">
@@ -55,7 +56,7 @@
                                     class="editar-endereco"
                                     type="button"
                                     [attr.aria-label]="'Editar endereço ' + endereco.identificacao"
-                                    (click)="editarEndereco(endereco)"
+                                    (click)="editor.editarEndereco(endereco)"
                                 >
                                     <i class="pi pi-pencil" aria-hidden="true"></i>
                                 </button>
@@ -68,7 +69,7 @@
                     <p class="carregando-enderecos" role="status">Carregando endereços...</p>
                 }
 
-                <button class="cadastrar-endereco" type="button" (click)="abrirNovoEndereco()">
+                <button class="cadastrar-endereco" type="button" (click)="editor.abrirNovoEndereco()">
                     Cadastrar novo endereço
                 </button>
             </section>
@@ -114,102 +115,4 @@
         </div>
     </main>
 
-    <p-dialog
-        [header]="editandoId() ? 'Editar endereço' : 'Novo endereço'"
-        [visible]="modalVisivel()"
-        (visibleChange)="modalVisivel.set($event)"
-        [modal]="true"
-        [draggable]="false"
-        [resizable]="false"
-        [style]="{ width: 'min(640px, 95vw)' }"
-        styleClass="dialog-endereco"
-    >
-        <form class="formulario-endereco" [formGroup]="formulario" (ngSubmit)="salvarEndereco()">
-            <div class="campo campo-largo">
-                <label for="cep">CEP <span>*</span></label>
-                <input
-                    id="cep"
-                    type="text"
-                    formControlName="cep"
-                    placeholder="00000-000"
-                    maxlength="9"
-                    inputmode="numeric"
-                    autocomplete="postal-code"
-                >
-                @if (buscandoCep()) {
-                    <small class="mensagem-cep" role="status">Consultando CEP...</small>
-                }
-                @if (campoInvalido('cep')) {
-                    <small>Informe um CEP válido.</small>
-                }
-            </div>
-
-            <div class="campo campo-largo">
-                <label for="identificacao">Identificação <span>*</span></label>
-                <input id="identificacao" type="text" formControlName="identificacao" placeholder="Ex.: Casa">
-                @if (campoInvalido('identificacao')) {
-                    <small>Informe uma identificação para este endereço.</small>
-                }
-            </div>
-
-            <div class="campo campo-largo">
-                <label for="logradouro">Logradouro <span>*</span></label>
-                <input id="logradouro" type="text" formControlName="logradouro" placeholder="Rua ou avenida">
-                @if (campoInvalido('logradouro')) {
-                    <small>Informe o logradouro.</small>
-                }
-            </div>
-
-            <div class="campo">
-                <label for="numero">Número <span>*</span></label>
-                <input id="numero" type="text" formControlName="numero">
-                @if (campoInvalido('numero')) {
-                    <small>Informe o número.</small>
-                }
-            </div>
-
-            <div class="campo">
-                <label for="complemento">Complemento</label>
-                <input id="complemento" type="text" formControlName="complemento">
-            </div>
-
-            <div class="campo campo-largo">
-                <label for="referencia">Referência</label>
-                <input id="referencia" type="text" formControlName="referencia">
-            </div>
-
-            <div class="campo campo-largo">
-                <label for="bairro">Bairro <span>*</span></label>
-                <input id="bairro" type="text" formControlName="bairro">
-                @if (campoInvalido('bairro')) {
-                    <small>Informe o bairro.</small>
-                }
-            </div>
-
-            <div class="campo">
-                <label for="cidade">Cidade <span>*</span></label>
-                <input id="cidade" type="text" formControlName="cidade">
-                @if (campoInvalido('cidade')) {
-                    <small>Informe a cidade.</small>
-                }
-            </div>
-
-            <div class="campo">
-                <label for="uf">UF <span>*</span></label>
-                <input id="uf" type="text" formControlName="uf" maxlength="2" autocomplete="address-level1">
-                @if (campoInvalido('uf')) {
-                    <small>Informe uma UF com duas letras.</small>
-                }
-            </div>
-
-            <div class="acoes-modal campo-largo">
-                <button class="botao-voltar-modal" type="button" (click)="modalVisivel.set(false)">
-                    Voltar
-                </button>
-                <button class="botao-salvar" type="submit" [disabled]="formulario.invalid">
-                    Salvar
-                </button>
-            </div>
-        </form>
-    </p-dialog>
 }

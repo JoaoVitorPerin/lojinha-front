@@ -54,4 +54,27 @@ describe('EnderecoService', () => {
     expect(service.enderecos()).toEqual([]);
     expect(localStorage.getItem('enderecos:loja-teste')).toContain('Rua de teste');
   });
+
+  it('removes an address and selects another saved address when needed', () => {
+    service.adicionar(endereco);
+    const primeiro = service.enderecos()[0];
+    service.adicionar({ ...endereco, identificacao: 'Trabalho' });
+    const segundo = service.enderecos()[1];
+
+    expect(service.remover(segundo.id)).toBe(true);
+
+    expect(service.enderecos()).toEqual([primeiro]);
+    expect(service.selecionadoId()).toBe(primeiro.id);
+    expect(localStorage.getItem('enderecos:loja-teste')).not.toContain('Trabalho');
+  });
+
+  it('clears the selected address when removing the last saved address', () => {
+    service.adicionar(endereco);
+    const id = service.enderecos()[0].id;
+
+    expect(service.remover(id)).toBe(true);
+
+    expect(service.enderecos()).toEqual([]);
+    expect(service.selecionadoId()).toBeNull();
+  });
 });

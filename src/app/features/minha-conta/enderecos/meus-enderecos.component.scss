@@ -1,0 +1,315 @@
+:host {
+    display: block;
+    min-height: 100vh;
+    background: var(--cor-fundo, #f1f5f9);
+}
+
+.pagina-enderecos {
+    padding-block: 1.25rem 3rem;
+}
+
+.caminho-enderecos {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 1.25rem;
+    color: #64748b;
+    font-size: 0.85rem;
+}
+
+.caminho-enderecos a,
+.voltar-conta {
+    color: var(--cor-primaria, #0a58ca);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+
+.cabecalho-enderecos {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.titulo-pagina {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin: 0;
+    color: #334155;
+    font-size: 1.2rem;
+}
+
+.titulo-pagina i {
+    color: var(--cor-primaria, #0a58ca);
+}
+
+.cabecalho-enderecos > div > p {
+    margin: 0.4rem 0 0;
+    color: #64748b;
+    font-size: 0.9rem;
+}
+
+.botao-adicionar,
+.botao-preferencial,
+.botao-confirmar-remocao {
+    display: inline-flex;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    border: 1px solid var(--cor-primaria, #0a58ca);
+    border-radius: 0.4rem;
+    padding: 0.55rem 0.9rem;
+    background: var(--cor-primaria, #0a58ca);
+    color: #fff;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 650;
+    cursor: pointer;
+    transition: filter 160ms ease;
+}
+
+.botao-adicionar:hover,
+.botao-confirmar-remocao:hover {
+    filter: brightness(0.92);
+}
+
+.painel-enderecos,
+.cartao-endereco {
+    border-radius: 0.45rem;
+    background: #fff;
+    box-shadow: 0 0.15rem 0.6rem rgb(15 23 42 / 5%);
+}
+
+.painel-enderecos {
+    padding: 1rem;
+}
+
+.lista-enderecos {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.cartao-endereco {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    border: 1px solid #e2e8f0;
+    padding: 1rem;
+}
+
+.cartao-endereco.preferencial {
+    border-color: color-mix(in srgb, var(--cor-primaria, #0a58ca) 45%, white);
+}
+
+.conteudo-endereco {
+    min-width: 0;
+}
+
+.titulo-endereco {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-bottom: 0.55rem;
+}
+
+.titulo-endereco h2 {
+    margin: 0;
+    color: #334155;
+    font-size: 1rem;
+}
+
+.selo-preferencial {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    border-radius: 999px;
+    padding: 0.25rem 0.55rem;
+    background: color-mix(in srgb, var(--cor-primaria, #0a58ca) 10%, white);
+    color: var(--cor-primaria, #0a58ca);
+    font-size: 0.75rem;
+    font-weight: 650;
+}
+
+.conteudo-endereco p {
+    margin: 0.25rem 0;
+    color: #64748b;
+    font-size: 0.875rem;
+    line-height: 1.45;
+}
+
+.conteudo-endereco .referencia {
+    color: #475569;
+    font-size: 0.82rem;
+}
+
+.acoes-endereco {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.45rem;
+}
+
+.botao-acao,
+.botao-cancelar {
+    display: inline-flex;
+    min-height: 38px;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.35rem;
+    padding: 0.45rem 0.65rem;
+    background: #fff;
+    color: #475569;
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.botao-acao:hover,
+.botao-cancelar:hover {
+    background: #f8fafc;
+}
+
+.botao-acao.botao-remover {
+    color: #b42318;
+}
+
+.botao-preferencial {
+    min-height: 38px;
+    padding: 0.45rem 0.65rem;
+    background: #fff;
+    color: var(--cor-primaria, #0a58ca);
+}
+
+.botao-preferencial:hover {
+    background: color-mix(in srgb, var(--cor-primaria, #0a58ca) 7%, white);
+}
+
+.estado-enderecos,
+.estado-vazio {
+    margin: 0;
+    padding: 2rem 1rem;
+    color: #64748b;
+    text-align: center;
+}
+
+.estado-vazio {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.icone-vazio {
+    display: grid;
+    width: 52px;
+    height: 52px;
+    place-items: center;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--cor-primaria, #0a58ca) 10%, white);
+    color: var(--cor-primaria, #0a58ca);
+    font-size: 1.3rem;
+}
+
+.estado-vazio h2 {
+    margin: 0.8rem 0 0.35rem;
+    color: #334155;
+    font-size: 1rem;
+}
+
+.estado-vazio p {
+    margin: 0 0 1rem;
+    font-size: 0.875rem;
+}
+
+.voltar-conta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 1rem;
+    font-size: 0.875rem;
+}
+
+.mensagem-confirmacao {
+    margin: 0;
+    color: #475569;
+    line-height: 1.5;
+}
+
+.acoes-confirmacao {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.6rem;
+    margin-top: 1.25rem;
+}
+
+.botao-confirmar-remocao {
+    border-color: #b42318;
+    background: #b42318;
+}
+
+.botao-adicionar:focus-visible,
+.botao-preferencial:focus-visible,
+.botao-acao:focus-visible,
+.botao-cancelar:focus-visible,
+.botao-confirmar-remocao:focus-visible,
+.voltar-conta:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--cor-primaria, #0a58ca) 45%, white);
+    outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+    .cartao-endereco {
+        flex-direction: column;
+    }
+
+    .acoes-endereco {
+        width: 100%;
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 520px) {
+    .cabecalho-enderecos {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .botao-adicionar {
+        width: 100%;
+    }
+
+    .acoes-endereco {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .botao-preferencial {
+        grid-column: 1 / -1;
+    }
+
+    .acoes-confirmacao {
+        flex-direction: column-reverse;
+    }
+
+    .botao-cancelar,
+    .botao-confirmar-remocao {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .botao-adicionar,
+    .botao-confirmar-remocao {
+        transition: none;
+    }
+}

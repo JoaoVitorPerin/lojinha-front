@@ -1,0 +1,214 @@
+@if (tenant.loja(); as loja) {
+    <app-header></app-header>
+
+    <main class="pagina-avaliacoes content-container">
+        <nav class="caminho-avaliacoes" aria-label="Navegação estrutural">
+            <a [routerLink]="['/', loja.slug]">Início</a>
+            <i class="pi pi-angle-right" aria-hidden="true"></i>
+            <a [routerLink]="['/', loja.slug, 'minha-conta']">Minha Conta</a>
+            <i class="pi pi-angle-right" aria-hidden="true"></i>
+            <span aria-current="page">Avaliações</span>
+        </nav>
+
+        <h1 class="titulo-pagina">
+            <i class="pi pi-thumbs-up" aria-hidden="true"></i>
+            Avaliações
+        </h1>
+        <p class="descricao-pagina">Avalie e compartilhe sua opinião sobre os produtos que comprou.</p>
+
+        @if (carregando()) {
+            <section class="estado-avaliacoes" role="status">
+                <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+                <p>Carregando produtos...</p>
+            </section>
+        } @else if (erroCarregamento()) {
+            <section class="estado-avaliacoes">
+                <p>Não foi possível carregar os produtos para avaliação.</p>
+                <button class="botao-tentar-novamente" type="button" (click)="carregarNovamente()">
+                    Tentar novamente
+                </button>
+            </section>
+        } @else if (produtosAvaliaveis().length > 0) {
+            <div class="barra-lista">
+                <span>Produtos não avaliados</span>
+                <label class="ordenacao-avaliacoes">
+                    <span>Ordenar</span>
+                    <select [value]="ordenacao()" (change)="atualizarOrdenacao($event)">
+                        <option value="recentes">Mais recentes</option>
+                        <option value="antigos">Mais antigos</option>
+                    </select>
+                </label>
+            </div>
+            <section class="lista-avaliacoes" aria-label="Produtos aguardando avaliação">
+                <div class="rotulos-lista">
+                    <span class="sr-only">Imagem do produto</span>
+                    <span class="rotulo-produto">Produto</span>
+                    <span class="rotulo-pedido">Número do pedido</span>
+                    <span class="rotulo-data">Data da compra</span>
+                    <span class="sr-only">Ações</span>
+                </div>
+
+                @for (produto of produtosAvaliaveis(); track produto.produtoId) {
+                    <article class="linha-produto">
+                        @if (produto.imagemUrl) {
+                            <img class="imagem-produto" [src]="produto.imagemUrl" [alt]="produto.nome" loading="lazy">
+                        } @else {
+                            <span class="imagem-sem-produto pi pi-image" aria-hidden="true"></span>
+                        }
+                        <div class="dados-produto">
+                            <span class="rotulo-mobile">Produto</span>
+                            <h2>{{ produto.nome }}</h2>
+                        </div>
+                        <div class="dado-pedido">
+                            <span class="rotulo-mobile">Número do pedido</span>
+                            <span>#{{ produto.pedidoId }}</span>
+                        </div>
+                        <div class="dado-data">
+                            <span class="rotulo-mobile">Data da compra</span>
+                            <time [attr.datetime]="produto.compradoEm">
+                                {{ produto.compradoEm | date: 'dd/MM/yyyy' }}
+                            </time>
+                        </div>
+                        <button class="botao-avaliar" type="button" (click)="abrirAvaliacao(produto)">
+                            Avaliar produto
+                        </button>
+                    </article>
+                }
+            </section>
+        } @else {
+            <section class="estado-avaliacoes estado-vazio">
+                <span class="icone-vazio" aria-hidden="true">
+                    <i class="pi pi-star-fill"></i>
+                </span>
+                @if (produtosComprados().length > 0) {
+                    <h2>Você já avaliou todos os produtos</h2>
+                    <p>Obrigado por compartilhar sua opinião!</p>
+                } @else {
+                    <h2>Nenhum produto disponível para avaliação</h2>
+                    <p>Depois de fazer um pedido, os produtos aparecerão aqui.</p>
+                    <a class="botao-tentar-novamente" [routerLink]="['/', loja.slug]">
+                        Ver produtos
+                    </a>
+                }
+            </section>
+        }
+
+        <p class="aviso-persistencia">
+            As avaliações ficam salvas somente neste navegador e ainda não são enviadas à loja.
+        </p>
+    </main>
+
+    <p-dialog
+        header="O que você achou do produto?"
+        [visible]="modalVisivel()"
+        (visibleChange)="!$event && fecharAvaliacao()"
+        [modal]="true"
+        [draggable]="false"
+        [resizable]="false"
+        [style]="{ width: 'min(760px, 95vw)' }"
+        styleClass="dialog-avaliacao"
+    >
+        @if (produtoSelecionado(); as produto) {
+            <div class="produto-do-dialog">
+                @if (produto.imagemUrl) {
+                    <img [src]="produto.imagemUrl" [alt]="produto.nome">
+                } @else {
+                    <span class="imagem-dialog-sem-produto pi pi-image" aria-hidden="true"></span>
+                }
+                <h2>{{ produto.nome }}</h2>
+            </div>
+
+            <form class="formulario-avaliacao" [formGroup]="formulario" (ngSubmit)="salvarAvaliacao()">
+                <fieldset class="campo-nota">
+                    <legend>Que nota você dá para o produto? <span>(obrigatório)</span></legend>
+                    <div class="seletor-estrelas" role="radiogroup" aria-label="Nota do produto">
+                        @for (estrela of [1, 2, 3, 4, 5]; track estrela) {
+                            <input
+                                [id]="'nota-' + estrela"
+                                type="radio"
+                                name="nota"
+                                [value]="estrela"
+                                [checked]="notaSelecionada() === estrela"
+                                (change)="selecionarNota(estrela)"
+                            >
+                            <label
+                                [for]="'nota-' + estrela"
+                                [attr.aria-label]="estrela + ' estrelas'"
+                                [class.selecionada]="notaSelecionada() >= estrela"
+                            >
+                                <i
+                                    class="pi"
+                                    [class.pi-star-fill]="notaSelecionada() >= estrela"
+                                    [class.pi-star]="notaSelecionada() < estrela"
+                                    aria-hidden="true"
+                                ></i>
+                            </label>
+                        }
+                    </div>
+                </fieldset>
+
+                <div class="campo-texto">
+                    <label for="titulo-avaliacao">Título da avaliação <span>(obrigatório)</span></label>
+                    <input
+                        id="titulo-avaliacao"
+                        type="text"
+                        formControlName="titulo"
+                        maxlength="100"
+                        placeholder="Dê um título para sua avaliação"
+                    >
+                    @if (formulario.controls.titulo.invalid && formulario.controls.titulo.touched) {
+                        <small>Informe um título para sua avaliação.</small>
+                    }
+                </div>
+
+                <div class="campo-texto campo-comentario">
+                    <label for="comentario-avaliacao">Escreva sua avaliação</label>
+                    <textarea
+                        id="comentario-avaliacao"
+                        formControlName="comentario"
+                        maxlength="1000"
+                        placeholder="No geral, o que você achou do produto?"
+                    ></textarea>
+                    <span class="contador-caracteres">
+                        {{ formulario.controls.comentario.value.length }}/1000
+                    </span>
+                </div>
+
+                <fieldset class="opcoes-autor">
+                    <legend>Como você deseja aparecer para outros clientes?</legend>
+                    <label>
+                        <input
+                            type="radio"
+                            name="privacidade-avaliacao"
+                            [checked]="!anonimo()"
+                            (change)="anonimo.set(false)"
+                        >
+                        Somente meu primeiro nome
+                    </label>
+                    <label>
+                        <input
+                            type="radio"
+                            name="privacidade-avaliacao"
+                            [checked]="anonimo()"
+                            (change)="anonimo.set(true)"
+                        >
+                        Opinar anonimamente
+                    </label>
+                </fieldset>
+
+                <div class="acoes-avaliacao">
+                    <button class="botao-cancelar" type="button" (click)="fecharAvaliacao()">
+                        Cancelar
+                    </button>
+                    <button
+                        class="botao-enviar-avaliacao"
+                        type="submit"
+                        [disabled]="formulario.invalid || notaSelecionada() === 0"
+                    >
+                        Avaliar produto
+                    </button>
+                </div>
+            </form>
+        }
+    </p-dialog>
+}

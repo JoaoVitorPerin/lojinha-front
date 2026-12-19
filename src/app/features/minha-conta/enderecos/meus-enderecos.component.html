@@ -1,0 +1,140 @@
+@if (tenant.loja(); as loja) {
+    <app-header></app-header>
+    <app-endereco-editor #editor></app-endereco-editor>
+
+    <main class="pagina-enderecos content-container">
+        <nav class="caminho-enderecos" aria-label="Navegação estrutural">
+            <a [routerLink]="['/', loja.slug]">Início</a>
+            <i class="pi pi-angle-right" aria-hidden="true"></i>
+            <a [routerLink]="['/', loja.slug, 'minha-conta']">Minha Conta</a>
+            <i class="pi pi-angle-right" aria-hidden="true"></i>
+            <span aria-current="page">Meus endereços</span>
+        </nav>
+
+        <div class="cabecalho-enderecos">
+            <div>
+                <h1 class="titulo-pagina">
+                    <i class="pi pi-map-marker" aria-hidden="true"></i>
+                    Meus endereços
+                </h1>
+                <p>Gerencie os endereços usados para suas entregas.</p>
+            </div>
+            <button
+                class="botao-adicionar"
+                type="button"
+                (click)="editor.abrirNovoEndereco()"
+            >
+                <i class="pi pi-plus" aria-hidden="true"></i>
+                Adicionar endereço
+            </button>
+        </div>
+
+        <section class="painel-enderecos" aria-label="Endereços cadastrados">
+            @if (!carregado()) {
+                <p class="estado-enderecos" role="status">Carregando endereços...</p>
+            } @else if (enderecos().length === 0) {
+                <div class="estado-vazio">
+                    <span class="icone-vazio" aria-hidden="true">
+                        <i class="pi pi-map-marker"></i>
+                    </span>
+                    <h2>Nenhum endereço cadastrado</h2>
+                    <p>Adicione um endereço para facilitar suas próximas entregas.</p>
+                    <button class="botao-adicionar" type="button" (click)="editor.abrirNovoEndereco()">
+                        <i class="pi pi-plus" aria-hidden="true"></i>
+                        Cadastrar endereço
+                    </button>
+                </div>
+            } @else {
+                <div class="lista-enderecos">
+                    @for (endereco of enderecos(); track endereco.id) {
+                        <article
+                            class="cartao-endereco"
+                            [class.preferencial]="selecionadoId() === endereco.id"
+                        >
+                            <div class="conteudo-endereco">
+                                <div class="titulo-endereco">
+                                    <h2>{{ endereco.identificacao }}</h2>
+                                    @if (selecionadoId() === endereco.id) {
+                                        <span class="selo-preferencial">
+                                            <i class="pi pi-check-circle" aria-hidden="true"></i>
+                                            Preferencial
+                                        </span>
+                                    }
+                                </div>
+                                <p>
+                                    {{ endereco.logradouro }}, {{ endereco.numero }}
+                                    @if (endereco.complemento) {
+                                        <span> - {{ endereco.complemento }}</span>
+                                    }
+                                </p>
+                                <p>{{ endereco.bairro }}, {{ endereco.cidade }}/{{ endereco.uf }}</p>
+                                <p>CEP {{ endereco.cep }}</p>
+                                @if (endereco.referencia) {
+                                    <p class="referencia">Referência: {{ endereco.referencia }}</p>
+                                }
+                            </div>
+
+                            <div class="acoes-endereco">
+                                @if (selecionadoId() !== endereco.id) {
+                                    <button
+                                        class="botao-preferencial"
+                                        type="button"
+                                        (click)="selecionarEndereco(endereco.id)"
+                                    >
+                                        Definir como preferencial
+                                    </button>
+                                }
+                                <button
+                                    class="botao-acao"
+                                    type="button"
+                                    [attr.aria-label]="'Editar endereço ' + endereco.identificacao"
+                                    (click)="editor.editarEndereco(endereco)"
+                                >
+                                    <i class="pi pi-pencil" aria-hidden="true"></i>
+                                    Editar
+                                </button>
+                                <button
+                                    class="botao-acao botao-remover"
+                                    type="button"
+                                    [attr.aria-label]="'Remover endereço ' + endereco.identificacao"
+                                    (click)="confirmarRemocao(endereco)"
+                                >
+                                    <i class="pi pi-trash" aria-hidden="true"></i>
+                                    Remover
+                                </button>
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+
+        <a class="voltar-conta" [routerLink]="['/', loja.slug, 'minha-conta']">
+            <i class="pi pi-arrow-left" aria-hidden="true"></i>
+            Voltar para Minha Conta
+        </a>
+    </main>
+
+    <p-dialog
+        header="Remover endereço"
+        [visible]="enderecoParaExcluir() !== null"
+        (visibleChange)="!$event && cancelarRemocao()"
+        [modal]="true"
+        [draggable]="false"
+        [resizable]="false"
+        [style]="{ width: 'min(420px, 94vw)' }"
+    >
+        <p class="mensagem-confirmacao">
+            Tem certeza que deseja remover o endereço
+            <strong>{{ enderecoParaExcluir()?.identificacao }}</strong>?
+        </p>
+        <div class="acoes-confirmacao">
+            <button class="botao-cancelar" type="button" (click)="cancelarRemocao()">
+                Cancelar
+            </button>
+            <button class="botao-confirmar-remocao" type="button" (click)="removerEndereco()">
+                Remover endereço
+            </button>
+        </div>
+    </p-dialog>
+}

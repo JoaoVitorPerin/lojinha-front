@@ -109,6 +109,27 @@ export class EnderecoService {
     return false;
   }
 
+  remover(id: string): boolean {
+    this._erro.set('');
+    const enderecosAnteriores = this._enderecos();
+    if (!enderecosAnteriores.some((endereco) => endereco.id === id)) {
+      this._erro.set('Não foi possível encontrar o endereço para remover.');
+      return false;
+    }
+
+    const selecionadoAnterior = this._selecionadoId();
+    const enderecos = enderecosAnteriores.filter((endereco) => endereco.id !== id);
+    this._enderecos.set(enderecos);
+    if (selecionadoAnterior === id) {
+      this._selecionadoId.set(enderecos[0]?.id ?? null);
+    }
+    if (this.gravar()) return true;
+
+    this._enderecos.set(enderecosAnteriores);
+    this._selecionadoId.set(selecionadoAnterior);
+    return false;
+  }
+
   private ler(slug: string): EnderecosSalvos {
     if (!isPlatformBrowser(this.platformId)) {
       return { enderecos: [], selecionadoId: null };

@@ -17,10 +17,7 @@ describe('MinhaContaComponent', () => {
     whatsapp: '5541999990001',
     tema: { primaria: '#d62828', fundo: '#fff8f0', texto: '#2b2b2b' },
   };
-  const notificarInformacao = jasmine.createSpy('informacao');
-
   beforeEach(async () => {
-    notificarInformacao.calls.reset();
     await TestBed.configureTestingModule({
       imports: [MinhaContaComponent],
       providers: [
@@ -28,7 +25,7 @@ describe('MinhaContaComponent', () => {
         { provide: CarrinhoService, useValue: { quantidadeTotal: () => 0 } },
         {
           provide: NotificacaoService,
-          useValue: { informacao: notificarInformacao },
+          useValue: { informacao: jasmine.createSpy('informacao'), erro: jasmine.createSpy('erro') },
         },
         provideRouter([]),
       ],
@@ -48,12 +45,22 @@ describe('MinhaContaComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Nenhum pedido por aqui ainda');
   });
 
-  it('shows a toast when a shortcut is not available yet', () => {
+  it('navigates to address management from the addresses shortcut', () => {
+    const router = TestBed.inject(Router);
+    const navegar = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+
     fixture.nativeElement.querySelectorAll('.atalho-conta')[2]!.click();
 
-    expect(notificarInformacao).toHaveBeenCalledWith(
-      'A seção "Meus endereços" estará disponível em breve.',
-    );
+    expect(navegar).toHaveBeenCalledWith(['/', loja.slug, 'minha-conta', 'enderecos']);
+  });
+
+  it('navigates to the review page from the reviews shortcut', () => {
+    const router = TestBed.inject(Router);
+    const navegar = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+
+    fixture.nativeElement.querySelectorAll('.atalho-conta')[3]!.click();
+
+    expect(navegar).toHaveBeenCalledWith(['/', loja.slug, 'minha-conta', 'avaliacoes']);
   });
 
   it('navigates to the profile data page from the data shortcut', () => {

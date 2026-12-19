@@ -37,6 +37,14 @@ export class MinhaContaComponent {
       this.editarDados();
       return;
     }
+    if (atalho.id === 'enderecos') {
+      this.abrirMeusEnderecos();
+      return;
+    }
+    if (atalho.id === 'avaliacoes') {
+      this.abrirAvaliacoes();
+      return;
+    }
 
     this.notificacoes.informacao(
       `A seção "${atalho.titulo}" estará disponível em breve.`,
@@ -61,5 +69,25 @@ export class MinhaContaComponent {
     }
 
     void this.router.navigate(['/', slug, 'minha-conta', 'dados']);
+  }
+
+  abrirMeusEnderecos(): void {
+    const slug = this.tenant.slug();
+    if (!slug) {
+      this.notificacoes.erro('Não foi possível identificar a loja para abrir seus endereços.');
+      return;
+    }
+
+    void this.router.navigate(['/', slug, 'minha-conta', 'enderecos']);
+  }
+
+  abrirAvaliacoes(): void {
+    const slug = this.tenant.slug();
+    if (!slug) {
+      this.notificacoes.erro('Não foi possível identificar a loja para abrir suas avaliações.');
+      return;
+    }
+
+    void this.router.navigate(['/', slug, 'minha-conta', 'avaliacoes']);
   }
 }

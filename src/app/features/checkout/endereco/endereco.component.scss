@@ -361,6 +361,14 @@
     color: #b42318;
 }
 
+.campo .mensagem-cep {
+    color: #64748b;
+}
+
+.campo .mensagem-cep.erro {
+    color: #b42318;
+}
+
 .campo input {
     box-sizing: border-box;
     width: 100%;

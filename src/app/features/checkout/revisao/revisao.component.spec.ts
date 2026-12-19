@@ -1,13 +1,15 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { TenantService } from '../../../core/tenant/tenant.service';
 import { Endereco } from '../../../models/endereco.model';
 import { ItemCarrinho } from '../../../models/itemCarrinho.model';
 import { Loja } from '../../../models/loja.model';
+import { Pedido } from '../../../models/pedido.model';
 import { CarrinhoService } from '../carrinho/carrinho.service';
-import { EnderecoService } from './endereco.service';
-import { RevisaoComponent } from '../revisao.component';
+import { EnderecoService } from '../endereco/endereco.service';
+import { PedidoService } from '../pedido.service';
+import { RevisaoComponent } from './revisao.component';
 
 describe('RevisaoComponent', () => {
   let fixture: ComponentFixture<RevisaoComponent>;
@@ -33,8 +35,22 @@ describe('RevisaoComponent', () => {
   const itens: ItemCarrinho[] = [
     { produtoId: 'p1', nome: 'Pão francês', precoCentavos: 1890, quantidade: 2 },
   ];
+  const pedido: Pedido = {
+    id: 'PED-TESTE-123',
+    lojaId: loja.id,
+    lojaSlug: loja.slug,
+    lojaNome: loja.nome,
+    criadoEm: '2026-12-19T15:00:00.000Z',
+    itens,
+    endereco,
+    totalProdutosCentavos: 3780,
+  };
+  const registrarPedido = jasmine.createSpy('registrar').and.returnValue(pedido);
+  const limparCarrinho = jasmine.createSpy('limpar');
 
   beforeEach(async () => {
+    registrarPedido.calls.reset();
+    limparCarrinho.calls.reset();
     await TestBed.configureTestingModule({
       imports: [RevisaoComponent],
       providers: [
@@ -45,6 +61,7 @@ describe('RevisaoComponent', () => {
             itens: signal(itens),
             quantidadeTotal: () => 2,
             totalExibicaoCentavos: () => 3780,
+            limpar: limparCarrinho,
           },
         },
         {
@@ -54,6 +71,7 @@ describe('RevisaoComponent', () => {
             selecionadoId: signal(endereco.id),
           },
         },
+        { provide: PedidoService, useValue: { registrar: registrarPedido } },
         provideRouter([]),
       ],
     }).compileComponents();
@@ -72,15 +90,51 @@ describe('RevisaoComponent', () => {
     expect(texto).not.toContain('Doação');
   });
 
-  it('requires review confirmation and explains that order creation is not integrated', () => {
+  it('registers the order, clears the cart, and navigates to confirmation', async () => {
+    const router = TestBed.inject(Router);
+    const navegar = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
     const checkbox = fixture.nativeElement.querySelector('.confirmacao-revisao input');
     checkbox.checked = true;
     checkbox.dispatchEvent(new Event('change'));
     fixture.detectChanges();
 
     fixture.nativeElement.querySelector('.botao-finalizar').click();
+    await fixture.whenStable();
+
+    expect(registrarPedido).toHaveBeenCalledWith({ loja, itens, endereco });
+    expect(limparCarrinho).toHaveBeenCalled();
+    expect(navegar).toHaveBeenCalledWith([
+      '/',
+      loja.slug,
+      'checkout',
+      'confirmacao',
+      pedido.id,
+    ]);
+  });
+
+  it('keeps the cart and reuses the order when confirmation navigation fails', async () => {
+    const router = TestBed.inject(Router);
+    const navegar = spyOn(router, 'navigate').and.returnValues(
+      Promise.resolve(false),
+      Promise.resolve(true),
+    );
+    const checkbox = fixture.nativeElement.querySelector('.confirmacao-revisao input');
+    checkbox.checked = true;
+    checkbox.dispatchEvent(new Event('change'));
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('nenhum pedido foi criado');
+    fixture.nativeElement.querySelector('.botao-finalizar').click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('não foi possível abrir a confirmação');
+    expect(limparCarrinho).not.toHaveBeenCalled();
+
+    fixture.nativeElement.querySelector('.botao-finalizar').click();
+    await fixture.whenStable();
+
+    expect(registrarPedido).toHaveBeenCalledTimes(1);
+    expect(limparCarrinho).toHaveBeenCalledTimes(1);
+    expect(navegar).toHaveBeenCalledTimes(2);
   });
 });

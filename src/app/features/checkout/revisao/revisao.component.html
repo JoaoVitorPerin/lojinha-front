@@ -57,8 +57,8 @@
                 <section class="cartao-entrega">
                     <h2><i class="pi pi-truck" aria-hidden="true"></i> Entrega</h2>
                     <p>
-                        A previsão e o valor do frete serão confirmados quando as opções de entrega
-                        estiverem disponíveis.
+                        A forma de entrega e o valor do frete serão combinados diretamente com a loja
+                        pelo WhatsApp após a confirmação do pedido.
                     </p>
                 </section>
 
@@ -95,10 +95,6 @@
                     <div class="linha-resumo">
                         <span>Valor dos produtos ({{ carrinho.quantidadeTotal() }}):</span>
                         <strong>{{ totalProdutos() / 100 | currency: 'BRL' }}</strong>
-                    </div>
-                    <div class="linha-resumo">
-                        <span>Frete:</span>
-                        <strong class="frete-a-calcular">A calcular</strong>
                     </div>
                     <hr>
                     <div class="linha-resumo total">

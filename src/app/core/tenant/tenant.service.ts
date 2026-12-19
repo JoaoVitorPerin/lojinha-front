@@ -12,7 +12,7 @@ const LOJAS_MOCK: Loja[] = [
     slug: 'padaria-do-ze',
     nome: 'Padaria do Zé',
     logoUrl: '/logos/padaria-do-ze.svg',
-    whatsapp: '5541999990001',
+    whatsapp: '5541992798645',
     tema: { primaria: '#d62828', fundo: '#fff8f0', texto: '#2b2b2b' },
   },
   {

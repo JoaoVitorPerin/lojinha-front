@@ -84,10 +84,6 @@
                         <span>Valor dos produtos ({{ carrinho.quantidadeTotal() }}):</span>
                         <strong>{{ subtotal() / 100 | currency: 'BRL' }}</strong>
                     </div>
-                    <div class="linha-resumo">
-                        <span>Frete:</span>
-                        <strong class="frete-a-calcular">A calcular</strong>
-                    </div>
                     <hr>
                     <div class="linha-resumo total">
                         <span>Total:</span>
@@ -141,7 +137,27 @@
         <form class="formulario-endereco" [formGroup]="formulario" (ngSubmit)="salvarEndereco()">
             <div class="campo campo-largo">
                 <label for="cep">CEP <span>*</span></label>
-                <input id="cep" type="text" formControlName="cep" placeholder="00000-000" maxlength="9" inputmode="numeric">
+                <input
+                    id="cep"
+                    type="text"
+                    formControlName="cep"
+                    placeholder="00000-000"
+                    maxlength="9"
+                    inputmode="numeric"
+                    autocomplete="postal-code"
+                >
+                @if (buscandoCep()) {
+                    <small class="mensagem-cep" role="status">Consultando CEP...</small>
+                }
+                @if (mensagemCep()) {
+                    <small
+                        class="mensagem-cep"
+                        [class.erro]="erroCep()"
+                        [attr.role]="erroCep() ? 'alert' : 'status'"
+                    >
+                        {{ mensagemCep() }}
+                    </small>
+                }
                 @if (campoInvalido('cep')) {
                     <small>Informe um CEP válido.</small>
                 }

@@ -1,0 +1,219 @@
+:host {
+    display: block;
+    min-height: 100vh;
+}
+
+.pagina-confirmacao {
+    min-height: calc(100vh - 72px);
+    padding-bottom: 3rem;
+    background: #f3f4f6;
+    color: #263238;
+}
+
+.etapas {
+    overflow-x: auto;
+    padding-block: 1.5rem;
+}
+
+.etapas ol {
+    display: flex;
+    min-width: 760px;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.etapas li {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.5rem;
+    color: #75828c;
+    font-size: 0.875rem;
+    white-space: nowrap;
+}
+
+.etapas li:not(:last-child)::after {
+    height: 1px;
+    flex: 1;
+    margin-inline: 0.75rem;
+    background: #aab4bb;
+    content: '';
+}
+
+.etapas li.atual,
+.etapas li.concluida {
+    color: var(--cor-primaria, #0866bd);
+    font-weight: 700;
+}
+
+.cartao-confirmacao {
+    display: flex;
+    max-width: 760px;
+    flex-direction: column;
+    align-items: center;
+    border: 1px solid #e1e5e8;
+    border-radius: 0.6rem;
+    padding: 2rem;
+    background: #fff;
+    box-shadow: 0 2px 8px rgb(15 23 42 / 7%);
+    text-align: center;
+}
+
+.icone-sucesso,
+.icone-nao-encontrado {
+    display: grid;
+    width: 4rem;
+    height: 4rem;
+    place-items: center;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--cor-primaria, #0866bd) 12%, white);
+    color: var(--cor-primaria, #0866bd);
+    font-size: 1.8rem;
+}
+
+.icone-nao-encontrado {
+    color: #64748b;
+}
+
+.cartao-confirmacao h1 {
+    margin: 1rem 0 0.5rem;
+    color: #263238;
+    font-size: clamp(1.35rem, 3vw, 1.8rem);
+}
+
+.mensagem {
+    max-width: 540px;
+    margin: 0;
+    color: #64748b;
+    line-height: 1.6;
+}
+
+.dados-pedido {
+    display: grid;
+    width: 100%;
+    gap: 0.8rem;
+    margin-block: 1.5rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.45rem;
+    padding: 1rem;
+    text-align: left;
+}
+
+.identificacao-pedido,
+.linha-detalhe {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    color: #64748b;
+    font-size: 0.9rem;
+}
+
+.identificacao-pedido {
+    align-items: center;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 0.8rem;
+    color: #334155;
+}
+
+.identificacao-pedido strong {
+    color: var(--cor-primaria, #0866bd);
+    overflow-wrap: anywhere;
+}
+
+.linha-detalhe strong {
+    color: #334155;
+}
+
+.linha-detalhe.endereco {
+    align-items: flex-start;
+}
+
+.linha-detalhe.endereco > span:last-child {
+    max-width: 65%;
+    color: #334155;
+    text-align: right;
+}
+
+.botao-whatsapp,
+.botao-loja {
+    display: inline-flex;
+    min-height: 48px;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    border-radius: 0.4rem;
+    padding: 0.75rem 1.25rem;
+    background: var(--cor-primaria, #0866bd);
+    color: #fff;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.botao-whatsapp:hover,
+.botao-loja:hover {
+    filter: brightness(0.94);
+}
+
+.botao-whatsapp:focus-visible,
+.botao-loja:focus-visible,
+.voltar-loja:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--cor-primaria, #0866bd) 45%, white);
+    outline-offset: 3px;
+}
+
+.botao-whatsapp i {
+    font-size: 1.2rem;
+}
+
+.nota-whatsapp,
+.aviso-whatsapp {
+    margin: 0.7rem 0 0;
+    color: #64748b;
+    font-size: 0.82rem;
+    line-height: 1.5;
+}
+
+.aviso-whatsapp {
+    max-width: 500px;
+    color: #7a5a18;
+}
+
+.voltar-loja {
+    margin-top: 1.25rem;
+    color: var(--cor-primaria, #0866bd);
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.voltar-loja:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+
+@media (max-width: 600px) {
+    .cartao-confirmacao {
+        padding: 1.25rem;
+    }
+
+    .identificacao-pedido,
+    .linha-detalhe {
+        font-size: 0.82rem;
+    }
+
+    .linha-detalhe.endereco {
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+
+    .linha-detalhe.endereco > span:last-child {
+        max-width: 100%;
+        text-align: left;
+    }
+
+    .botao-whatsapp {
+        width: 100%;
+    }
+}

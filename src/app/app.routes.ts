@@ -29,6 +29,13 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./features/checkout/revisao/revisao.component').then((m) => m.RevisaoComponent),
           },
+          {
+            path: 'confirmacao/:pedidoId',
+            loadComponent: () =>
+              import('./features/checkout/confirmacao/confirmacao.component').then(
+                (m) => m.ConfirmacaoComponent,
+              ),
+          },
         ],
       },
       {

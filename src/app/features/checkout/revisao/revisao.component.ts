@@ -1,11 +1,13 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TenantService } from '../../../core/tenant/tenant.service';
 import { Endereco } from '../../../models/endereco.model';
+import { Pedido } from '../../../models/pedido.model';
 import { HeaderComponent } from '../../../shared/header/header.component';
 import { CarrinhoService } from '../carrinho/carrinho.service';
 import { EnderecoService } from '../endereco/endereco.service';
+import { PedidoService } from '../pedido.service';
 
 @Component({
   selector: 'app-revisao-checkout',
@@ -17,6 +19,8 @@ export class RevisaoComponent {
   protected readonly tenant = inject(TenantService);
   protected readonly carrinho = inject(CarrinhoService);
   private readonly enderecoService = inject(EnderecoService);
+  private readonly pedidoService = inject(PedidoService);
+  private readonly router = inject(Router);
 
   protected readonly endereco = computed<Endereco | null>(() => {
     const id = this.enderecoService.selecionadoId();
@@ -26,6 +30,7 @@ export class RevisaoComponent {
   protected readonly totalProdutos = computed(() => this.carrinho.totalExibicaoCentavos());
   protected readonly confirmacao = signal(false);
   protected readonly mensagem = signal('');
+  private readonly pedidoPendente = signal<Pedido | null>(null);
 
   protected readonly etapas = [
     { nome: 'Carrinho', icone: 'pi pi-shopping-cart' },
@@ -38,11 +43,45 @@ export class RevisaoComponent {
     this.confirmacao.set((evento.target as HTMLInputElement).checked);
   }
 
-  finalizar(): void {
-    if (!this.endereco() || this.itens().length === 0 || !this.confirmacao()) return;
+  async finalizar(): Promise<void> {
+    const loja = this.tenant.loja();
+    const endereco = this.endereco();
+    const itens = this.itens();
+    if (!loja || !endereco || itens.length === 0 || !this.confirmacao()) {
+      this.mensagem.set('Confirme os produtos e o endereço antes de finalizar o pedido.');
+      return;
+    }
 
-    this.mensagem.set(
-      'A finalização ainda não está integrada; nenhum pedido foi criado.',
-    );
+    const pedido =
+      this.pedidoPendente() ?? this.pedidoService.registrar({ loja, itens, endereco });
+    if (!pedido) {
+      this.mensagem.set('Não foi possível registrar o pedido. Tente novamente.');
+      return;
+    }
+    this.pedidoPendente.set(pedido);
+
+    try {
+      const navegou = await this.router.navigate([
+        '/',
+        loja.slug,
+        'checkout',
+        'confirmacao',
+        pedido.id,
+      ]);
+      if (!navegou) {
+        this.mensagem.set(
+          'O pedido foi registrado, mas não foi possível abrir a confirmação. Tente novamente.',
+        );
+        return;
+      }
+
+      this.carrinho.limpar();
+      this.pedidoPendente.set(null);
+    } catch (erro) {
+      console.error('Não foi possível abrir a confirmação do pedido.', erro);
+      this.mensagem.set(
+        'O pedido foi registrado, mas não foi possível abrir a confirmação. Tente novamente.',
+      );
+    }
   }
 }

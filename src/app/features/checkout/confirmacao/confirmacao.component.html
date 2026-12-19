@@ -1,0 +1,81 @@
+@if (tenant.loja(); as loja) {
+    <app-header [mostrarBusca]="false"></app-header>
+
+    <main class="pagina-confirmacao">
+        <nav class="etapas content-container" aria-label="Etapas da compra">
+            <ol>
+                @for (etapa of etapas; track etapa.nome) {
+                    <li
+                        [class.concluida]="$index < 3"
+                        [class.atual]="$index === 3"
+                        [attr.aria-current]="$index === 3 ? 'step' : null"
+                    >
+                        <i [class]="etapa.icone" aria-hidden="true"></i>
+                        <span>{{ etapa.nome }}</span>
+                    </li>
+                }
+            </ol>
+        </nav>
+
+        <section class="cartao-confirmacao content-container" aria-live="polite">
+            @if (pedido(); as pedido) {
+                <div class="icone-sucesso" aria-hidden="true">
+                    <i class="pi pi-check"></i>
+                </div>
+                <h1>Muito bem! Seu pedido está registrado.</h1>
+                <p class="mensagem">
+                    Agora, fale com um vendedor pelo WhatsApp para combinar a entrega e a forma
+                    de pagamento.
+                </p>
+
+                <div class="dados-pedido">
+                    <div class="identificacao-pedido">
+                        <span>Número do pedido</span>
+                        <strong>#{{ pedido.id }}</strong>
+                    </div>
+                    <div class="linha-detalhe">
+                        <span>Realizado em</span>
+                        <span>{{ pedido.criadoEm | date: 'dd/MM/yyyy, HH:mm' }}</span>
+                    </div>
+                    <div class="linha-detalhe">
+                        <span>Produtos ({{ pedido.itens.length }})</span>
+                        <strong>{{ pedido.totalProdutosCentavos / 100 | currency: 'BRL' }}</strong>
+                    </div>
+                    <div class="linha-detalhe endereco">
+                        <span>Endereço informado</span>
+                        <span>
+                            {{ pedido.endereco.logradouro }}, {{ pedido.endereco.numero }},
+                            {{ pedido.endereco.bairro }}, {{ pedido.endereco.cidade }}/{{ pedido.endereco.uf }}
+                        </span>
+                    </div>
+                </div>
+
+                @if (urlWhatsApp(); as url) {
+                    <a class="botao-whatsapp" [href]="url" target="_blank" rel="noopener noreferrer">
+                        <i class="pi pi-whatsapp" aria-hidden="true"></i>
+                        Continuar pelo WhatsApp
+                    </a>
+                    <p class="nota-whatsapp">
+                        A mensagem já incluirá o número do pedido e os detalhes da compra.
+                    </p>
+                } @else {
+                    <p class="aviso-whatsapp" role="status">
+                        Não foi possível abrir o WhatsApp desta loja. Entre em contato diretamente
+                        com o vendedor para concluir seu pedido.
+                    </p>
+                }
+
+                <a class="voltar-loja" [routerLink]="['/', loja.slug]">Voltar para a loja</a>
+            } @else {
+                <div class="icone-nao-encontrado" aria-hidden="true">
+                    <i class="pi pi-exclamation-circle"></i>
+                </div>
+                <h1>Não encontramos este pedido</h1>
+                <p class="mensagem">
+                    Confira o link ou volte para a loja para iniciar um novo pedido.
+                </p>
+                <a class="botao-loja" [routerLink]="['/', loja.slug]">Voltar para a loja</a>
+            }
+        </section>
+    </main>
+}

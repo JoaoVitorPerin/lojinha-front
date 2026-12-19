@@ -1,8 +1,11 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { DialogModule } from 'primeng/dialog';
+import { EMPTY, catchError, distinctUntilChanged, finalize, from, map, of, switchMap, throwError } from 'rxjs';
+import { fromFetch } from 'rxjs/fetch';
 import { TenantService } from '../../../core/tenant/tenant.service';
 import { Endereco } from '../../../models/endereco.model';
 import { HeaderComponent } from '../../../shared/header/header.component';
@@ -20,6 +23,19 @@ type CampoEndereco =
   | 'cidade'
   | 'uf';
 
+interface ViaCepResposta {
+  logradouro?: string;
+  complemento?: string;
+  bairro?: string;
+  localidade?: string;
+  uf?: string;
+  erro?: boolean;
+}
+
+type ResultadoConsultaCep =
+  | { tipo: 'sucesso'; cep: string; dados: ViaCepResposta }
+  | { tipo: 'erro'; cep: string; erro: unknown };
+
 @Component({
   selector: 'app-endereco-checkout',
   templateUrl: './endereco.component.html',
@@ -32,6 +48,7 @@ export class EnderecoComponent {
   protected readonly enderecoService = inject(EnderecoService);
   private readonly formBuilder = inject(FormBuilder);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly enderecos = this.enderecoService.enderecos;
   protected readonly selecionadoId = this.enderecoService.selecionadoId;
@@ -42,6 +59,9 @@ export class EnderecoComponent {
   protected readonly mensagem = signal('');
   protected readonly cupom = signal('');
   protected readonly mensagemCupom = signal('');
+  protected readonly buscandoCep = signal(false);
+  protected readonly mensagemCep = signal('');
+  protected readonly erroCep = signal(false);
 
   protected readonly etapas = [
     { nome: 'Carrinho', icone: 'pi pi-shopping-cart' },
@@ -64,14 +84,95 @@ export class EnderecoComponent {
 
   protected readonly subtotal = computed(() => this.carrinho.totalExibicaoCentavos());
 
+  constructor() {
+    this.formulario.controls.cep.valueChanges
+      .pipe(
+        map((cep) => cep.replace(/\D/g, '')),
+        distinctUntilChanged(),
+        switchMap((cep) => {
+          this.mensagemCep.set('');
+          this.erroCep.set(false);
+          if (cep.length !== 8) {
+            this.buscandoCep.set(false);
+            return EMPTY;
+          }
+
+          this.buscandoCep.set(true);
+          this.formulario.patchValue(
+            { logradouro: '', complemento: '', bairro: '', cidade: '', uf: '' },
+            { emitEvent: false },
+          );
+
+          return fromFetch(`https://viacep.com.br/ws/${cep}/json/`).pipe(
+            switchMap((resposta) => {
+              if (!resposta.ok) {
+                return throwError(() => new Error(`ViaCEP respondeu com status ${resposta.status}.`));
+              }
+              return from(resposta.json() as Promise<ViaCepResposta>);
+            }),
+            map(
+              (dados): ResultadoConsultaCep => ({
+                tipo: 'sucesso',
+                cep,
+                dados,
+              }),
+            ),
+            catchError(
+              (erro: unknown) =>
+                of<ResultadoConsultaCep>({
+                  tipo: 'erro',
+                  cep,
+                  erro,
+                }),
+            ),
+            finalize(() => this.buscandoCep.set(false)),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((resultado: ResultadoConsultaCep) => {
+        const cepAtual = this.formulario.controls.cep.value.replace(/\D/g, '');
+        if (resultado.cep !== cepAtual) return;
+
+        if (resultado.tipo === 'erro') {
+          console.error('Não foi possível consultar o CEP na ViaCEP.', resultado.erro);
+          this.erroCep.set(true);
+          this.mensagemCep.set('Não foi possível consultar este CEP. Tente novamente.');
+          return;
+        }
+
+        if (resultado.dados.erro) {
+          this.erroCep.set(true);
+          this.mensagemCep.set('CEP não encontrado. Confira os números e tente novamente.');
+          return;
+        }
+
+        this.formulario.patchValue(
+          {
+            logradouro: resultado.dados.logradouro ?? '',
+            complemento: resultado.dados.complemento ?? '',
+            bairro: resultado.dados.bairro ?? '',
+            cidade: resultado.dados.localidade ?? '',
+            uf: resultado.dados.uf ?? '',
+          },
+          { emitEvent: false },
+        );
+        this.mensagemCep.set('Endereço localizado. Confira os dados e informe o número.');
+      });
+  }
+
   abrirNovoEndereco(): void {
     this.editandoId.set(null);
+    this.mensagemCep.set('');
+    this.erroCep.set(false);
     this.formulario.reset();
     this.modalVisivel.set(true);
   }
 
   editarEndereco(endereco: Endereco): void {
     this.editandoId.set(endereco.id);
+    this.mensagemCep.set('');
+    this.erroCep.set(false);
     this.formulario.patchValue({
       cep: endereco.cep,
       identificacao: endereco.identificacao,
@@ -82,6 +183,8 @@ export class EnderecoComponent {
       bairro: endereco.bairro,
       cidade: endereco.cidade,
       uf: endereco.uf,
+    }, {
+      emitEvent: false,
     });
     this.modalVisivel.set(true);
   }

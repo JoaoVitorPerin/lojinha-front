@@ -1,6 +1,18 @@
 @import 'primeicons/primeicons.css';
 @import '@fontsource-variable/inter';
 
+:root {
+  --largura-conteudo: 1500px;
+  --recuo-conteudo: clamp(1rem, 3vw, 2rem);
+}
+
+.content-container {
+  box-sizing: border-box;
+  width: min(100%, var(--largura-conteudo));
+  margin-inline: auto;
+  padding-inline: var(--recuo-conteudo);
+}
+
 body {
   margin: 0;
   font-family: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;

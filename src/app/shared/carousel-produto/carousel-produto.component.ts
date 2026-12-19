@@ -24,7 +24,7 @@ export class CarouselProdutoComponent {
 
   produtos = input.required<Produto[]>();
   titulo = input('Novos produtos');
-  slidesPerPage = input(6.5);
+  slidesPerPage = input(5.5);
   spacing = input(20);
   slidesVisiveis = computed(() => this.mobileViewport() ? 1.5 : this.slidesPerPage());
   espacamentoVisivel = computed(() => this.mobileViewport() ? 8 : this.spacing());

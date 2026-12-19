@@ -1,9 +1,5 @@
-@if (tenant.loja(); as loja) {
-  <header class="topo">
-    <h1>{{ loja.nome }}</h1>
-    <span>Carrinho: {{ carrinho.quantidadeTotal() }}</span>
-  </header>
-
-  <app-carousel-produto [produtos]="produtos()" titulo="Novos produtos"></app-carousel-produto>
+@if (tenant.loja()) {
+  <app-header (buscaChange)="atualizarBusca($event)"></app-header>
+  <app-carousel-produto [produtos]="produtosFiltrados()" titulo="Novos produtos"></app-carousel-produto>
 }
 

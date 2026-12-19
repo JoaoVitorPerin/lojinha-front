@@ -1,23 +1,23 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { of, switchMap } from 'rxjs';
 import { TenantService } from '../../../core/tenant/tenant.service';
-import { CarrinhoService } from '../../carrinho/carrinho.service';
 import { ProdutoService } from '../produto.service';
 import { CarouselProdutoComponent } from '../../../shared/carousel-produto/carousel-produto.component';
+import { HeaderComponent } from '../../../shared/header/header.component';
 
 @Component({
   selector: 'app-lista-produtos',
     templateUrl: './lista-produtos.html',
   styleUrls: ['./lista-produtos.scss'],
   standalone: true,
-  imports: [CarouselProdutoComponent],
+  imports: [CarouselProdutoComponent, HeaderComponent],
 })
 
 export class ListaProdutos {
   protected readonly tenant = inject(TenantService);
-  protected readonly carrinho = inject(CarrinhoService);
   private readonly produtoService = inject(ProdutoService);
+  private readonly termoBusca = signal('');
 
   protected readonly produtos = toSignal(
     toObservable(this.tenant.loja).pipe(
@@ -25,4 +25,17 @@ export class ListaProdutos {
     ),
     { initialValue: [] },
   );
+
+  protected readonly produtosFiltrados = computed(() => {
+    const termo = this.termoBusca().trim().toLocaleLowerCase('pt-BR');
+    if (!termo) return this.produtos();
+
+    return this.produtos().filter((produto) =>
+      `${produto.nome} ${produto.descricao ?? ''}`.toLocaleLowerCase('pt-BR').includes(termo),
+    );
+  });
+
+  protected atualizarBusca(termo: string): void {
+    this.termoBusca.set(termo);
+  }
 }

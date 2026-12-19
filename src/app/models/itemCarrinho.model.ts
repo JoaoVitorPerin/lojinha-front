@@ -3,4 +3,5 @@ export interface ItemCarrinho {
   quantidade: number;
   nome: string;
   precoCentavos: number;
+  imagemUrl?: string;
 }

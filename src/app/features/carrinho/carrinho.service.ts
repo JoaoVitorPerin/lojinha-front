@@ -14,6 +14,7 @@ function ehItemValido(x: unknown): x is ItemCarrinho {
     typeof i.nome === 'string' &&
     Number.isInteger(i.precoCentavos) &&
     Number.isInteger(i.quantidade) &&
+    (i.imagemUrl === undefined || typeof i.imagemUrl === 'string') &&
     i.quantidade >= 1 &&
     i.quantidade <= QTD_MAXIMA
   );
@@ -47,7 +48,11 @@ export class CarrinhoService {
       if (existente) {
         return itens.map((i) =>
           i.produtoId === produto.id
-            ? { ...i, quantidade: this.limitar(i.quantidade + quantidade) }
+            ? {
+                ...i,
+                imagemUrl: i.imagemUrl ?? produto.imagemUrl,
+                quantidade: this.limitar(i.quantidade + quantidade),
+              }
             : i,
         );
       }
@@ -63,6 +68,7 @@ export class CarrinhoService {
             produto.precoDescontoCentavos < produto.precoCentavos
               ? produto.precoDescontoCentavos
               : produto.precoCentavos,
+          imagemUrl: produto.imagemUrl,
           quantidade: this.limitar(quantidade),
         },
       ];

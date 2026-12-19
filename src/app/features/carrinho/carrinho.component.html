@@ -1,0 +1,128 @@
+@if (tenant.loja(); as loja) {
+    <app-header [mostrarBusca]="false" [mostrarCarrinho]="false"></app-header>
+    <main class="pagina-carrinho">
+        <nav class="etapas content-container" aria-label="Etapas da compra">
+            <ol>
+                @for (etapa of etapas; track etapa.nome) {
+                    <li [class.atual]=" $index === 0" [attr.aria-current]="$index === 0 ? 'step' : null">
+                        <i [class]="etapa.icone" aria-hidden="true"></i>
+                        <span>{{ etapa.nome }}</span>
+                    </li>
+                }
+            </ol>
+        </nav>
+
+        <div class="layout-carrinho content-container">
+            <section class="coluna-itens" aria-labelledby="titulo-itens">
+                <article class="painel-itens">
+                    <header class="cabecalho-painel">
+                        <h1 id="titulo-itens">
+                            <i class="pi pi-shopping-bag" aria-hidden="true"></i>
+                            Produto e serviço
+                        </h1>
+                        @if (carrinho.itens().length > 0) {
+                            <button class="remover-todos" type="button" (click)="carrinho.limpar()">
+                                Remover todos
+                            </button>
+                        }
+                    </header>
+
+                    @if (carrinho.itens().length > 0) {
+                        <p class="vendido-por">
+                            Vendido e entregue por: <strong>{{ loja.nome }}</strong>
+                        </p>
+
+                        @for (item of carrinho.itens(); track item.produtoId) {
+                            <article class="item-carrinho">
+                                @if (item.imagemUrl) {
+                                    <img class="imagem-item" [src]="item.imagemUrl" [alt]="item.nome">
+                                } @else {
+                                    <div class="imagem-item imagem-placeholder" aria-hidden="true">
+                                        <i class="pi pi-image"></i>
+                                    </div>
+                                }
+
+                                <div class="informacoes-item">
+                                    <h2>{{ item.nome }}</h2>
+                                    <p class="preco-unitario">
+                                        {{ item.precoCentavos / 100 | currency: 'BRL' }} cada
+                                    </p>
+                                </div>
+
+                                <div class="controles-item" [attr.aria-label]="'Quantidade de ' + item.nome">
+                                    <button
+                                        class="remover-item"
+                                        type="button"
+                                        [attr.aria-label]="'Remover ' + item.nome"
+                                        (click)="carrinho.remover(item.produtoId)"
+                                    >
+                                        <i class="pi pi-trash" aria-hidden="true"></i>
+                                    </button>
+                                    <div class="controle-quantidade">
+                                        <button
+                                            type="button"
+                                            [attr.aria-label]="'Diminuir quantidade de ' + item.nome"
+                                            (click)="alterarQuantidade(item, item.quantidade - 1)"
+                                        >−</button>
+                                        <span>{{ item.quantidade }}</span>
+                                        <button
+                                            type="button"
+                                            [disabled]="item.quantidade >= 99"
+                                            [attr.aria-label]="'Aumentar quantidade de ' + item.nome"
+                                            (click)="alterarQuantidade(item, item.quantidade + 1)"
+                                        >+</button>
+                                    </div>
+                                </div>
+
+                                <div class="preco-item">
+                                    <span>Subtotal</span>
+                                    <strong>{{ item.precoCentavos * item.quantidade / 100 | currency: 'BRL' }}</strong>
+                                </div>
+                            </article>
+                        }
+                    } @else {
+                        <div class="carrinho-vazio">
+                            <i class="pi pi-shopping-cart" aria-hidden="true"></i>
+                            <h2>Seu carrinho está vazio</h2>
+                            <p>Adicione produtos para continuar com a sua compra.</p>
+                            <a class="link-loja" [routerLink]="['/', loja.slug]">Voltar à loja</a>
+                        </div>
+                    }
+                </article>
+            </section>
+
+            <aside class="coluna-resumo" aria-label="Resumo do pedido">
+                <section class="painel-resumo">
+                    <h2>
+                        <i class="pi pi-file" aria-hidden="true"></i>
+                        Resumo do pedido
+                    </h2>
+                    <div class="linha-resumo">
+                        <span>Valor dos produtos ({{ carrinho.quantidadeTotal() }}):</span>
+                        <strong>{{ carrinho.totalExibicaoCentavos() / 100 | currency: 'BRL' }}</strong>
+                    </div>
+                    <hr>
+                    <div class="linha-resumo total">
+                        <span>Total dos produtos:</span>
+                        <strong>{{ carrinho.totalExibicaoCentavos() / 100 | currency: 'BRL' }}</strong>
+                    </div>
+                </section>
+
+                <section class="painel-acoes">
+                    <button
+                        class="continuar"
+                        type="button"
+                        [disabled]="carrinho.quantidadeTotal() === 0"
+                        (click)="continuar()"
+                    >
+                        Continuar
+                    </button>
+                    @if (mensagemCheckout()) {
+                        <p class="aviso-checkout" role="status">{{ mensagemCheckout() }}</p>
+                    }
+                    <a class="voltar" [routerLink]="['/', loja.slug]">Voltar</a>
+                </section>
+            </aside>
+        </div>
+    </main>
+}

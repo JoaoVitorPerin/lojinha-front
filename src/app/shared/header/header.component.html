@@ -1,6 +1,6 @@
 @if (tenant.loja(); as loja) {
     <header class="header-bar">
-        <div class="header-content content-container">
+        <div class="header-content content-container" [class.header-content--sem-busca]="!mostrarBusca()">
             <div class="marca">
                 @if (loja.logoUrl; as logoUrl) {
                     <img class="logo-loja" [src]="logoUrl" [alt]="'Logo da ' + loja.nome">
@@ -9,19 +9,21 @@
                 }
             </div>
 
-            <form class="busca" role="search" (submit)="enviarBusca($event)">
-                <label class="sr-only" for="busca-produtos">Buscar produtos</label>
-                <input
-                    id="busca-produtos"
-                    type="search"
-                    placeholder="O que você está procurando?"
-                    [value]="termoBusca()"
-                    (input)="atualizarBusca($event)"
-                >
-                <button type="submit" aria-label="Buscar">
-                    <i class="pi pi-search" aria-hidden="true"></i>
-                </button>
-            </form>
+            @if (mostrarBusca()) {
+                <form class="busca" role="search" (submit)="enviarBusca($event)">
+                    <label class="sr-only" for="busca-produtos">Buscar produtos</label>
+                    <input
+                        id="busca-produtos"
+                        type="search"
+                        placeholder="O que você está procurando?"
+                        [value]="termoBusca()"
+                        (input)="atualizarBusca($event)"
+                    >
+                    <button type="submit" aria-label="Buscar">
+                        <i class="pi pi-search" aria-hidden="true"></i>
+                    </button>
+                </form>
+            }
 
             <div class="acoes-header">
                 <div class="perfil" aria-label="Perfil">
@@ -34,13 +36,18 @@
                     </span>
                 </div>
 
-                <div class="carrinho" role="status">
-                    <i class="pi pi-shopping-cart" aria-hidden="true"></i>
-                    @if (carrinho.quantidadeTotal() > 0) {
-                        <span class="quantidade-carrinho">{{ carrinho.quantidadeTotal() }}</span>
-                    }
-                    <span class="sr-only">Carrinho: {{ carrinho.quantidadeTotal() }} itens</span>
-                </div>
+                @if (mostrarCarrinho()) {
+                    <a
+                        class="carrinho"
+                        [routerLink]="['/', loja.slug, 'carrinho']"
+                        [attr.aria-label]="'Carrinho com ' + carrinho.quantidadeTotal() + ' itens'"
+                    >
+                        <i class="pi pi-shopping-cart" aria-hidden="true"></i>
+                        @if (carrinho.quantidadeTotal() > 0) {
+                            <span class="quantidade-carrinho">{{ carrinho.quantidadeTotal() }}</span>
+                        }
+                    </a>
+                }
             </div>
         </div>
     </header>

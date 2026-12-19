@@ -3,6 +3,10 @@
   @if (banners().length > 0) {
     <app-carousel-banner [banners]="banners()"></app-carousel-banner>
   }
+  <app-beneficios-loja></app-beneficios-loja>
   <app-carousel-produto [produtos]="produtosFiltrados()" titulo="Novos produtos"></app-carousel-produto>
+  @if (produtosEmOferta().length > 0) {
+    <app-carousel-produto [produtos]="produtosEmOferta()" titulo="Ofertas especiais"></app-carousel-produto>
+  }
 }
 

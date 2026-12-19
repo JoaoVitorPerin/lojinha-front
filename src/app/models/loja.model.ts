@@ -9,6 +9,7 @@ export interface Loja {
   slug: string;
   nome: string;
   logoUrl?: string;
+  faviconUrl?: string;
   whatsapp: string;
   tema: TemaLoja;
 }

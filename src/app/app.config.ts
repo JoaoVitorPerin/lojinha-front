@@ -1,8 +1,9 @@
 import { ApplicationConfig, LOCALE_ID, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { MessageService } from 'primeng/api';
-import { provideRouter } from '@angular/router';
+import { provideRouter, TitleStrategy } from '@angular/router';
 import { routes } from './app.routes';
 import { provideClientHydration } from '@angular/platform-browser';
+import { TenantTitleStrategy } from './core/tenant/tenant-title.strategy';
 import { providePrimeNG } from 'primeng/config';
 import Aura from '@primeuix/themes/aura';
 import { registerLocaleData } from '@angular/common';
@@ -14,6 +15,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes), provideClientHydration(),
+    { provide: TitleStrategy, useClass: TenantTitleStrategy },
     MessageService,
     providePrimeNG({
       license: 'eyJpZCI6ImViNDMzNjExLTIxNTgtNDMxZS05MjlmLWYwMDExYjI0NTEzYSIsInByb2R1Y3QiOiJwcmltZXVpIiwidGllciI6ImNvbW11bml0eSIsInR5cGUiOiJkZXYiLCJpYXQiOjE3ODg0ODYzOTMsImV4cCI6MTgyMDAyMjM5M30.DVXZYSoRXeRGvCoFs9bjmFUAX4rv1vDZJyX40P9ICYuIpnX2rxEHEiKTJf-Tjomlgey5WjO485bt2HiNgJRJDQ',

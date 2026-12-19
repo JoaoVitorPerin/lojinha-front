@@ -6,6 +6,7 @@ import { ProdutoService } from '../produto.service';
 import { BannerService } from '../banner.service';
 import { CarouselProdutoComponent } from '../../../shared/carousel-produto/carousel-produto.component';
 import { CarouselBannerComponent } from '../../../shared/carousel-banner/carousel-banner.component';
+import { BeneficiosLojaComponent } from '../../../shared/beneficios-loja/beneficios-loja.component';
 import { HeaderComponent } from '../../../shared/header/header.component';
 
 @Component({
@@ -13,7 +14,7 @@ import { HeaderComponent } from '../../../shared/header/header.component';
     templateUrl: './lista-produtos.html',
   styleUrls: ['./lista-produtos.scss'],
   standalone: true,
-  imports: [CarouselBannerComponent, CarouselProdutoComponent, HeaderComponent],
+  imports: [BeneficiosLojaComponent, CarouselBannerComponent, CarouselProdutoComponent, HeaderComponent],
 })
 
 export class ListaProdutos {
@@ -44,6 +45,14 @@ export class ListaProdutos {
       `${produto.nome} ${produto.descricao ?? ''}`.toLocaleLowerCase('pt-BR').includes(termo),
     );
   });
+
+  protected readonly produtosEmOferta = computed(() =>
+    this.produtosFiltrados().filter(
+      (produto) =>
+        produto.precoDescontoCentavos !== undefined &&
+        produto.precoDescontoCentavos < produto.precoCentavos,
+    ),
+  );
 
   protected atualizarBusca(termo: string): void {
     this.termoBusca.set(termo);

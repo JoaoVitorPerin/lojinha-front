@@ -1,0 +1,68 @@
+.beneficios {
+  margin-block: 0.5rem 1.75rem;
+}
+
+.beneficios-lista {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.75rem;
+  padding-top: 0.45rem;
+}
+
+.beneficio {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 74px;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.8rem 1rem;
+  overflow: hidden;
+  border: 1px solid #e8e8e8;
+  border-radius: 0.9rem;
+  background: #f5f5f5;
+}
+
+.beneficio::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 5px;
+  background: var(--cor-primaria);
+  content: '';
+}
+
+.beneficio > i {
+  flex: 0 0 auto;
+  color: #242424;
+  font-size: 1.1rem;
+}
+
+.beneficio-texto {
+  min-width: 0;
+}
+
+.beneficio h2 {
+  margin: 0;
+  color: var(--cor-primaria);
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.beneficio p {
+  margin: 0.2rem 0 0;
+  color: #333;
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+@media (max-width: 1050px) {
+  .beneficios-lista {
+    grid-auto-columns: minmax(220px, 1fr);
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    overflow-x: auto;
+    padding-bottom: 0.4rem;
+    scrollbar-width: thin;
+  }
+}

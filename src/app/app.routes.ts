@@ -4,6 +4,7 @@ import { tenantResolver } from './core/tenant/tenant.resolver';
 export const routes: Routes = [
   {
     path: 'nao-encontrada',
+    title: 'Página não encontrada',
     loadComponent: () =>
       import('./features/nao-encontrada/nao-encontrada').then((m) => m.NaoEncontrada),
   },
@@ -16,21 +17,25 @@ export const routes: Routes = [
         children: [
           {
             path: 'carrinho',
+            title: 'Carrinho',
             loadComponent: () =>
               import('./features/checkout/carrinho/carrinho.component').then((m) => m.CarrinhoComponent),
           },
           {
             path: 'endereco',
+            title: 'Endereço de entrega',
             loadComponent: () =>
               import('./features/checkout/endereco/endereco.component').then((m) => m.EnderecoComponent),
           },
           {
             path: 'revisao',
+            title: 'Revisão do pedido',
             loadComponent: () =>
               import('./features/checkout/revisao/revisao.component').then((m) => m.RevisaoComponent),
           },
           {
             path: 'confirmacao/:pedidoId',
+            title: 'Confirmação do pedido',
             loadComponent: () =>
               import('./features/checkout/confirmacao/confirmacao.component').then(
                 (m) => m.ConfirmacaoComponent,
@@ -40,6 +45,7 @@ export const routes: Routes = [
       },
       {
         path: 'minha-conta/dados',
+        title: 'Meus dados',
         loadComponent: () =>
           import('./features/minha-conta/dados/meus-dados.component').then(
             (m) => m.MeusDadosComponent,
@@ -47,6 +53,7 @@ export const routes: Routes = [
       },
       {
         path: 'minha-conta/pedidos',
+        title: 'Meus pedidos',
         loadComponent: () =>
           import('./features/minha-conta/pedidos/meus-pedidos.component').then(
             (m) => m.MeusPedidosComponent,
@@ -54,6 +61,7 @@ export const routes: Routes = [
       },
       {
         path: 'minha-conta/enderecos',
+        title: 'Meus endereços',
         loadComponent: () =>
           import('./features/minha-conta/enderecos/meus-enderecos.component').then(
             (m) => m.MeusEnderecosComponent,
@@ -61,6 +69,7 @@ export const routes: Routes = [
       },
       {
         path: 'minha-conta/avaliacoes',
+        title: 'Minhas avaliações',
         loadComponent: () =>
           import('./features/minha-conta/avaliacoes/avaliacoes.component').then(
             (m) => m.AvaliacoesComponent,
@@ -68,16 +77,19 @@ export const routes: Routes = [
       },
       {
         path: 'minha-conta',
+        title: 'Minha conta',
         loadComponent: () =>
           import('./features/minha-conta/minha-conta.component').then((m) => m.MinhaContaComponent),
       },
       {
         path: 'produto/:produtoId',
+        title: 'Produto',
         loadComponent: () =>
           import('./features/produto/produto.component').then((m) => m.ProdutoComponent),
       },
       {
         path: '',
+        title: 'Início',
         loadComponent: () =>
           import('./features/catalogo/lista-produtos/lista-produtos').then((m) => m.ListaProdutos),
       },

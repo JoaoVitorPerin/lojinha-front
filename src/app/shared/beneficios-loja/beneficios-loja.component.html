@@ -1,0 +1,13 @@
+<section class="content-container beneficios" aria-label="Benefícios da loja">
+  <div class="beneficios-lista">
+    @for (beneficio of beneficios; track beneficio.titulo) {
+      <article class="beneficio">
+        <i [class]="beneficio.icone" aria-hidden="true"></i>
+        <div class="beneficio-texto">
+          <h2>{{ beneficio.titulo }}</h2>
+          <p>{{ beneficio.descricao }}</p>
+        </div>
+      </article>
+    }
+  </div>
+</section>

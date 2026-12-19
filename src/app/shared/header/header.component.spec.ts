@@ -50,4 +50,16 @@ describe('HeaderComponent', () => {
 
     expect(buscaEmitida).toBe('café');
   });
+
+  it('links the profile control to the tenant account page', () => {
+    expect(fixture.nativeElement.querySelector('.perfil')?.getAttribute('href')).toBe(
+      '/loja-teste/minha-conta',
+    );
+  });
+
+  it('links the store logo to the tenant storefront', () => {
+    expect(fixture.nativeElement.querySelector('.marca')?.getAttribute('href')).toBe(
+      '/loja-teste',
+    );
+  });
 });

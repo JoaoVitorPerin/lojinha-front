@@ -1,13 +1,17 @@
 @if (tenant.loja(); as loja) {
     <header class="header-bar">
         <div class="header-content content-container" [class.header-content--sem-busca]="!mostrarBusca()">
-            <div class="marca">
+            <a
+                class="marca"
+                [routerLink]="['/', loja.slug]"
+                [attr.aria-label]="'Ir para a loja ' + loja.nome"
+            >
                 @if (loja.logoUrl; as logoUrl) {
                     <img class="logo-loja" [src]="logoUrl" [alt]="'Logo da ' + loja.nome">
                 } @else {
                     <span class="nome-loja">{{ loja.nome }}</span>
                 }
-            </div>
+            </a>
 
             @if (mostrarBusca()) {
                 <form class="busca" role="search" (submit)="enviarBusca($event)">
@@ -26,7 +30,7 @@
             }
 
             <div class="acoes-header">
-                <div class="perfil" aria-label="Perfil">
+                <a class="perfil" [routerLink]="['/', loja.slug, 'minha-conta']" aria-label="Minha conta">
                     <span class="avatar-perfil" aria-hidden="true">
                         <i class="pi pi-user"></i>
                     </span>
@@ -34,7 +38,7 @@
                         <small>Olá,</small>
                         <strong>Minha conta</strong>
                     </span>
-                </div>
+                </a>
 
                 @if (mostrarCarrinho()) {
                     <a

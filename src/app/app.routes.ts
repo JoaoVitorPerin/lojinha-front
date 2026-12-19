@@ -17,6 +17,11 @@ export const routes: Routes = [
           import('./features/carrinho/carrinho.component').then((m) => m.CarrinhoComponent),
       },
       {
+        path: 'minha-conta',
+        loadComponent: () =>
+          import('./features/minha-conta/minha-conta.component').then((m) => m.MinhaContaComponent),
+      },
+      {
         path: 'produto/:produtoId',
         loadComponent: () =>
           import('./features/produto/produto.component').then((m) => m.ProdutoComponent),

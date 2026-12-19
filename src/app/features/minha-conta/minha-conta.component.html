@@ -1,0 +1,67 @@
+@if (tenant.loja(); as loja) {
+    <app-header></app-header>
+
+    <main class="pagina-conta content-container">
+        <h1 class="titulo-pagina">Central Minha Conta</h1>
+
+        <section class="cartao-perfil" aria-label="Dados da conta">
+            <div class="avatar-conta" aria-hidden="true">
+                <i class="pi pi-user"></i>
+            </div>
+            <div class="dados-perfil">
+                <h2>Bem-vindo à sua conta</h2>
+                <p><i class="pi pi-envelope" aria-hidden="true"></i> Faça login para consultar seus dados</p>
+            </div>
+            <button class="botao-editar" type="button" (click)="editarDados()">
+                <i class="pi pi-pencil" aria-hidden="true"></i>
+                Editar dados
+            </button>
+        </section>
+
+        <section class="secao-atalhos" aria-labelledby="titulo-atalhos">
+            <h2 id="titulo-atalhos" class="titulo-secao">
+                <i class="pi pi-th-large" aria-hidden="true"></i>
+                Atalhos
+            </h2>
+
+            <nav class="grade-atalhos" aria-label="Atalhos da conta">
+                @for (atalho of atalhos; track atalho.id) {
+                    <button class="atalho-conta" type="button" (click)="abrirAtalho(atalho)">
+                        <i [class]="atalho.icone" aria-hidden="true"></i>
+                        <span>{{ atalho.titulo }}</span>
+                    </button>
+                }
+            </nav>
+
+            @if (mensagem()) {
+                <p class="mensagem-conta" role="status">{{ mensagem() }}</p>
+            }
+        </section>
+
+        <section class="secao-pedido" aria-labelledby="titulo-pedido">
+            <div class="cabecalho-pedido">
+                <h2 id="titulo-pedido" class="titulo-secao">
+                    <i class="pi pi-shopping-cart" aria-hidden="true"></i>
+                    Resumo do seu último pedido
+                </h2>
+                <button class="link-pedidos" type="button" (click)="abrirMeusPedidos()">
+                    Ir para meus pedidos
+                    <i class="pi pi-angle-right" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div class="pedido-vazio">
+                <span class="icone-pedido-vazio" aria-hidden="true">
+                    <i class="pi pi-shopping-bag"></i>
+                </span>
+                <div>
+                    <h3>Nenhum pedido por aqui ainda</h3>
+                    <p>Quando você fizer um pedido, poderá acompanhar os detalhes nesta área.</p>
+                </div>
+                <a class="botao-ver-produtos" [routerLink]="['/', loja.slug]">
+                    Ver produtos
+                </a>
+            </div>
+        </section>
+    </main>
+}

@@ -42,9 +42,19 @@
         pButton
         type="button"
         size="small"
-        (click)="adicionarAoCarrinho()"
+        [severity]="produtoNoCarrinho() ? 'danger' : 'primary'"
+        [class.produto-adicionar--animando]="animandoAcao()"
+        [attr.aria-label]="produtoNoCarrinho() ? 'Remover do carrinho' : 'Adicionar ao carrinho'"
+        (click)="alternarCarrinho()"
     >
-        <span class="pi pi-shopping-cart" aria-hidden="true"></span>
-        <span>Adicionar ao carrinho</span>
+        <span
+            class="pi"
+            [class.pi-shopping-cart]="!produtoNoCarrinho()"
+            [class.pi-trash]="produtoNoCarrinho()"
+            aria-hidden="true"
+        ></span>
+        <span aria-live="polite">
+            {{ produtoNoCarrinho() ? 'Remover do carrinho' : 'Adicionar ao carrinho' }}
+        </span>
     </button>
 </article>

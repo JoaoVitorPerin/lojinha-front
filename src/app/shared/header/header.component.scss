@@ -5,6 +5,7 @@
 .header-bar {
     background: var(--cor-primaria, #07549a);
     color: #fff;
+    transition: box-shadow 220ms ease;
 }
 
 .header-content {
@@ -15,9 +16,15 @@
     justify-content: space-between;
 }
 
+.marca-motion {
+    display: block;
+    flex: 0 0 160px;
+    min-width: 0;
+}
+
 .marca {
     display: flex;
-    flex: 0 0 160px;
+    width: 100%;
     align-items: center;
     min-width: 0;
     color: inherit;
@@ -156,18 +163,39 @@
 }
 
 @media (max-width: 767px) {
+    :host {
+        position: sticky;
+        z-index: 20;
+        top: 0;
+    }
+
+    .header-bar--compact {
+        box-shadow: 0 4px 12px rgb(15 23 42 / 18%);
+    }
+
     .header-content {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: 46px 46px;
         grid-template-areas:
             "marca acoes"
             "busca busca";
-        gap: 0.75rem 1rem;
+        gap: 1.25rem;
+        padding-block: 1rem;
+        transition:
+            grid-template-rows 240ms ease,
+            gap 240ms ease,
+            padding 240ms ease;
+    }
+
+    .marca-motion {
+        grid-area: marca;
+        flex-basis: auto;
+        overflow: hidden;
     }
 
     .marca {
-        grid-area: marca;
-        flex-basis: auto;
+        height: 100%;
     }
 
     .logo-loja {
@@ -179,18 +207,103 @@
         grid-area: busca;
         width: 100%;
         max-width: none;
+        height: 46px;
+        transition: height 240ms ease;
     }
 
     .acoes-header {
         grid-area: acoes;
-        gap: 1rem;
+        gap: 1.25rem;
+    }
+
+    .avatar-perfil {
+        width: 40px;
+        height: 40px;
+    }
+
+    .carrinho {
+        min-width: 40px;
+        min-height: 44px;
     }
 
     .texto-perfil {
         display: none;
     }
 
+    .header-content--compact {
+        position: relative;
+        grid-template-columns: minmax(40px, auto) minmax(0, 1fr) minmax(40px, auto);
+        grid-template-rows: 40px 0;
+        grid-template-areas:
+            "perfil busca carrinho"
+            ". . .";
+        gap: 0 0.5rem;
+        min-height: 0;
+        padding-block: 0.5rem;
+    }
+
+    .header-content--compact .marca-motion {
+        position: absolute;
+        z-index: 1;
+        top: 0;
+        left: 1rem;
+        width: 145px;
+        height: 40px;
+        overflow: visible;
+        pointer-events: none;
+    }
+
+    .header-content--compact .acoes-header {
+        display: contents;
+    }
+
+    .header-content--compact .perfil {
+        grid-area: perfil;
+        z-index: 2;
+        justify-content: center;
+    }
+
+    .header-content--compact .carrinho {
+        grid-area: carrinho;
+        z-index: 2;
+        justify-self: end;
+    }
+
+    .header-content--compact .busca {
+        grid-area: busca;
+        z-index: 2;
+        height: 40px;
+    }
+
     .header-content--sem-busca {
         grid-template-areas: "marca acoes";
+        grid-template-rows: auto;
+    }
+}
+
+.marca-enter-from,
+.marca-leave-to {
+    opacity: 0;
+    transform: translateY(-0.5rem) scale(0.96);
+}
+
+.marca-enter-active,
+.marca-leave-active {
+    transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.marca-enter-to,
+.marca-leave-from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .header-bar,
+    .header-content,
+    .busca,
+    .marca-enter-active,
+    .marca-leave-active {
+        transition: none;
     }
 }

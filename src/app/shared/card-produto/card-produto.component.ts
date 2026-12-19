@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, computed, inject, model } from '@angular/core';
+import { Component, computed, DestroyRef, inject, model, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TenantService } from '../../core/tenant/tenant.service';
@@ -21,7 +21,19 @@ export class CardProdutoComponent {
   produto = model.required<Produto>();
   protected readonly tenant = inject(TenantService);
   private readonly carrinho = inject(CarrinhoService);
+  protected readonly produtoNoCarrinho = computed(() =>
+    this.carrinho.itens().some((item) => item.produtoId === this.produto().id),
+  );
+  protected readonly animandoAcao = signal(false);
   private readonly notificacoes = inject(NotificacaoService);
+  private readonly destroyRef = inject(DestroyRef);
+  private timerAnimacao: ReturnType<typeof setTimeout> | null = null;
+
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      if (this.timerAnimacao !== null) clearTimeout(this.timerAnimacao);
+    });
+  }
 
   protected readonly oferta = computed(() => {
     const produto = this.produto();
@@ -44,8 +56,34 @@ export class CardProdutoComponent {
     };
   });
 
-  adicionarAoCarrinho(): void {
-    this.carrinho.adicionar(this.produto());
+  alternarCarrinho(): void {
+    const produto = this.produto();
+
+    if (this.produtoNoCarrinho()) {
+      this.carrinho.remover(produto.id);
+      this.notificacoes.sucesso('Produto removido do carrinho.', 'Carrinho');
+      this.animarAcao();
+      return;
+    }
+
+    if (!this.carrinho.adicionar(produto)) {
+      this.notificacoes.informacao(
+        'Este produto já está no carrinho. Altere a quantidade por lá.',
+        'Carrinho',
+      );
+      return;
+    }
+
     this.notificacoes.sucesso('Produto adicionado ao carrinho.');
+    this.animarAcao();
+  }
+
+  private animarAcao(): void {
+    this.animandoAcao.set(true);
+    if (this.timerAnimacao !== null) clearTimeout(this.timerAnimacao);
+    this.timerAnimacao = setTimeout(() => {
+      this.animandoAcao.set(false);
+      this.timerAnimacao = null;
+    }, 420);
   }
 }

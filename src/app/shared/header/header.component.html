@@ -1,17 +1,32 @@
 @if (tenant.loja(); as loja) {
-    <header class="header-bar">
-        <div class="header-content content-container" [class.header-content--sem-busca]="!mostrarBusca()">
-            <a
-                class="marca"
-                [routerLink]="['/', loja.slug]"
-                [attr.aria-label]="'Ir para a loja ' + loja.nome"
+    <header class="header-bar" [class.header-bar--compact]="headerCompact()">
+        <div
+            class="header-content content-container"
+            [class.header-content--compact]="headerCompact()"
+            [class.header-content--sem-busca]="!mostrarBusca()"
+        >
+            <p-motion
+                class="marca-motion"
+                [visible]="!headerCompact()"
+                [enterFromClass]="'marca-enter-from'"
+                [enterActiveClass]="'marca-enter-active'"
+                [enterToClass]="'marca-enter-to'"
+                [leaveFromClass]="'marca-leave-from'"
+                [leaveActiveClass]="'marca-leave-active'"
+                [leaveToClass]="'marca-leave-to'"
             >
-                @if (loja.logoUrl; as logoUrl) {
-                    <img class="logo-loja" [src]="logoUrl" [alt]="'Logo da ' + loja.nome">
-                } @else {
-                    <span class="nome-loja">{{ loja.nome }}</span>
-                }
-            </a>
+                <a
+                    class="marca"
+                    [routerLink]="['/', loja.slug]"
+                    [attr.aria-label]="'Ir para a loja ' + loja.nome"
+                >
+                    @if (loja.logoUrl; as logoUrl) {
+                        <img class="logo-loja" [src]="logoUrl" [alt]="'Logo da ' + loja.nome">
+                    } @else {
+                        <span class="nome-loja">{{ loja.nome }}</span>
+                    }
+                </a>
+            </p-motion>
 
             @if (mostrarBusca()) {
                 <form class="busca" role="search" (submit)="enviarBusca($event)">

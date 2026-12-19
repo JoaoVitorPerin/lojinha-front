@@ -31,4 +31,22 @@ describe('CarrinhoService', () => {
 
     expect(carrinho.itens()[0].precoCentavos).toBe(800);
   });
+
+  it('does not increase an existing item when adding it again', () => {
+    const produto: Produto = {
+      id: 'produto-1',
+      lojaId: 'loja-1',
+      nome: 'Produto de teste',
+      precoCentavos: 1000,
+      ativo: true,
+    };
+
+    expect(carrinho.adicionar(produto)).toBe(true);
+    expect(carrinho.adicionar(produto)).toBe(false);
+    expect(carrinho.itens()[0].quantidade).toBe(1);
+
+    carrinho.alterarQuantidade(produto.id, 4);
+    expect(carrinho.adicionar(produto)).toBe(false);
+    expect(carrinho.itens()[0].quantidade).toBe(4);
+  });
 });

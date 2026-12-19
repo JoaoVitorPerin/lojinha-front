@@ -55,11 +55,14 @@ describe('ProdutoComponent', () => {
   };
   const adicionarAoCarrinho = jasmine.createSpy('adicionar');
   const notificarSucesso = jasmine.createSpy('sucesso');
+  const notificarInformacao = jasmine.createSpy('informacao');
   const listarAvaliacoes = jasmine.createSpy('listar');
 
   beforeEach(async () => {
     adicionarAoCarrinho.calls.reset();
+    adicionarAoCarrinho.and.returnValue(true);
     notificarSucesso.calls.reset();
+    notificarInformacao.calls.reset();
     listarAvaliacoes.calls.reset();
     listarAvaliacoes.and.returnValue([
       {
@@ -95,7 +98,11 @@ describe('ProdutoComponent', () => {
         },
         {
           provide: NotificacaoService,
-          useValue: { sucesso: notificarSucesso, erro: jasmine.createSpy('erro') },
+          useValue: {
+            sucesso: notificarSucesso,
+            informacao: notificarInformacao,
+            erro: jasmine.createSpy('erro'),
+          },
         },
         provideRouter([]),
       ],
@@ -130,6 +137,18 @@ describe('ProdutoComponent', () => {
 
     expect(adicionarAoCarrinho).toHaveBeenCalledWith(produto);
     expect(notificarSucesso).toHaveBeenCalledWith('Produto adicionado ao carrinho.');
+  });
+
+  it('does not add the product again and explains that quantity changes happen in the cart', () => {
+    adicionarAoCarrinho.and.returnValue(false);
+
+    fixture.nativeElement.querySelector('.botao-carrinho')!.click();
+
+    expect(notificarSucesso).not.toHaveBeenCalled();
+    expect(notificarInformacao).toHaveBeenCalledWith(
+      'Este produto já está no carrinho. Altere a quantidade por lá.',
+      'Carrinho',
+    );
   });
 
   it('adds the product before navigating to the cart when buying now', async () => {

@@ -42,37 +42,29 @@ export class CarrinhoService {
     });
   }
 
-  adicionar(produto: Produto, quantidade = 1): void {
-    this.atualizar((itens) => {
-      const existente = itens.find((i) => i.produtoId === produto.id);
-      if (existente) {
-        return itens.map((i) =>
-          i.produtoId === produto.id
-            ? {
-                ...i,
-                imagemUrl: i.imagemUrl ?? produto.imagemUrl,
-                quantidade: this.limitar(i.quantidade + quantidade),
-              }
-            : i,
-        );
-      }
-      return [
-        ...itens,
-        {
-          produtoId: produto.id,
-          nome: produto.nome,
-          precoCentavos:
-            produto.precoDescontoCentavos !== undefined &&
-            Number.isInteger(produto.precoDescontoCentavos) &&
-            produto.precoDescontoCentavos >= 0 &&
-            produto.precoDescontoCentavos < produto.precoCentavos
-              ? produto.precoDescontoCentavos
-              : produto.precoCentavos,
-          imagemUrl: produto.imagemUrl,
-          quantidade: this.limitar(quantidade),
-        },
-      ];
-    });
+  adicionar(produto: Produto): boolean {
+    if (this._itens().some((item) => item.produtoId === produto.id)) {
+      return false;
+    }
+
+    this.atualizar((itens) => [
+      ...itens,
+      {
+        produtoId: produto.id,
+        nome: produto.nome,
+        precoCentavos:
+          produto.precoDescontoCentavos !== undefined &&
+          Number.isInteger(produto.precoDescontoCentavos) &&
+          produto.precoDescontoCentavos >= 0 &&
+          produto.precoDescontoCentavos < produto.precoCentavos
+            ? produto.precoDescontoCentavos
+            : produto.precoCentavos,
+        imagemUrl: produto.imagemUrl,
+        quantidade: 1,
+      },
+    ]);
+
+    return true;
   }
 
   alterarQuantidade(produtoId: string, quantidade: number): void {

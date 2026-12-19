@@ -1,6 +1,8 @@
 import { isPlatformBrowser } from '@angular/common';
 import {
+  afterNextRender,
   Component,
+  DestroyRef,
   PLATFORM_ID,
   computed,
   effect,
@@ -10,6 +12,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { MotionModule } from 'primeng/motion';
 import { CarrinhoService } from '../../features/checkout/carrinho/carrinho.service';
 import { TenantService } from '../../core/tenant/tenant.service';
 import { DadosContaService } from '../../features/minha-conta/dados-conta.service';
@@ -19,14 +22,16 @@ import { NotificacaoService } from '../notificacao.service';
   selector: 'app-header',
   templateUrl: './header.component.html',
   styleUrls: ['./header.component.scss'],
-  imports: [RouterLink],
+  imports: [MotionModule, RouterLink],
 })
 export class HeaderComponent {
   protected readonly tenant = inject(TenantService);
   protected readonly carrinho = inject(CarrinhoService);
+  protected readonly headerCompact = signal(false);
   private readonly dadosContaService = inject(DadosContaService);
   private readonly notificacoes = inject(NotificacaoService);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly termoBusca = signal('');
   protected readonly nomeCliente = computed(() => {
     const slug = this.tenant.loja()?.slug;
@@ -52,6 +57,33 @@ export class HeaderComponent {
           'Minha conta',
         );
       }
+    });
+
+    afterNextRender(() => {
+      if (!isPlatformBrowser(this.platformId) || typeof window.matchMedia !== 'function') return;
+
+      const mobileQuery = window.matchMedia('(max-width: 767px)');
+      let compacto = false;
+      const atualizarCompactacao = () => {
+        if (!mobileQuery.matches || !this.mostrarBusca() || !this.mostrarCarrinho()) {
+          compacto = false;
+        } else if (!compacto && window.scrollY > 64) {
+          compacto = true;
+        } else if (compacto && window.scrollY <= 8) {
+          compacto = false;
+        }
+
+        if (this.headerCompact() !== compacto) this.headerCompact.set(compacto);
+      };
+
+      window.addEventListener('scroll', atualizarCompactacao, { passive: true });
+      mobileQuery.addEventListener('change', atualizarCompactacao);
+      atualizarCompactacao();
+
+      this.destroyRef.onDestroy(() => {
+        window.removeEventListener('scroll', atualizarCompactacao);
+        mobileQuery.removeEventListener('change', atualizarCompactacao);
+      });
     });
   }
 

@@ -122,8 +122,7 @@ export class ProdutoComponent {
     const produto = this.produto();
     if (!produto) return;
 
-    this.carrinho.adicionar(produto);
-    this.notificacoes.sucesso('Produto adicionado ao carrinho.');
+    this.adicionarProdutoComNotificacao(produto);
   }
 
   comprarAgora(): void {
@@ -131,8 +130,19 @@ export class ProdutoComponent {
     const slug = this.tenant.slug();
     if (!produto || !slug) return;
 
-    this.carrinho.adicionar(produto);
-    this.notificacoes.sucesso('Produto adicionado ao carrinho.');
+    this.adicionarProdutoComNotificacao(produto);
     void this.router.navigate(['/', slug, 'checkout', 'carrinho']);
+  }
+
+  private adicionarProdutoComNotificacao(produto: Produto): void {
+    if (this.carrinho.adicionar(produto)) {
+      this.notificacoes.sucesso('Produto adicionado ao carrinho.');
+      return;
+    }
+
+    this.notificacoes.informacao(
+      'Este produto já está no carrinho. Altere a quantidade por lá.',
+      'Carrinho',
+    );
   }
 }

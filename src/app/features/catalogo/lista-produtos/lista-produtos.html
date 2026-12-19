@@ -1,5 +1,8 @@
 @if (tenant.loja()) {
   <app-header (buscaChange)="atualizarBusca($event)"></app-header>
+  @if (banners().length > 0) {
+    <app-carousel-banner [banners]="banners()"></app-carousel-banner>
+  }
   <app-carousel-produto [produtos]="produtosFiltrados()" titulo="Novos produtos"></app-carousel-produto>
 }
 

@@ -1,0 +1,88 @@
+:host {
+  display: block;
+  margin-block: 1.5rem;
+}
+
+.carousel {
+  width: 100%;
+}
+
+.carousel-track {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.carousel-track p-carousel-content {
+  min-width: 0;
+  padding-block: 0.75rem;
+}
+
+.banner-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 210px;
+  aspect-ratio: 2.1 / 1;
+  overflow: hidden;
+  border-radius: 1rem;
+  color: #fff;
+  background: #333;
+}
+
+.banner-card::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(0 0 0 / 68%), rgb(0 0 0 / 8%));
+  content: '';
+}
+
+.banner-card img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.banner-copy {
+  position: relative;
+  z-index: 1;
+  max-width: 70%;
+  padding: clamp(1rem, 3vw, 2.5rem);
+}
+
+.banner-copy h2 {
+  margin: 0;
+  font-size: clamp(1.15rem, 2.1vw, 2rem);
+  line-height: 1.15;
+}
+
+.banner-copy p {
+  margin: 0.75rem 0 0;
+  font-size: clamp(0.8rem, 1.1vw, 1rem);
+  line-height: 1.45;
+}
+
+@media (max-width: 767px) {
+  .carousel-track {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .carousel-prev,
+  .carousel-next {
+    display: none;
+  }
+
+  .banner-card {
+    min-height: 180px;
+    border-radius: 0.75rem;
+  }
+
+  .banner-copy {
+    max-width: 85%;
+  }
+}

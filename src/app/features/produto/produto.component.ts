@@ -1,0 +1,100 @@
+import { CurrencyPipe, DatePipe } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { map, of, switchMap } from 'rxjs';
+import { TenantService } from '../../core/tenant/tenant.service';
+import { AvaliacaoProduto, Produto } from '../../models/produto.model';
+import { CarouselProdutoComponent } from '../../shared/carousel-produto/carousel-produto.component';
+import { HeaderComponent } from '../../shared/header/header.component';
+import { CarrinhoService } from '../carrinho/carrinho.service';
+import { ProdutoService } from '../catalogo/produto.service';
+
+@Component({
+  selector: 'app-produto',
+  templateUrl: './produto.component.html',
+  styleUrls: ['./produto.component.scss'],
+  imports: [CarouselProdutoComponent, CurrencyPipe, DatePipe, HeaderComponent, RouterLink],
+})
+export class ProdutoComponent {
+  protected readonly tenant = inject(TenantService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly produtoService = inject(ProdutoService);
+  private readonly carrinho = inject(CarrinhoService);
+  private readonly produtoId = toSignal(
+    this.route.paramMap.pipe(map((params) => params.get('produtoId'))),
+    { initialValue: null },
+  );
+  protected readonly produtos = toSignal(
+    toObservable(this.tenant.loja).pipe(
+      switchMap((loja) => (loja ? this.produtoService.listar(loja.id) : of(null))),
+    ),
+    { initialValue: null },
+  );
+  protected readonly produto = computed(
+    () => this.produtos()?.find((produto) => produto.id === this.produtoId()) ?? null,
+  );
+  protected readonly produtosRelacionados = computed(
+    () => this.produtos()?.filter((produto) => produto.id !== this.produtoId()) ?? [],
+  );
+  protected readonly avaliacoes = computed<AvaliacaoProduto[]>(
+    () => this.produto()?.avaliacoes ?? [],
+  );
+  protected readonly mediaAvaliacoes = computed(() => {
+    const notas = this.avaliacoes()
+      .map((avaliacao) => avaliacao.nota)
+      .filter((nota) => Number.isFinite(nota) && nota >= 1 && nota <= 5);
+    return notas.length
+      ? Math.round((notas.reduce((total, nota) => total + nota, 0) / notas.length) * 10) / 10
+      : null;
+  });
+  protected readonly estrelasMedia = computed(() => Math.round(this.mediaAvaliacoes() ?? 0));
+  protected readonly imagemSelecionada = signal<string | null>(null);
+  protected readonly imagemPrincipal = computed(
+    () => this.imagemSelecionada() ?? this.produto()?.imagemUrl ?? null,
+  );
+  protected readonly oferta = computed(() => {
+    const produto = this.produto();
+    const precoDesconto = produto?.precoDescontoCentavos;
+
+    if (
+      !produto ||
+      produto.precoCentavos <= 0 ||
+      precoDesconto === undefined ||
+      !Number.isInteger(precoDesconto) ||
+      precoDesconto < 0 ||
+      precoDesconto >= produto.precoCentavos
+    ) {
+      return null;
+    }
+
+    return {
+      precoOriginalCentavos: produto.precoCentavos,
+      precoDescontoCentavos: precoDesconto,
+      percentual: Math.round((1 - precoDesconto / produto.precoCentavos) * 100),
+    };
+  });
+  protected readonly mensagemCarrinho = signal('');
+
+  selecionarImagem(imagemUrl: string): void {
+    this.imagemSelecionada.set(imagemUrl);
+  }
+
+  adicionarAoCarrinho(): void {
+    const produto = this.produto();
+    if (!produto) return;
+
+    this.carrinho.adicionar(produto);
+    this.mensagemCarrinho.set('Produto adicionado ao carrinho.');
+  }
+
+  comprarAgora(): void {
+    const produto = this.produto();
+    const slug = this.tenant.slug();
+    if (!produto || !slug) return;
+
+    this.carrinho.adicionar(produto);
+    void this.router.navigate(['/', slug, 'carrinho']);
+  }
+}

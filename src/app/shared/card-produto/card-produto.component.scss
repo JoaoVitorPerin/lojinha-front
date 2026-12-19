@@ -45,6 +45,16 @@
     font-size: 2rem;
 }
 
+.produto-link-imagem,
+.produto-link-nome {
+    color: inherit;
+    text-decoration: none;
+}
+
+.produto-link-nome:hover {
+    color: var(--cor-primaria, #0a58ca);
+}
+
 .produto-nome {
     display: -webkit-box;
     min-height: 2.7em;

@@ -10,6 +10,33 @@ const PRODUTOS_MOCK: Produto[] = [
     precoCentavos: 2490,
     precoDescontoCentavos: 1890,
     imagemUrl: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=640&q=80',
+    resumoAvaliacoes: 'Clientes destacam o sabor e a qualidade deste produto.',
+    avaliacoes: [
+      {
+        id: 'a1',
+        autor: 'Cliente da loja',
+        nota: 5,
+        data: '2026-11-25T12:00:00',
+        titulo: 'Muito bom!',
+        comentario: 'Produto fresquinho e saboroso. Recomendo!',
+      },
+      {
+        id: 'a2',
+        autor: 'Cliente da loja',
+        nota: 5,
+        data: '2026-11-18T12:00:00',
+        titulo: 'Ótima qualidade',
+        comentario: 'Atendeu às expectativas e chegou bem embalado.',
+      },
+      {
+        id: 'a3',
+        autor: 'Cliente da loja',
+        nota: 4,
+        data: '2026-11-09T12:00:00',
+        titulo: 'Gostei bastante',
+        comentario: 'Boa qualidade, compraria novamente.',
+      },
+    ],
     ativo: true,
   },
   {

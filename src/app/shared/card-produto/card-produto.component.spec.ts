@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { CarrinhoService } from '../../features/carrinho/carrinho.service';
 import { Produto } from '../../models/produto.model';
+import { TenantService } from '../../core/tenant/tenant.service';
 
 import { CardProdutoComponent } from './card-produto.component';
 
@@ -22,7 +24,10 @@ describe('CardProdutoComponent', () => {
       providers: [{
         provide: CarrinhoService,
         useValue: { adicionar: (item: Produto) => adicionados.push(item) }
-      }]
+      }, {
+        provide: TenantService,
+        useValue: { slug: () => 'loja-teste' }
+      }, provideRouter([])]
     }).compileComponents();
   });
 

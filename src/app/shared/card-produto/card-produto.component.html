@@ -1,13 +1,26 @@
 <article class="produto-card">
-    <div class="produto-imagem">
-        @if (produto().imagemUrl; as imagemUrl) {
-            <img [src]="imagemUrl" [alt]="produto().nome" loading="lazy" decoding="async">
-        } @else {
-            <span class="produto-imagem-placeholder pi pi-image" aria-hidden="true"></span>
-        }
-    </div>
+    <a
+        class="produto-link-imagem"
+        [routerLink]="['/', tenant.slug() ?? '', 'produto', produto().id]"
+        [attr.aria-label]="'Ver detalhes de ' + produto().nome"
+    >
+        <div class="produto-imagem">
+            @if (produto().imagemUrl; as imagemUrl) {
+                <img [src]="imagemUrl" [alt]="produto().nome" loading="lazy" decoding="async">
+            } @else {
+                <span class="produto-imagem-placeholder pi pi-image" aria-hidden="true"></span>
+            }
+        </div>
+    </a>
 
-    <h2 class="produto-nome">{{ produto().nome }}</h2>
+    <h2 class="produto-nome">
+        <a
+            class="produto-link-nome"
+            [routerLink]="['/', tenant.slug() ?? '', 'produto', produto().id]"
+        >
+            {{ produto().nome }}
+        </a>
+    </h2>
     @if (oferta(); as oferta) {
         <div class="produto-oferta">
             <span class="produto-preco-antigo">

@@ -1,6 +1,8 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, computed, inject, model } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
+import { TenantService } from '../../core/tenant/tenant.service';
 import { CarrinhoService } from '../../features/carrinho/carrinho.service';
 import { Produto } from '../../models/produto.model';
 
@@ -11,10 +13,12 @@ import { Produto } from '../../models/produto.model';
   imports: [
     ButtonModule,
     CurrencyPipe,
+    RouterLink,
   ]
 })
 export class CardProdutoComponent {
   produto = model.required<Produto>();
+  protected readonly tenant = inject(TenantService);
   private readonly carrinho = inject(CarrinhoService);
 
   protected readonly oferta = computed(() => {

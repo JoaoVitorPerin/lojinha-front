@@ -1,3 +1,12 @@
+export interface AvaliacaoProduto {
+  id: string;
+  autor: string;
+  nota: number;
+  data: string;
+  titulo: string;
+  comentario?: string;
+}
+
 export interface Produto {
   id: string;
   lojaId: string;
@@ -6,5 +15,7 @@ export interface Produto {
   precoCentavos: number;
   precoDescontoCentavos?: number;
   imagemUrl?: string;
+  resumoAvaliacoes?: string;
+  avaliacoes?: AvaliacaoProduto[];
   ativo: boolean;
 }

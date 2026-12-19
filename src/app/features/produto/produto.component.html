@@ -1,0 +1,178 @@
+@if (tenant.loja(); as loja) {
+    <app-header></app-header>
+
+    <main class="pagina-produto content-container">
+        <nav class="caminho-produto" aria-label="Navegação estrutural">
+            <a [routerLink]="['/', loja.slug]">Início</a>
+            <i class="pi pi-angle-right" aria-hidden="true"></i>
+            <span>Produto</span>
+        </nav>
+
+        @if (produto(); as produto) {
+            <div class="produto-layout">
+                <section class="produto-detalhes" aria-label="Detalhes do produto">
+                    <div class="produto-conteudo">
+                        <div class="galeria-produto">
+                            <div class="miniaturas-produto">
+                                @if (produto.imagemUrl; as imagemUrl) {
+                                    <button
+                                        class="miniatura selecionada"
+                                        type="button"
+                                        aria-label="Exibir imagem do produto"
+                                        aria-pressed="true"
+                                        (click)="selecionarImagem(imagemUrl)"
+                                    >
+                                        <img [src]="imagemUrl" [alt]="produto.nome" loading="lazy">
+                                    </button>
+                                }
+                            </div>
+
+                            <div class="imagem-produto-principal">
+                                @if (imagemPrincipal(); as imagemUrl) {
+                                    <img [src]="imagemUrl" [alt]="produto.nome" fetchpriority="high">
+                                } @else {
+                                    <span class="pi pi-image imagem-placeholder" aria-hidden="true"></span>
+                                    <span class="sr-only">Imagem indisponível</span>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="informacoes-produto">
+                            <p class="vendido-por">Vendido e entregue por <strong>{{ loja.nome }}</strong></p>
+                            <h1>{{ produto.nome }}</h1>
+
+                            <section class="sobre-produto" aria-labelledby="titulo-sobre-produto">
+                                <h2 id="titulo-sobre-produto">Sobre o produto</h2>
+                                <p>
+                                    {{ produto.descricao || 'Confira este produto selecionado pela ' + loja.nome + '.' }}
+                                </p>
+                            </section>
+                        </div>
+                    </div>
+                </section>
+
+                <aside class="painel-compra" aria-label="Opções de compra">
+                    <div class="precos-produto">
+                        @if (oferta(); as oferta) {
+                            <span class="preco-original">
+                                {{ oferta.precoOriginalCentavos / 100 | currency: 'BRL' }}
+                            </span>
+                            <span class="etiqueta-desconto">-{{ oferta.percentual }}%</span>
+                            <p class="preco-atual">
+                                {{ oferta.precoDescontoCentavos / 100 | currency: 'BRL' }}
+                            </p>
+                            <p class="texto-preco">Preço promocional</p>
+                        } @else {
+                            <span class="rotulo-preco">Preço</span>
+                            <p class="preco-atual">{{ produto.precoCentavos / 100 | currency: 'BRL' }}</p>
+                        }
+                    </div>
+
+                    <p class="loja-compra">
+                        <i class="pi pi-shop" aria-hidden="true"></i>
+                        Disponível na {{ loja.nome }}
+                    </p>
+
+                    <button class="botao-comprar" type="button" (click)="comprarAgora()">
+                        Comprar agora
+                    </button>
+                    <button class="botao-carrinho" type="button" (click)="adicionarAoCarrinho()">
+                        <i class="pi pi-shopping-cart" aria-hidden="true"></i>
+                        Adicionar ao carrinho
+                    </button>
+
+                    @if (mensagemCarrinho()) {
+                        <p class="mensagem-carrinho" role="status">{{ mensagemCarrinho() }}</p>
+                    }
+                </aside>
+            </div>
+
+            <section class="secao-avaliacoes" aria-labelledby="titulo-avaliacoes">
+                <h2 id="titulo-avaliacoes" class="titulo-avaliacoes">
+                    <i class="pi pi-star-fill" aria-hidden="true"></i>
+                    Avaliações dos usuários
+                </h2>
+
+                @if (avaliacoes().length > 0) {
+                    <div class="resumo-avaliacoes">
+                        <div class="nota-geral">
+                            <div class="nota-valor">
+                                <strong>{{ mediaAvaliacoes() }}</strong>
+                                <span>/5</span>
+                            </div>
+                            <p>{{ avaliacoes().length }} avaliações</p>
+                            <div
+                                class="estrelas"
+                                role="img"
+                                [attr.aria-label]="'Nota média ' + mediaAvaliacoes() + ' de 5'"
+                            >
+                                @for (estrela of [1, 2, 3, 4, 5]; track estrela) {
+                                    <i
+                                        class="pi"
+                                        [class.pi-star-fill]="estrela <= estrelasMedia()"
+                                        [class.pi-star]="estrela > estrelasMedia()"
+                                        aria-hidden="true"
+                                    ></i>
+                                }
+                            </div>
+                        </div>
+
+                        @if (produto.resumoAvaliacoes) {
+                            <div class="resumo-texto">
+                                <h3>O que outros clientes acharam deste produto:</h3>
+                                <p>{{ produto.resumoAvaliacoes }}</p>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="lista-avaliacoes">
+                        @for (avaliacao of avaliacoes(); track avaliacao.id) {
+                            <article class="avaliacao">
+                                <div class="avaliacao-autor">{{ avaliacao.autor }}</div>
+                                <div
+                                    class="estrelas"
+                                    role="img"
+                                    [attr.aria-label]="'Nota ' + avaliacao.nota + ' de 5'"
+                                >
+                                    @for (estrela of [1, 2, 3, 4, 5]; track estrela) {
+                                        <i
+                                            class="pi"
+                                            [class.pi-star-fill]="estrela <= avaliacao.nota"
+                                            [class.pi-star]="estrela > avaliacao.nota"
+                                            aria-hidden="true"
+                                        ></i>
+                                    }
+                                </div>
+                                <time class="avaliacao-data" [attr.datetime]="avaliacao.data">
+                                    Avaliado em {{ avaliacao.data | date: 'dd/MM/yyyy' }}
+                                </time>
+                                <h3>{{ avaliacao.titulo }}</h3>
+                                @if (avaliacao.comentario) {
+                                    <p>{{ avaliacao.comentario }}</p>
+                                }
+                            </article>
+                        }
+                    </div>
+                } @else {
+                    <p class="sem-avaliacoes">Este produto ainda não recebeu avaliações.</p>
+                }
+            </section>
+
+            @if (produtosRelacionados().length > 0) {
+                <app-carousel-produto
+                    class="carrossel-relacionados"
+                    [produtos]="produtosRelacionados()"
+                    titulo="Você também pode gostar"
+                ></app-carousel-produto>
+            }
+        } @else if (produtos() === null) {
+            <p class="estado-produto" role="status">Carregando produto...</p>
+        } @else {
+            <section class="estado-produto" aria-live="polite">
+                <h1>Produto não encontrado</h1>
+                <p>Este produto não está disponível nesta loja.</p>
+                <a [routerLink]="['/', loja.slug]">Voltar para a loja</a>
+            </section>
+        }
+    </main>
+}

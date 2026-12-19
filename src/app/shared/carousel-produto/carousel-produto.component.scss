@@ -1,0 +1,49 @@
+.carousel {
+    padding: 0 1rem;
+}
+
+.titulo-carousel {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.carousel-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.carousel-track {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.carousel-empty {
+    width: 100%;
+    grid-column: 1 / -1;
+    text-align: center;
+    font-style: italic;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.carousel-track p-carousel-content {
+    min-width: 0;
+    padding-block: 0.75rem;
+}
+
+@media (max-width: 767px) {
+    .carousel-track {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+    }
+
+    .carousel-prev,
+    .carousel-next {
+        display: none;
+    }
+}

@@ -1,0 +1,31 @@
+<p-carousel class="carousel" [slidesPerPage]="slidesVisiveis()" [spacing]="espacamentoVisivel()">
+    <div class="carousel-header">
+        <h2 class="titulo-carousel">{{ titulo() }}</h2>
+    </div>
+    <div class="carousel-track">
+        @if(produtos().length > 0){
+          <button class="carousel-prev" pCarouselPrev pButton size="small" severity="secondary" iconOnly>
+              <svg data-p-icon="chevron-left"></svg>
+          </button>
+        }
+
+        <p-carousel-content>
+            @for (p of produtos(); track p.id) {
+                <p-carousel-item>
+                    <app-card-produto [produto]="p"></app-card-produto>
+                </p-carousel-item>
+            }
+        </p-carousel-content>
+
+        @if(produtos().length > 0){
+          <button class="carousel-next" pCarouselNext pButton size="small" severity="secondary" iconOnly>
+            <svg data-p-icon="chevron-right"></svg>
+          </button>
+        }
+        @if(produtos().length === 0){
+          <div class="carousel-empty">
+            <p>Nenhum produto disponível. :(</p>
+          </div>
+        }
+    </div>
+</p-carousel>

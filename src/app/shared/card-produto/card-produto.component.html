@@ -1,0 +1,37 @@
+<article class="produto-card">
+    <div class="produto-imagem">
+        @if (produto().imagemUrl; as imagemUrl) {
+            <img [src]="imagemUrl" [alt]="produto().nome" loading="lazy" decoding="async">
+        } @else {
+            <span class="produto-imagem-placeholder pi pi-image" aria-hidden="true"></span>
+        }
+    </div>
+
+    <h2 class="produto-nome">{{ produto().nome }}</h2>
+    @if (oferta(); as oferta) {
+        <div class="produto-oferta">
+            <span class="produto-preco-antigo">
+                {{ oferta.precoOriginalCentavos / 100 | currency: 'BRL' }}
+            </span>
+            <span class="produto-desconto">-{{ oferta.percentual }}%</span>
+        </div>
+        <p class="produto-preco">
+            {{ oferta.precoDescontoCentavos / 100 | currency: 'BRL' }}
+        </p>
+    } @else {
+        <p class="produto-preco">
+            {{ produto().precoCentavos / 100 | currency: 'BRL' }}
+        </p>
+    }
+
+    <button
+        class="produto-adicionar"
+        pButton
+        type="button"
+        size="small"
+        (click)="adicionarAoCarrinho()"
+    >
+        <span class="pi pi-shopping-cart" aria-hidden="true"></span>
+        <span>Adicionar ao carrinho</span>
+    </button>
+</article>

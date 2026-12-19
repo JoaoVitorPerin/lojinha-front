@@ -1,1 +1,9 @@
-<p>lista-produtos works!</p>
+@if (tenant.loja(); as loja) {
+  <header class="topo">
+    <h1>{{ loja.nome }}</h1>
+    <span>Carrinho: {{ carrinho.quantidadeTotal() }}</span>
+  </header>
+
+  <app-carousel-produto [produtos]="produtos()" titulo="Novos produtos"></app-carousel-produto>
+}
+

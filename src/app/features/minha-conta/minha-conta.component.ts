@@ -33,6 +33,10 @@ export class MinhaContaComponent {
       this.abrirMeusPedidos();
       return;
     }
+    if (atalho.id === 'dados') {
+      this.editarDados();
+      return;
+    }
 
     this.notificacoes.informacao(
       `A seção "${atalho.titulo}" estará disponível em breve.`,
@@ -50,6 +54,12 @@ export class MinhaContaComponent {
   }
 
   editarDados(): void {
-    this.notificacoes.informacao('A edição dos dados da conta estará disponível em breve.');
+    const slug = this.tenant.slug();
+    if (!slug) {
+      this.notificacoes.erro('Não foi possível identificar a loja para abrir seus dados.');
+      return;
+    }
+
+    void this.router.navigate(['/', slug, 'minha-conta', 'dados']);
   }
 }

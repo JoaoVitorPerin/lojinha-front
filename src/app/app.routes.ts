@@ -39,6 +39,13 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'minha-conta/dados',
+        loadComponent: () =>
+          import('./features/minha-conta/dados/meus-dados.component').then(
+            (m) => m.MeusDadosComponent,
+          ),
+      },
+      {
         path: 'minha-conta/pedidos',
         loadComponent: () =>
           import('./features/minha-conta/pedidos/meus-pedidos.component').then(

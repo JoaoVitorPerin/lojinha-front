@@ -1,0 +1,191 @@
+:host {
+    display: block;
+    min-height: 100vh;
+    background: var(--cor-fundo, #f5f5f5);
+}
+
+.pagina-dados {
+    padding-block: 1.25rem 3rem;
+}
+
+.caminho-dados {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 1rem;
+    color: #64748b;
+    font-size: 0.85rem;
+}
+
+.caminho-dados a {
+    color: var(--cor-primaria, #0a58ca);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+
+.titulo-pagina {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0 0 1rem;
+    color: #334155;
+    font-size: 1.15rem;
+    text-transform: uppercase;
+}
+
+.titulo-pagina i {
+    color: var(--cor-primaria, #0a58ca);
+}
+
+.cartao-dados {
+    border-radius: 0.4rem;
+    padding: clamp(1rem, 2.5vw, 1.5rem);
+    background: #fff;
+    box-shadow: 0 0.15rem 0.6rem rgb(15 23 42 / 5%);
+}
+
+.campos-obrigatorios {
+    margin: 0 0 1rem;
+    color: #64748b;
+    font-size: 0.8rem;
+}
+
+.campos-perfil {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.85rem;
+}
+
+.campo-indicacao {
+    grid-column: 1 / -1;
+}
+
+.campo {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.campo label {
+    color: #475569;
+    font-size: 0.8rem;
+}
+
+.campo label span,
+.campo small {
+    color: #b42318;
+}
+
+.campo input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 42px;
+    border: 1px solid #9aa5ad;
+    border-radius: 0.35rem;
+    padding: 0.6rem 0.7rem;
+    color: #334155;
+    font: inherit;
+}
+
+.campo input:focus-visible {
+    border-color: var(--cor-primaria, #0a58ca);
+    outline: 2px solid color-mix(in srgb, var(--cor-primaria, #0a58ca) 20%, white);
+}
+
+.campo small {
+    font-size: 0.75rem;
+}
+
+.preferencia-ofertas {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin-top: 0.9rem;
+    color: #64748b;
+    font-size: 0.8rem;
+    line-height: 1.45;
+}
+
+.preferencia-ofertas input {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+    margin: 0.05rem 0 0;
+    accent-color: var(--cor-primaria, #0a58ca);
+}
+
+.aviso-indicacao {
+    margin: 0.45rem 0 0;
+    color: #64748b;
+    font-size: 0.75rem;
+}
+
+.acoes-formulario {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 1rem;
+}
+
+.botao-salvar {
+    min-height: 42px;
+    border: 0;
+    border-radius: 0.4rem;
+    padding: 0.6rem 1rem;
+    background: var(--cor-primaria, #0a58ca);
+    color: #fff;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.dados-acesso {
+    margin-top: 1.25rem;
+    border-top: 1px solid #e2e8f0;
+    padding-top: 1rem;
+}
+
+.dados-acesso h2 {
+    margin: 0 0 0.4rem;
+    color: #475569;
+    font-size: 0.85rem;
+}
+
+.dados-acesso p {
+    margin: 0;
+    color: #64748b;
+    font-size: 0.8rem;
+    line-height: 1.5;
+}
+
+.botao-salvar:focus-visible,
+.caminho-dados a:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--cor-primaria, #0a58ca) 45%, white);
+    outline-offset: 2px;
+}
+
+@media (max-width: 620px) {
+    .campos-perfil {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .campo-indicacao {
+        grid-column: auto;
+    }
+
+    .caminho-dados {
+        flex-wrap: wrap;
+    }
+
+    .acoes-formulario,
+    .botao-salvar {
+        width: 100%;
+    }
+}
+
+@media (min-width: 621px) and (max-width: 900px) {
+    .campos-perfil {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

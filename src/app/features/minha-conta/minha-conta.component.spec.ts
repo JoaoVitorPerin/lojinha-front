@@ -24,7 +24,7 @@ describe('MinhaContaComponent', () => {
     await TestBed.configureTestingModule({
       imports: [MinhaContaComponent],
       providers: [
-        { provide: TenantService, useValue: { loja: signal(loja) } },
+        { provide: TenantService, useValue: { loja: signal(loja), slug: () => loja.slug } },
         { provide: CarrinhoService, useValue: { quantidadeTotal: () => 0 } },
         {
           provide: NotificacaoService,
@@ -49,11 +49,20 @@ describe('MinhaContaComponent', () => {
   });
 
   it('shows a toast when a shortcut is not available yet', () => {
-    fixture.nativeElement.querySelectorAll('.atalho-conta')[1]!.click();
+    fixture.nativeElement.querySelectorAll('.atalho-conta')[2]!.click();
 
     expect(notificarInformacao).toHaveBeenCalledWith(
-      'A seção "Meus dados" estará disponível em breve.',
+      'A seção "Meus endereços" estará disponível em breve.',
     );
+  });
+
+  it('navigates to the profile data page from the data shortcut', () => {
+    const router = TestBed.inject(Router);
+    const navegar = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+
+    fixture.nativeElement.querySelectorAll('.atalho-conta')[1]!.click();
+
+    expect(navegar).toHaveBeenCalledWith(['/', loja.slug, 'minha-conta', 'dados']);
   });
 
   it('navigates to the order list from the orders shortcut', () => {

@@ -1,7 +1,8 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TenantService } from '../../core/tenant/tenant.service';
 import { HeaderComponent } from '../../shared/header/header.component';
+import { NotificacaoService } from '../../shared/notificacao.service';
 
 interface AtalhoConta {
   id: string;
@@ -17,7 +18,7 @@ interface AtalhoConta {
 })
 export class MinhaContaComponent {
   protected readonly tenant = inject(TenantService);
-  protected readonly mensagem = signal('');
+  private readonly notificacoes = inject(NotificacaoService);
 
   protected readonly atalhos: AtalhoConta[] = [
     { id: 'pedidos', titulo: 'Meus pedidos', icone: 'pi pi-shopping-bag' },
@@ -27,7 +28,7 @@ export class MinhaContaComponent {
   ];
 
   abrirAtalho(atalho: AtalhoConta): void {
-    this.mensagem.set(
+    this.notificacoes.informacao(
       atalho.id === 'pedidos'
         ? 'Você ainda não realizou pedidos nesta loja.'
         : `A seção "${atalho.titulo}" estará disponível em breve.`,
@@ -35,10 +36,10 @@ export class MinhaContaComponent {
   }
 
   abrirMeusPedidos(): void {
-    this.mensagem.set('Você ainda não realizou pedidos nesta loja.');
+    this.notificacoes.informacao('Você ainda não realizou pedidos nesta loja.');
   }
 
   editarDados(): void {
-    this.mensagem.set('A edição dos dados da conta estará disponível em breve.');
+    this.notificacoes.informacao('A edição dos dados da conta estará disponível em breve.');
   }
 }

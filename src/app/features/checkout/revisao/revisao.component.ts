@@ -5,6 +5,7 @@ import { TenantService } from '../../../core/tenant/tenant.service';
 import { Endereco } from '../../../models/endereco.model';
 import { Pedido } from '../../../models/pedido.model';
 import { HeaderComponent } from '../../../shared/header/header.component';
+import { NotificacaoService } from '../../../shared/notificacao.service';
 import { CarrinhoService } from '../carrinho/carrinho.service';
 import { EnderecoService } from '../endereco/endereco.service';
 import { PedidoService } from '../pedido.service';
@@ -21,6 +22,7 @@ export class RevisaoComponent {
   private readonly enderecoService = inject(EnderecoService);
   private readonly pedidoService = inject(PedidoService);
   private readonly router = inject(Router);
+  private readonly notificacoes = inject(NotificacaoService);
 
   protected readonly endereco = computed<Endereco | null>(() => {
     const id = this.enderecoService.selecionadoId();
@@ -29,7 +31,6 @@ export class RevisaoComponent {
   protected readonly itens = this.carrinho.itens;
   protected readonly totalProdutos = computed(() => this.carrinho.totalExibicaoCentavos());
   protected readonly confirmacao = signal(false);
-  protected readonly mensagem = signal('');
   private readonly pedidoPendente = signal<Pedido | null>(null);
 
   protected readonly etapas = [
@@ -48,16 +49,17 @@ export class RevisaoComponent {
     const endereco = this.endereco();
     const itens = this.itens();
     if (!loja || !endereco || itens.length === 0 || !this.confirmacao()) {
-      this.mensagem.set('Confirme os produtos e o endereço antes de finalizar o pedido.');
+      this.notificacoes.aviso('Confirme os produtos e o endereço antes de finalizar o pedido.');
       return;
     }
 
-    const pedido =
-      this.pedidoPendente() ?? this.pedidoService.registrar({ loja, itens, endereco });
+    const pedidoExistente = this.pedidoPendente();
+    const pedido = pedidoExistente ?? this.pedidoService.registrar({ loja, itens, endereco });
     if (!pedido) {
-      this.mensagem.set('Não foi possível registrar o pedido. Tente novamente.');
+      this.notificacoes.erro('Não foi possível registrar o pedido. Tente novamente.');
       return;
     }
+    if (!pedidoExistente) this.notificacoes.sucesso('Pedido registrado com sucesso.');
     this.pedidoPendente.set(pedido);
 
     try {
@@ -69,7 +71,7 @@ export class RevisaoComponent {
         pedido.id,
       ]);
       if (!navegou) {
-        this.mensagem.set(
+        this.notificacoes.erro(
           'O pedido foi registrado, mas não foi possível abrir a confirmação. Tente novamente.',
         );
         return;
@@ -79,7 +81,7 @@ export class RevisaoComponent {
       this.pedidoPendente.set(null);
     } catch (erro) {
       console.error('Não foi possível abrir a confirmação do pedido.', erro);
-      this.mensagem.set(
+      this.notificacoes.erro(
         'O pedido foi registrado, mas não foi possível abrir a confirmação. Tente novamente.',
       );
     }

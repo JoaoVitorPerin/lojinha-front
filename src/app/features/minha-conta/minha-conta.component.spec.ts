@@ -1,9 +1,10 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { CarrinhoService } from '../checkout/carrinho/carrinho.service';
 import { TenantService } from '../../core/tenant/tenant.service';
 import { Loja } from '../../models/loja.model';
+import { NotificacaoService } from '../../shared/notificacao.service';
+import { CarrinhoService } from '../checkout/carrinho/carrinho.service';
 import { MinhaContaComponent } from './minha-conta.component';
 
 describe('MinhaContaComponent', () => {
@@ -16,13 +17,19 @@ describe('MinhaContaComponent', () => {
     whatsapp: '5541999990001',
     tema: { primaria: '#d62828', fundo: '#fff8f0', texto: '#2b2b2b' },
   };
+  const notificarInformacao = jasmine.createSpy('informacao');
 
   beforeEach(async () => {
+    notificarInformacao.calls.reset();
     await TestBed.configureTestingModule({
       imports: [MinhaContaComponent],
       providers: [
         { provide: TenantService, useValue: { loja: signal(loja) } },
         { provide: CarrinhoService, useValue: { quantidadeTotal: () => 0 } },
+        {
+          provide: NotificacaoService,
+          useValue: { informacao: notificarInformacao },
+        },
         provideRouter([]),
       ],
     }).compileComponents();
@@ -41,12 +48,11 @@ describe('MinhaContaComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Nenhum pedido por aqui ainda');
   });
 
-  it('announces when a shortcut is not available yet', () => {
+  it('shows a toast when a shortcut is not available yet', () => {
     fixture.nativeElement.querySelectorAll('.atalho-conta')[1]!.click();
-    fixture.detectChanges();
 
-    const status = fixture.nativeElement.querySelector('[role="status"]') as HTMLElement;
-    expect(status.textContent).toContain('Meus dados');
-    expect(status.textContent).toContain('disponível em breve');
+    expect(notificarInformacao).toHaveBeenCalledWith(
+      'A seção "Meus dados" estará disponível em breve.',
+    );
   });
 });

@@ -6,6 +6,7 @@ import { Endereco } from '../../../models/endereco.model';
 import { ItemCarrinho } from '../../../models/itemCarrinho.model';
 import { Loja } from '../../../models/loja.model';
 import { Pedido } from '../../../models/pedido.model';
+import { NotificacaoService } from '../../../shared/notificacao.service';
 import { CarrinhoService } from '../carrinho/carrinho.service';
 import { EnderecoService } from '../endereco/endereco.service';
 import { PedidoService } from '../pedido.service';
@@ -47,10 +48,16 @@ describe('RevisaoComponent', () => {
   };
   const registrarPedido = jasmine.createSpy('registrar').and.returnValue(pedido);
   const limparCarrinho = jasmine.createSpy('limpar');
+  const notificarSucesso = jasmine.createSpy('sucesso');
+  const notificarErro = jasmine.createSpy('erro');
+  const notificarAviso = jasmine.createSpy('aviso');
 
   beforeEach(async () => {
     registrarPedido.calls.reset();
     limparCarrinho.calls.reset();
+    notificarSucesso.calls.reset();
+    notificarErro.calls.reset();
+    notificarAviso.calls.reset();
     await TestBed.configureTestingModule({
       imports: [RevisaoComponent],
       providers: [
@@ -72,6 +79,14 @@ describe('RevisaoComponent', () => {
           },
         },
         { provide: PedidoService, useValue: { registrar: registrarPedido } },
+        {
+          provide: NotificacaoService,
+          useValue: {
+            sucesso: notificarSucesso,
+            erro: notificarErro,
+            aviso: notificarAviso,
+          },
+        },
         provideRouter([]),
       ],
     }).compileComponents();
@@ -102,6 +117,7 @@ describe('RevisaoComponent', () => {
     await fixture.whenStable();
 
     expect(registrarPedido).toHaveBeenCalledWith({ loja, itens, endereco });
+    expect(notificarSucesso).toHaveBeenCalledWith('Pedido registrado com sucesso.');
     expect(limparCarrinho).toHaveBeenCalled();
     expect(navegar).toHaveBeenCalledWith([
       '/',
@@ -127,7 +143,9 @@ describe('RevisaoComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('não foi possível abrir a confirmação');
+    expect(notificarErro).toHaveBeenCalledWith(
+      'O pedido foi registrado, mas não foi possível abrir a confirmação. Tente novamente.',
+    );
     expect(limparCarrinho).not.toHaveBeenCalled();
 
     fixture.nativeElement.querySelector('.botao-finalizar').click();

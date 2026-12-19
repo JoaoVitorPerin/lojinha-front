@@ -120,9 +120,6 @@
                     >
                         Finalizar pedido
                     </button>
-                    @if (mensagem()) {
-                        <p class="mensagem-finalizar" role="status">{{ mensagem() }}</p>
-                    }
                     <a class="voltar" [routerLink]="['/', loja.slug, 'checkout', 'endereco']">Voltar</a>
                 </section>
             </aside>

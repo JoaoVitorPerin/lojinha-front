@@ -7,6 +7,7 @@ import { TenantService } from '../../core/tenant/tenant.service';
 import { AvaliacaoProduto, Produto } from '../../models/produto.model';
 import { CarouselProdutoComponent } from '../../shared/carousel-produto/carousel-produto.component';
 import { HeaderComponent } from '../../shared/header/header.component';
+import { NotificacaoService } from '../../shared/notificacao.service';
 import { CarrinhoService } from '../checkout/carrinho/carrinho.service';
 import { ProdutoService } from '../catalogo/produto.service';
 
@@ -22,6 +23,7 @@ export class ProdutoComponent {
   private readonly router = inject(Router);
   private readonly produtoService = inject(ProdutoService);
   private readonly carrinho = inject(CarrinhoService);
+  private readonly notificacoes = inject(NotificacaoService);
   private readonly produtoId = toSignal(
     this.route.paramMap.pipe(map((params) => params.get('produtoId'))),
     { initialValue: null },
@@ -75,8 +77,6 @@ export class ProdutoComponent {
       percentual: Math.round((1 - precoDesconto / produto.precoCentavos) * 100),
     };
   });
-  protected readonly mensagemCarrinho = signal('');
-
   selecionarImagem(imagemUrl: string): void {
     this.imagemSelecionada.set(imagemUrl);
   }
@@ -86,7 +86,7 @@ export class ProdutoComponent {
     if (!produto) return;
 
     this.carrinho.adicionar(produto);
-    this.mensagemCarrinho.set('Produto adicionado ao carrinho.');
+    this.notificacoes.sucesso('Produto adicionado ao carrinho.');
   }
 
   comprarAgora(): void {
@@ -95,6 +95,7 @@ export class ProdutoComponent {
     if (!produto || !slug) return;
 
     this.carrinho.adicionar(produto);
+    this.notificacoes.sucesso('Produto adicionado ao carrinho.');
     void this.router.navigate(['/', slug, 'checkout', 'carrinho']);
   }
 }

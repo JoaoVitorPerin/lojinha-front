@@ -176,12 +176,6 @@
     text-underline-offset: 0.15em;
 }
 
-.erro-persistencia,
-.mensagem-checkout {
-    color: #a12b2b;
-    font-size: 0.85rem;
-}
-
 .coluna-resumo {
     display: flex;
     flex-direction: column;
@@ -273,12 +267,7 @@
     cursor: pointer;
 }
 
-.painel-cupom p {
-    grid-column: 1 / -1;
-    margin: 0;
-    color: #64748b;
-    font-size: 0.8rem;
-}
+
 
 .painel-acoes {
     display: flex;
@@ -303,10 +292,6 @@
 .botao-salvar:disabled {
     opacity: 0.55;
     cursor: not-allowed;
-}
-
-.mensagem-checkout {
-    margin: 0;
 }
 
 .voltar,
@@ -363,10 +348,6 @@
 
 .campo .mensagem-cep {
     color: #64748b;
-}
-
-.campo .mensagem-cep.erro {
-    color: #b42318;
 }
 
 .campo input {

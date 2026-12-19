@@ -1,11 +1,12 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, effect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { TenantService } from '../../../core/tenant/tenant.service';
 import { Pedido } from '../../../models/pedido.model';
 import { HeaderComponent } from '../../../shared/header/header.component';
+import { NotificacaoService } from '../../../shared/notificacao.service';
 import { PedidoService } from '../pedido.service';
 
 @Component({
@@ -18,6 +19,7 @@ export class ConfirmacaoComponent {
   protected readonly tenant = inject(TenantService);
   private readonly route = inject(ActivatedRoute);
   private readonly pedidoService = inject(PedidoService);
+  private readonly notificacoes = inject(NotificacaoService);
   private readonly pedidoId = toSignal(
     this.route.paramMap.pipe(map((params) => params.get('pedidoId'))),
     { initialValue: null },
@@ -47,6 +49,17 @@ export class ConfirmacaoComponent {
     { nome: 'Revisão', icone: 'pi pi-eye' },
     { nome: 'Concluir', icone: 'pi pi-check-circle' },
   ];
+
+  constructor() {
+    effect(() => {
+      if (this.pedido() && !this.urlWhatsApp()) {
+        this.notificacoes.erro(
+          'Não foi possível abrir o WhatsApp desta loja. Entre em contato diretamente com o vendedor para concluir seu pedido.',
+          'WhatsApp indisponível',
+        );
+      }
+    });
+  }
 
   private mensagemWhatsApp(pedido: Pedido, nomeLoja: string): string {
     const itens = pedido.itens

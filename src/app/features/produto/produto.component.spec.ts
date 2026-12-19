@@ -7,6 +7,7 @@ import { Loja } from '../../models/loja.model';
 import { Produto } from '../../models/produto.model';
 import { CarrinhoService } from '../checkout/carrinho/carrinho.service';
 import { ProdutoService } from '../catalogo/produto.service';
+import { NotificacaoService } from '../../shared/notificacao.service';
 import { ProdutoComponent } from './produto.component';
 
 describe('ProdutoComponent', () => {
@@ -52,9 +53,11 @@ describe('ProdutoComponent', () => {
     ativo: true,
   };
   const adicionarAoCarrinho = jasmine.createSpy('adicionar');
+  const notificarSucesso = jasmine.createSpy('sucesso');
 
   beforeEach(async () => {
     adicionarAoCarrinho.calls.reset();
+    notificarSucesso.calls.reset();
     await TestBed.configureTestingModule({
       imports: [ProdutoComponent],
       providers: [
@@ -73,6 +76,10 @@ describe('ProdutoComponent', () => {
         {
           provide: CarrinhoService,
           useValue: { adicionar: adicionarAoCarrinho, quantidadeTotal: () => 0 },
+        },
+        {
+          provide: NotificacaoService,
+          useValue: { sucesso: notificarSucesso },
         },
         provideRouter([]),
       ],
@@ -100,12 +107,11 @@ describe('ProdutoComponent', () => {
     expect(page.querySelector('app-carousel-produto')).toBeTruthy();
   });
 
-  it('adds the product to the cart and confirms the action', () => {
+  it('adds the product to the cart and shows a success toast', () => {
     fixture.nativeElement.querySelector('.botao-carrinho')!.click();
-    fixture.detectChanges();
 
     expect(adicionarAoCarrinho).toHaveBeenCalledWith(produto);
-    expect(fixture.nativeElement.textContent).toContain('Produto adicionado ao carrinho.');
+    expect(notificarSucesso).toHaveBeenCalledWith('Produto adicionado ao carrinho.');
   });
 
   it('adds the product before navigating to the cart when buying now', async () => {
@@ -116,6 +122,7 @@ describe('ProdutoComponent', () => {
     await fixture.whenStable();
 
     expect(adicionarAoCarrinho).toHaveBeenCalledWith(produto);
+    expect(notificarSucesso).toHaveBeenCalledWith('Produto adicionado ao carrinho.');
     expect(navegar).toHaveBeenCalledWith(['/', loja.slug, 'checkout', 'carrinho']);
   });
 });

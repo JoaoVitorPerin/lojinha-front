@@ -60,6 +60,7 @@ export class EnderecoService {
   }
 
   adicionar(endereco: Omit<Endereco, 'id'>): boolean {
+    this._erro.set('');
     const novoEndereco: Endereco = {
       ...endereco,
       id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
@@ -77,8 +78,12 @@ export class EnderecoService {
   }
 
   atualizar(endereco: Endereco): boolean {
+    this._erro.set('');
     const enderecosAnteriores = this._enderecos();
-    if (!enderecosAnteriores.some((salvo) => salvo.id === endereco.id)) return false;
+    if (!enderecosAnteriores.some((salvo) => salvo.id === endereco.id)) {
+      this._erro.set('Não foi possível encontrar o endereço para atualizar.');
+      return false;
+    }
 
     this._enderecos.update((enderecos) =>
       enderecos.map((salvo) => (salvo.id === endereco.id ? endereco : salvo)),
@@ -90,7 +95,11 @@ export class EnderecoService {
   }
 
   selecionar(id: string): boolean {
-    if (!this._enderecos().some((endereco) => endereco.id === id)) return false;
+    this._erro.set('');
+    if (!this._enderecos().some((endereco) => endereco.id === id)) {
+      this._erro.set('Não foi possível encontrar o endereço selecionado.');
+      return false;
+    }
 
     const selecionadoAnterior = this._selecionadoId();
     this._selecionadoId.set(id);
@@ -135,6 +144,7 @@ export class EnderecoService {
   }
 
   private gravar(): boolean {
+    this._erro.set('');
     const slug = this.tenant.slug();
     if (!slug) {
       this._erro.set('Não foi possível determinar a loja para salvar o endereço.');

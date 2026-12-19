@@ -5,6 +5,7 @@ import { ButtonModule } from 'primeng/button';
 import { TenantService } from '../../core/tenant/tenant.service';
 import { CarrinhoService } from '../../features/checkout/carrinho/carrinho.service';
 import { Produto } from '../../models/produto.model';
+import { NotificacaoService } from '../notificacao.service';
 
 @Component({
   selector: 'app-card-produto',
@@ -20,6 +21,7 @@ export class CardProdutoComponent {
   produto = model.required<Produto>();
   protected readonly tenant = inject(TenantService);
   private readonly carrinho = inject(CarrinhoService);
+  private readonly notificacoes = inject(NotificacaoService);
 
   protected readonly oferta = computed(() => {
     const produto = this.produto();
@@ -44,5 +46,6 @@ export class CardProdutoComponent {
 
   adicionarAoCarrinho(): void {
     this.carrinho.adicionar(this.produto());
+    this.notificacoes.sucesso('Produto adicionado ao carrinho.');
   }
 }

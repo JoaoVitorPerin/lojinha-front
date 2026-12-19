@@ -1,0 +1,15 @@
+import { inject } from '@angular/core';
+import { RedirectCommand, ResolveFn, Router } from '@angular/router';
+import { map } from 'rxjs';
+import { Loja } from '../../models/loja.model';
+import { TenantService } from './tenant.service';
+
+export const tenantResolver: ResolveFn<Loja | RedirectCommand> = (route) => {
+  const tenants = inject(TenantService);
+  const router = inject(Router);
+  const slug = route.paramMap.get('loja') ?? '';
+
+  return tenants
+    .carregar(slug)
+    .pipe(map((loja) => loja ?? new RedirectCommand(router.parseUrl('/nao-encontrada'))));
+};

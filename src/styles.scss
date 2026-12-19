@@ -1,0 +1,13 @@
+@import 'primeicons/primeicons.css';
+@import '@fontsource-variable/inter';
+
+body {
+  margin: 0;
+  font-family: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: var(--cor-fundo, #fff);
+  color: var(--cor-texto, #222);
+}
+
+button.primario {
+  background: var(--cor-primaria, #0a58ca);
+}

@@ -1,0 +1,218 @@
+@if (tenant.loja(); as loja) {
+    <app-header [mostrarBusca]="false"></app-header>
+
+    <main class="pagina-endereco">
+        <nav class="etapas content-container" aria-label="Etapas da compra">
+            <ol>
+                @for (etapa of etapas; track etapa.nome) {
+                    <li
+                        [class.concluida]="$index === 0"
+                        [class.atual]="$index === 1"
+                        [attr.aria-current]="$index === 1 ? 'step' : null"
+                    >
+                        <i [class]="etapa.icone" aria-hidden="true"></i>
+                        <span>{{ etapa.nome }}</span>
+                    </li>
+                }
+            </ol>
+        </nav>
+
+        <div class="layout-endereco content-container">
+            <section class="painel-enderecos" aria-labelledby="titulo-enderecos">
+                <h1 id="titulo-enderecos">Selecione seu endereço:</h1>
+
+                @if (erroPersistencia()) {
+                    <p class="erro-persistencia" role="alert">{{ erroPersistencia() }}</p>
+                }
+
+                @if (carregado() && enderecos().length > 0) {
+                    <div class="lista-enderecos">
+                        @for (endereco of enderecos(); track endereco.id) {
+                            <article
+                                class="cartao-endereco"
+                                [class.selecionado]="selecionadoId() === endereco.id"
+                            >
+                                <label>
+                                    <input
+                                        type="radio"
+                                        name="endereco"
+                                        [value]="endereco.id"
+                                        [checked]="selecionadoId() === endereco.id"
+                                        (change)="selecionarEndereco(endereco.id)"
+                                    >
+                                    <span class="texto-endereco">
+                                        <strong>{{ endereco.identificacao }}</strong>
+                                        <span>
+                                            {{ endereco.logradouro }}, {{ endereco.numero }}
+                                            @if (endereco.complemento) {
+                                                - {{ endereco.complemento }}
+                                            }
+                                            - {{ endereco.bairro }}, {{ endereco.cidade }}/{{ endereco.uf }},
+                                            CEP {{ endereco.cep }}
+                                        </span>
+                                        @if (endereco.referencia) {
+                                            <small>Referência: {{ endereco.referencia }}</small>
+                                        }
+                                    </span>
+                                </label>
+                                <button
+                                    class="editar-endereco"
+                                    type="button"
+                                    [attr.aria-label]="'Editar endereço ' + endereco.identificacao"
+                                    (click)="editarEndereco(endereco)"
+                                >
+                                    <i class="pi pi-pencil" aria-hidden="true"></i>
+                                </button>
+                            </article>
+                        }
+                    </div>
+                } @else if (carregado()) {
+                    <p class="sem-enderecos">Você ainda não cadastrou um endereço.</p>
+                } @else {
+                    <p class="carregando-enderecos" role="status">Carregando endereços...</p>
+                }
+
+                <button class="cadastrar-endereco" type="button" (click)="abrirNovoEndereco()">
+                    Cadastrar novo endereço
+                </button>
+            </section>
+
+            <aside class="coluna-resumo" aria-label="Resumo do pedido">
+                <section class="painel-resumo">
+                    <h2><i class="pi pi-file" aria-hidden="true"></i> Resumo do pedido</h2>
+                    <div class="linha-resumo">
+                        <span>Valor dos produtos ({{ carrinho.quantidadeTotal() }}):</span>
+                        <strong>{{ subtotal() / 100 | currency: 'BRL' }}</strong>
+                    </div>
+                    <div class="linha-resumo">
+                        <span>Frete:</span>
+                        <strong class="frete-a-calcular">A calcular</strong>
+                    </div>
+                    <hr>
+                    <div class="linha-resumo total">
+                        <span>Total:</span>
+                        <strong>{{ subtotal() / 100 | currency: 'BRL' }}</strong>
+                    </div>
+                </section>
+
+                <section class="painel-cupom" aria-label="Cupom de desconto">
+                    <label class="sr-only" for="cupom">Cupom de desconto</label>
+                    <input
+                        id="cupom"
+                        type="text"
+                        placeholder="Cupom de desconto"
+                        [value]="cupom()"
+                        (input)="atualizarCupom($event)"
+                    >
+                    <button type="button" (click)="aplicarCupom()">Aplicar</button>
+                    @if (mensagemCupom()) {
+                        <p role="status">{{ mensagemCupom() }}</p>
+                    }
+                </section>
+
+                <section class="painel-acoes">
+                    <button
+                        class="continuar"
+                        type="button"
+                        [disabled]="!selecionadoId()"
+                        (click)="continuar()"
+                    >
+                        Continuar
+                    </button>
+                    @if (mensagem()) {
+                        <p class="mensagem-checkout" role="status">{{ mensagem() }}</p>
+                    }
+                    <a class="voltar" [routerLink]="['/', loja.slug, 'checkout', 'carrinho']">Voltar</a>
+                </section>
+            </aside>
+        </div>
+    </main>
+
+    <p-dialog
+        [header]="editandoId() ? 'Editar endereço' : 'Novo endereço'"
+        [visible]="modalVisivel()"
+        (visibleChange)="modalVisivel.set($event)"
+        [modal]="true"
+        [draggable]="false"
+        [resizable]="false"
+        [style]="{ width: 'min(640px, 95vw)' }"
+        styleClass="dialog-endereco"
+    >
+        <form class="formulario-endereco" [formGroup]="formulario" (ngSubmit)="salvarEndereco()">
+            <div class="campo campo-largo">
+                <label for="cep">CEP <span>*</span></label>
+                <input id="cep" type="text" formControlName="cep" placeholder="00000-000" maxlength="9" inputmode="numeric">
+                @if (campoInvalido('cep')) {
+                    <small>Informe um CEP válido.</small>
+                }
+            </div>
+
+            <div class="campo campo-largo">
+                <label for="identificacao">Identificação <span>*</span></label>
+                <input id="identificacao" type="text" formControlName="identificacao" placeholder="Ex.: Casa">
+                @if (campoInvalido('identificacao')) {
+                    <small>Informe uma identificação para este endereço.</small>
+                }
+            </div>
+
+            <div class="campo campo-largo">
+                <label for="logradouro">Logradouro <span>*</span></label>
+                <input id="logradouro" type="text" formControlName="logradouro" placeholder="Rua ou avenida">
+                @if (campoInvalido('logradouro')) {
+                    <small>Informe o logradouro.</small>
+                }
+            </div>
+
+            <div class="campo">
+                <label for="numero">Número <span>*</span></label>
+                <input id="numero" type="text" formControlName="numero">
+                @if (campoInvalido('numero')) {
+                    <small>Informe o número.</small>
+                }
+            </div>
+
+            <div class="campo">
+                <label for="complemento">Complemento</label>
+                <input id="complemento" type="text" formControlName="complemento">
+            </div>
+
+            <div class="campo campo-largo">
+                <label for="referencia">Referência</label>
+                <input id="referencia" type="text" formControlName="referencia">
+            </div>
+
+            <div class="campo campo-largo">
+                <label for="bairro">Bairro <span>*</span></label>
+                <input id="bairro" type="text" formControlName="bairro">
+                @if (campoInvalido('bairro')) {
+                    <small>Informe o bairro.</small>
+                }
+            </div>
+
+            <div class="campo">
+                <label for="cidade">Cidade <span>*</span></label>
+                <input id="cidade" type="text" formControlName="cidade">
+                @if (campoInvalido('cidade')) {
+                    <small>Informe a cidade.</small>
+                }
+            </div>
+
+            <div class="campo">
+                <label for="uf">UF <span>*</span></label>
+                <input id="uf" type="text" formControlName="uf" maxlength="2" autocomplete="address-level1">
+                @if (campoInvalido('uf')) {
+                    <small>Informe uma UF com duas letras.</small>
+                }
+            </div>
+
+            <div class="acoes-modal campo-largo">
+                <button class="botao-voltar-modal" type="button" (click)="modalVisivel.set(false)">
+                    Voltar
+                </button>
+                <button class="botao-salvar" type="submit" [disabled]="formulario.invalid">
+                    Salvar
+                </button>
+            </div>
+        </form>
+    </p-dialog>
+}

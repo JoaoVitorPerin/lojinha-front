@@ -119,6 +119,10 @@
     padding-block: 1.25rem;
 }
 
+.item-carrinho.ultimo-item {
+    border-bottom: 0;
+}
+
 .imagem-item {
     width: 88px;
     height: 88px;
@@ -311,12 +315,6 @@
 .continuar:disabled {
     opacity: 0.55;
     cursor: not-allowed;
-}
-
-.aviso-checkout {
-    margin: 0;
-    color: #7a5a18;
-    font-size: 0.8rem;
 }
 
 @media (max-width: 900px) {

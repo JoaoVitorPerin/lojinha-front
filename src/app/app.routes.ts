@@ -12,9 +12,19 @@ export const routes: Routes = [
     resolve: { tenant: tenantResolver },
     children: [
       {
-        path: 'carrinho',
-        loadComponent: () =>
-          import('./features/carrinho/carrinho.component').then((m) => m.CarrinhoComponent),
+        path: 'checkout',
+        children: [
+          {
+            path: 'carrinho',
+            loadComponent: () =>
+              import('./features/carrinho/carrinho.component').then((m) => m.CarrinhoComponent),
+          },
+          {
+            path: 'endereco',
+            loadComponent: () =>
+              import('./features/checkout/endereco.component').then((m) => m.EnderecoComponent),
+          },
+        ],
       },
       {
         path: 'minha-conta',

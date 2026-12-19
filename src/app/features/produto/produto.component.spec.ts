@@ -116,6 +116,6 @@ describe('ProdutoComponent', () => {
     await fixture.whenStable();
 
     expect(adicionarAoCarrinho).toHaveBeenCalledWith(produto);
-    expect(navegar).toHaveBeenCalledWith(['/', loja.slug, 'carrinho']);
+    expect(navegar).toHaveBeenCalledWith(['/', loja.slug, 'checkout', 'carrinho']);
   });
 });

@@ -43,7 +43,7 @@
                 @if (mostrarCarrinho()) {
                     <a
                         class="carrinho"
-                        [routerLink]="['/', loja.slug, 'carrinho']"
+                        [routerLink]="['/', loja.slug, 'checkout', 'carrinho']"
                         [attr.aria-label]="'Carrinho com ' + carrinho.quantidadeTotal() + ' itens'"
                     >
                         <i class="pi pi-shopping-cart" aria-hidden="true"></i>

@@ -1,6 +1,6 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, inject } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { TenantService } from '../../core/tenant/tenant.service';
 import { ItemCarrinho } from '../../models/itemCarrinho.model';
 import { HeaderComponent } from '../../shared/header/header.component';
@@ -15,7 +15,7 @@ import { CarrinhoService } from './carrinho.service';
 export class CarrinhoComponent {
   protected readonly tenant = inject(TenantService);
   protected readonly carrinho = inject(CarrinhoService);
-  protected readonly mensagemCheckout = signal('');
+  private readonly router = inject(Router);
 
   protected readonly etapas = [
     { nome: 'Carrinho', icone: 'pi pi-shopping-cart' },
@@ -29,8 +29,9 @@ export class CarrinhoComponent {
   }
 
   continuar(): void {
-    if (this.carrinho.quantidadeTotal() > 0) {
-      this.mensagemCheckout.set('As próximas etapas de checkout ainda não estão disponíveis.');
-    }
+    const slug = this.tenant.slug();
+    if (this.carrinho.quantidadeTotal() === 0 || !slug) return;
+
+    void this.router.navigate(['/', slug, 'checkout', 'endereco']);
   }
 }

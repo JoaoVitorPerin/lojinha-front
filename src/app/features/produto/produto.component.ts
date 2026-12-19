@@ -95,6 +95,6 @@ export class ProdutoComponent {
     if (!produto || !slug) return;
 
     this.carrinho.adicionar(produto);
-    void this.router.navigate(['/', slug, 'carrinho']);
+    void this.router.navigate(['/', slug, 'checkout', 'carrinho']);
   }
 }

@@ -33,7 +33,7 @@
                         </p>
 
                         @for (item of carrinho.itens(); track item.produtoId) {
-                            <article class="item-carrinho">
+                            <article class="item-carrinho" [class.ultimo-item]="$last">
                                 @if (item.imagemUrl) {
                                     <img class="imagem-item" [src]="item.imagemUrl" [alt]="item.nome">
                                 } @else {
@@ -117,9 +117,6 @@
                     >
                         Continuar
                     </button>
-                    @if (mensagemCheckout()) {
-                        <p class="aviso-checkout" role="status">{{ mensagemCheckout() }}</p>
-                    }
                     <a class="voltar" [routerLink]="['/', loja.slug]">Voltar</a>
                 </section>
             </aside>

@@ -1,7 +1,9 @@
 import { PLATFORM_ID, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CarrinhoService } from '../../features/checkout/carrinho/carrinho.service';
+import { AuthService, UsuarioAutenticado } from '../../core/auth/auth.service';
 import { Loja } from '../../models/loja.model';
 import { TenantService } from '../../core/tenant/tenant.service';
 import { NotificacaoService } from '../notificacao.service';
@@ -20,18 +22,28 @@ describe('HeaderComponent', () => {
     whatsapp: '5500000000000',
     tema: { primaria: '#000000', fundo: '#ffffff', texto: '#000000' },
   };
+  let usuario: UsuarioAutenticado | null;
 
   beforeEach(async () => {
-    localStorage.removeItem(`dados-conta:${loja.slug}`);
+    usuario = null;
     await TestBed.configureTestingModule({
       imports: [HeaderComponent],
       providers: [
         { provide: TenantService, useValue: { loja: signal(loja) } },
         { provide: CarrinhoService, useValue: { quantidadeTotal: signal(2) } },
+        {
+          provide: AuthService,
+          useValue: {
+            usuarioDoTenant: () => usuario,
+            atualizarUsuario: (_slug: string, atualizado: UsuarioAutenticado) => {
+              usuario = atualizado;
+            },
+          },
+        },
         { provide: PLATFORM_ID, useValue: 'browser' },
         {
           provide: NotificacaoService,
-          useValue: { erro: jasmine.createSpy('erro') },
+          useValue: { erro: vi.fn() },
         },
         provideRouter([]),
       ],
@@ -43,8 +55,6 @@ describe('HeaderComponent', () => {
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
-
-  afterEach(() => localStorage.removeItem(`dados-conta:${loja.slug}`));
 
   it('should create', () => {
     expect(component).toBeTruthy();
@@ -76,12 +86,9 @@ describe('HeaderComponent', () => {
     );
   });
 
-  it('shows the saved first name in the profile control', () => {
-    TestBed.inject(DadosContaService).salvar(loja.slug, {
-      nomeCompleto: 'João Pedro',
-      telefone: '41999990000',
-      receberOfertas: false,
-    });
+  it('shows the first name from the session user', () => {
+    usuario = { id: 'user-1', email: 'joao@example.com', name: 'João Pedro' };
+    TestBed.inject(DadosContaService).carregar(loja.slug);
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.perfil')?.getAttribute('href')).toBe(

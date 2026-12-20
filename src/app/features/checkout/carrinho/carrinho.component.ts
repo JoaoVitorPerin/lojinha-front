@@ -1,6 +1,7 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../../core/auth/auth.service';
 import { TenantService } from '../../../core/tenant/tenant.service';
 import { ItemCarrinho } from '../../../models/itemCarrinho.model';
 import { HeaderComponent } from '../../../shared/header/header.component';
@@ -18,6 +19,7 @@ export class CarrinhoComponent {
   protected readonly tenant = inject(TenantService);
   protected readonly carrinho = inject(CarrinhoService);
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
   private readonly dadosContaService = inject(DadosContaService);
   private readonly notificacoes = inject(NotificacaoService);
 
@@ -37,8 +39,10 @@ export class CarrinhoComponent {
     if (this.carrinho.quantidadeTotal() === 0 || !slug) return;
 
     let dadosConta: DadosConta | null;
+    let autenticado: boolean;
     try {
       dadosConta = this.dadosContaService.carregar(slug);
+      autenticado = this.auth.temSessao(slug);
     } catch (erro) {
       this.notificacoes.erro(
         erro instanceof Error ? erro.message : 'Não foi possível verificar sua conta.',
@@ -47,7 +51,7 @@ export class CarrinhoComponent {
       return;
     }
 
-    if (!dadosConta?.nomeCompleto.trim()) {
+    if (!autenticado && !dadosConta?.nomeCompleto.trim()) {
       this.notificacoes.informacao(
         'Entre ou cadastre-se para continuar com a compra.',
         'Acesse sua conta',

@@ -126,6 +126,11 @@
   transform: scale(0.99);
 }
 
+.botao-autenticacao:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
 .alternar-modo {
   margin: 1.25rem 0 0;
   color: #475569;

@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
 import { TenantService } from '../../core/tenant/tenant.service';
 import { Loja } from '../../models/loja.model';
 import { Produto } from '../../models/produto.model';
@@ -79,6 +80,7 @@ describe('ProdutoComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ProdutoComponent],
       providers: [
+        { provide: AuthService, useValue: { usuarioDoTenant: () => null } },
         {
           provide: TenantService,
           useValue: { loja: signal(loja), slug: () => loja.slug },

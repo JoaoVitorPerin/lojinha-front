@@ -50,6 +50,24 @@
               <small>Informe um telefone válido com DDD.</small>
             }
           </div>
+
+          <div class="campo">
+            <label for="cpf">CPF</label>
+            <input
+              id="cpf"
+              type="text"
+              formControlName="cpf"
+              autocomplete="off"
+              inputmode="numeric"
+              maxlength="14"
+              placeholder="000.000.000-00"
+              [attr.aria-invalid]="campoInvalido('cpf')"
+              (input)="formatarCpf()"
+            >
+            @if (campoInvalido('cpf')) {
+              <small>Informe um CPF válido.</small>
+            }
+          </div>
         }
 
         <div class="campo">
@@ -73,6 +91,7 @@
             id="senha"
             type="password"
             formControlName="senha"
+            maxlength="128"
             [attr.autocomplete]="cadastro() ? 'new-password' : 'current-password'"
             placeholder="Mínimo de 8 caracteres"
             [attr.aria-invalid]="campoInvalido('senha')"
@@ -103,23 +122,32 @@
           </div>
         }
 
-        <button class="botao-autenticacao" type="submit">
-          {{ cadastro() ? 'Criar conta' : 'Entrar' }}
+        <button
+          class="botao-autenticacao"
+          type="submit"
+          [disabled]="enviando()"
+          [attr.aria-busy]="enviando()"
+        >
+          {{ enviando() ? (cadastro() ? 'Criando conta...' : 'Entrando...') : (cadastro() ? 'Criar conta' : 'Entrar') }}
         </button>
       </form>
 
       <p class="alternar-modo">
         {{ cadastro() ? 'Já tem uma conta?' : 'Ainda não tem uma conta?' }}
         @if (cadastro()) {
-          <a [routerLink]="['/', loja.slug, 'login']">Entrar</a>
+          <a [routerLink]="['/', loja.slug, 'login']" [queryParams]="queryParams">Entrar</a>
         } @else {
-          <a [routerLink]="['/', loja.slug, 'cadastro']">Cadastre-se</a>
+          <a [routerLink]="['/', loja.slug, 'cadastro']" [queryParams]="queryParams">Cadastre-se</a>
         }
       </p>
 
       <p class="aviso-autenticacao">
         <i class="pi pi-info-circle" aria-hidden="true"></i>
-        O acesso à conta será habilitado após a integração com o serviço de autenticação.
+        {{
+          cadastro()
+            ? 'Seus dados serão enviados ao serviço de contas da loja.'
+            : 'Entre para acompanhar seus pedidos e acessar seus dados.'
+        }}
       </p>
     </section>
   </main>

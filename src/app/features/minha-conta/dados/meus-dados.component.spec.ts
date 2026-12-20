@@ -1,6 +1,8 @@
 import { PLATFORM_ID, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AuthService, UsuarioAutenticado } from '../../../core/auth/auth.service';
 import { TenantService } from '../../../core/tenant/tenant.service';
 import { Loja } from '../../../models/loja.model';
 import { NotificacaoService } from '../../../shared/notificacao.service';
@@ -17,17 +19,26 @@ describe('MeusDadosComponent', () => {
     whatsapp: '5541999990001',
     tema: { primaria: '#d62828', fundo: '#fff8f0', texto: '#2b2b2b' },
   };
-  const chave = `dados-conta:${loja.slug}`;
-  const notificarSucesso = jasmine.createSpy('sucesso');
-  const notificarErro = jasmine.createSpy('erro');
+  let usuario: UsuarioAutenticado | null;
+  const notificarSucesso = vi.fn();
+  const notificarErro = vi.fn();
 
   beforeEach(async () => {
-    localStorage.removeItem(chave);
-    notificarSucesso.calls.reset();
-    notificarErro.calls.reset();
+    usuario = { id: 'user-1', email: 'pessoa@example.invalid' };
+    notificarSucesso.mockReset();
+    notificarErro.mockReset();
     await TestBed.configureTestingModule({
       imports: [MeusDadosComponent],
       providers: [
+        {
+          provide: AuthService,
+          useValue: {
+            usuarioDoTenant: () => usuario,
+            atualizarUsuario: (_slug: string, atualizado: UsuarioAutenticado) => {
+              usuario = atualizado;
+            },
+          },
+        },
         {
           provide: TenantService,
           useValue: { loja: signal(loja), slug: signal(loja.slug) },
@@ -48,41 +59,39 @@ describe('MeusDadosComponent', () => {
     fixture.detectChanges();
   });
 
-  afterEach(() => localStorage.removeItem(chave));
-
-  it('saves the basic profile locally and shows a success toast', () => {
-    fixture.componentInstance.formulario.setValue({
-      nomeCompleto: 'Pessoa de teste',
-      telefone: '(41) 99999-0000',
-      cpfCnpj: '',
-      email: 'pessoa@example.invalid',
-      receberOfertas: true,
-      codigoIndicacao: 'INDICA10',
-    });
-
+  it('saves the basic profile in the session user and shows a success toast', () => {
+    const preencher = (id: string, value: string) => {
+      const input = fixture.nativeElement.querySelector(`#${id}`) as HTMLInputElement;
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    preencher('nome-completo', 'Pessoa de teste');
+    preencher('telefone', '(41) 99999-0000');
+    preencher('email', 'pessoa@example.invalid');
+    preencher('codigo-indicacao', 'INDICA10');
     fixture.componentInstance.salvarAlteracoes();
 
-    expect(localStorage.getItem(chave)).toContain('Pessoa de teste');
-    expect(localStorage.getItem(chave)).toContain('INDICA10');
+    expect(usuario?.name).toBe('Pessoa de teste');
+    expect(usuario?.codigoIndicacao).toBe('INDICA10');
     expect(notificarSucesso).toHaveBeenCalledWith(
-      'Seus dados foram salvos neste navegador.',
+      'Os dados do seu perfil foram atualizados na sessão.',
       'Meus dados',
     );
   });
 
-  it('loads the profile saved for this tenant', async () => {
-    TestBed.inject(DadosContaService).salvar(loja.slug, {
-      nomeCompleto: 'Pessoa salva',
-      telefone: '(41) 99999-0000',
-      receberOfertas: false,
-    });
-
+  it('loads the profile from the session user for this tenant', async () => {
+    usuario = {
+      id: 'user-2',
+      email: 'pessoa@example.invalid',
+      name: 'Pessoa salva',
+      phone: '(41) 99999-0000',
+    };
     const novaFixture = TestBed.createComponent(MeusDadosComponent);
     novaFixture.detectChanges();
     await novaFixture.whenStable();
 
-    expect(novaFixture.componentInstance.formulario.controls.nomeCompleto.value).toBe(
-      'Pessoa salva',
-    );
+    expect(
+      (novaFixture.nativeElement.querySelector('#nome-completo') as HTMLInputElement).value,
+    ).toBe('Pessoa salva');
   });
 });

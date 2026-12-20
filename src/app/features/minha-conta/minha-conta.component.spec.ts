@@ -1,6 +1,8 @@
 import { PLATFORM_ID, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AuthService, UsuarioAutenticado } from '../../core/auth/auth.service';
 import { TenantService } from '../../core/tenant/tenant.service';
 import { Endereco } from '../../models/endereco.model';
 import { Loja } from '../../models/loja.model';
@@ -44,22 +46,32 @@ describe('MinhaContaComponent', () => {
     totalProdutosCentavos: 2000,
     status: 'aguardando-whatsapp',
   };
-  const listarPedidos = jasmine.createSpy('listar').and.returnValue([]);
+  const listarPedidos = vi.fn().mockReturnValue([]);
+  let usuario: UsuarioAutenticado | null;
 
   beforeEach(async () => {
-    localStorage.removeItem(`dados-conta:${loja.slug}`);
-    listarPedidos.calls.reset();
-    listarPedidos.and.returnValue([]);
+    usuario = { id: 'user-1', email: 'pessoa@example.invalid' };
+    listarPedidos.mockReset();
+    listarPedidos.mockReturnValue([]);
     await TestBed.configureTestingModule({
       imports: [MinhaContaComponent],
       providers: [
+        {
+          provide: AuthService,
+          useValue: {
+            usuarioDoTenant: () => usuario,
+            atualizarUsuario: (_slug: string, atualizado: UsuarioAutenticado) => {
+              usuario = atualizado;
+            },
+          },
+        },
         { provide: TenantService, useValue: { loja: signal(loja), slug: () => loja.slug } },
         { provide: CarrinhoService, useValue: { quantidadeTotal: () => 0 } },
         { provide: PedidoService, useValue: { listar: listarPedidos } },
         { provide: PLATFORM_ID, useValue: 'browser' },
         {
           provide: NotificacaoService,
-          useValue: { informacao: jasmine.createSpy('informacao'), erro: jasmine.createSpy('erro') },
+          useValue: { informacao: vi.fn(), erro: vi.fn() },
         },
         provideRouter([]),
       ],
@@ -74,8 +86,6 @@ describe('MinhaContaComponent', () => {
     fixture.detectChanges();
   });
 
-  afterEach(() => localStorage.removeItem(`dados-conta:${loja.slug}`));
-
   it('shows the account dashboard and its shortcuts', () => {
     expect(component).toBeTruthy();
     expect(fixture.nativeElement.textContent).toContain('Central Minha Conta');
@@ -85,7 +95,7 @@ describe('MinhaContaComponent', () => {
   });
 
   it('shows the newest order with its items and total', () => {
-    listarPedidos.and.returnValue([pedido]);
+    listarPedidos.mockReturnValue([pedido]);
     component.carregarPedidos();
     fixture.detectChanges();
 
@@ -97,12 +107,9 @@ describe('MinhaContaComponent', () => {
     );
   });
 
-  it('welcomes the customer by first name when a local profile exists', () => {
-    TestBed.inject(DadosContaService).salvar(loja.slug, {
-      nomeCompleto: 'João Pedro',
-      telefone: '41999990000',
-      receberOfertas: false,
-    });
+  it('welcomes the customer by first name from the session user', () => {
+    usuario = { id: 'user-1', email: 'pessoa@example.invalid', name: 'João Pedro' };
+    TestBed.inject(DadosContaService).carregar(loja.slug);
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.dados-perfil h2')?.textContent).toContain(
@@ -115,7 +122,7 @@ describe('MinhaContaComponent', () => {
 
   it('navigates to address management from the addresses shortcut', () => {
     const router = TestBed.inject(Router);
-    const navegar = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+    const navegar = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
     fixture.nativeElement.querySelectorAll('.atalho-conta')[2]!.click();
 
@@ -124,7 +131,7 @@ describe('MinhaContaComponent', () => {
 
   it('navigates to the review page from the reviews shortcut', () => {
     const router = TestBed.inject(Router);
-    const navegar = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+    const navegar = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
     fixture.nativeElement.querySelectorAll('.atalho-conta')[3]!.click();
 
@@ -133,7 +140,7 @@ describe('MinhaContaComponent', () => {
 
   it('navigates to the profile data page from the data shortcut', () => {
     const router = TestBed.inject(Router);
-    const navegar = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+    const navegar = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
     fixture.nativeElement.querySelectorAll('.atalho-conta')[1]!.click();
 
@@ -142,7 +149,7 @@ describe('MinhaContaComponent', () => {
 
   it('navigates to the order list from the orders shortcut', () => {
     const router = TestBed.inject(Router);
-    const navegar = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+    const navegar = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
     fixture.nativeElement.querySelectorAll('.atalho-conta')[0]!.click();
 

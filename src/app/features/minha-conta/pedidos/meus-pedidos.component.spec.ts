@@ -1,6 +1,7 @@
 import { PLATFORM_ID, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { AuthService } from '../../../core/auth/auth.service';
 import { TenantService } from '../../../core/tenant/tenant.service';
 import { Endereco } from '../../../models/endereco.model';
 import { ItemCarrinho } from '../../../models/itemCarrinho.model';
@@ -58,6 +59,7 @@ describe('MeusPedidosComponent', () => {
     await TestBed.configureTestingModule({
       imports: [MeusPedidosComponent],
       providers: [
+        { provide: AuthService, useValue: { usuarioDoTenant: () => null } },
         {
           provide: TenantService,
           useValue: { loja: signal(loja), slug: signal(loja.slug) },

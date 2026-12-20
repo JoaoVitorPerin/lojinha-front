@@ -83,7 +83,7 @@ export class MeusDadosComponent {
         email: dados.email.trim(),
         codigoIndicacao: dados.codigoIndicacao.trim(),
       });
-      this.notificacoes.sucesso('Seus dados foram salvos neste navegador.', 'Meus dados');
+      this.notificacoes.sucesso('Os dados do seu perfil foram atualizados na sessão.', 'Meus dados');
     } catch (erro) {
       this.notificacoes.erro(
         erro instanceof Error ? erro.message : 'Não foi possível salvar seus dados.',

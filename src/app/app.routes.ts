@@ -13,6 +13,24 @@ export const routes: Routes = [
     resolve: { tenant: tenantResolver },
     children: [
       {
+        path: 'login',
+        title: 'Entrar',
+        data: { modo: 'login' },
+        loadComponent: () =>
+          import('./features/autenticacao/autenticacao.component').then(
+            (m) => m.AutenticacaoComponent,
+          ),
+      },
+      {
+        path: 'cadastro',
+        title: 'Criar conta',
+        data: { modo: 'cadastro' },
+        loadComponent: () =>
+          import('./features/autenticacao/autenticacao.component').then(
+            (m) => m.AutenticacaoComponent,
+          ),
+      },
+      {
         path: 'checkout',
         children: [
           {

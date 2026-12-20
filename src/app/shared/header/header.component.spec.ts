@@ -61,9 +61,18 @@ describe('HeaderComponent', () => {
     expect(buscaEmitida).toBe('café');
   });
 
-  it('links the profile control to the tenant account page', () => {
+  it('links visitors to login from the profile control', () => {
     expect(fixture.nativeElement.querySelector('.perfil')?.getAttribute('href')).toBe(
-      '/loja-teste/minha-conta',
+      '/loja-teste/login',
+    );
+  });
+
+  it('invites visitors to sign in or register when no account profile is saved', () => {
+    expect(fixture.nativeElement.querySelector('.texto-perfil small')?.textContent).toContain(
+      'Entre ou',
+    );
+    expect(fixture.nativeElement.querySelector('.texto-perfil strong')?.textContent).toContain(
+      'cadastre-se',
     );
   });
 
@@ -75,6 +84,9 @@ describe('HeaderComponent', () => {
     });
     fixture.detectChanges();
 
+    expect(fixture.nativeElement.querySelector('.perfil')?.getAttribute('href')).toBe(
+      '/loja-teste/minha-conta',
+    );
     expect(fixture.nativeElement.querySelector('.texto-perfil strong')?.textContent).toContain(
       'João',
     );

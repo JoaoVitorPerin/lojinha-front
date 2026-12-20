@@ -45,13 +45,26 @@
             }
 
             <div class="acoes-header">
-                <a class="perfil" [routerLink]="['/', loja.slug, 'minha-conta']" aria-label="Minha conta">
+                <a
+                    class="perfil"
+                    [routerLink]="[
+                        '/',
+                        loja.slug,
+                        nomeCliente() ? 'minha-conta' : 'login'
+                    ]"
+                    [attr.aria-label]="nomeCliente() ? 'Minha conta' : 'Entre ou cadastre-se'"
+                >
                     <span class="avatar-perfil" aria-hidden="true">
                         <i class="pi pi-user"></i>
                     </span>
                     <span class="texto-perfil">
-                        <small>Olá,</small>
-                        <strong>{{ nomeCliente() || 'Minha conta' }}</strong>
+                        @if (nomeCliente(); as nome) {
+                            <small>Olá,</small>
+                            <strong>{{ nome }}</strong>
+                        } @else {
+                            <small>Entre ou</small>
+                            <strong>cadastre-se</strong>
+                        }
                     </span>
                 </a>
 

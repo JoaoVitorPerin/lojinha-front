@@ -90,8 +90,8 @@
             <button class="botao-voltar-modal" type="button" (click)="modalVisivel.set(false)">
                 Voltar
             </button>
-            <button class="botao-salvar" type="submit" [disabled]="formulario.invalid">
-                Salvar
+            <button class="botao-salvar" type="submit" [disabled]="formulario.invalid || salvando()">
+                {{ salvando() ? 'Salvando...' : 'Salvar' }}
             </button>
         </div>
     </form>

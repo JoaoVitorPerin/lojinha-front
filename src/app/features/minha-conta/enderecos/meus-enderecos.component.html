@@ -32,6 +32,13 @@
         <section class="painel-enderecos" aria-label="Endereços cadastrados">
             @if (!carregado()) {
                 <p class="estado-enderecos" role="status">Carregando endereços...</p>
+            } @else if (erro()) {
+                <div class="estado-vazio" role="alert">
+                    <p>{{ erro() }}</p>
+                    <button class="botao-adicionar" type="button" (click)="enderecoService.recarregar()">
+                        Tentar novamente
+                    </button>
+                </div>
             } @else if (enderecos().length === 0) {
                 <div class="estado-vazio">
                     <span class="icone-vazio" aria-hidden="true">
@@ -79,14 +86,16 @@
                                     <button
                                         class="botao-preferencial"
                                         type="button"
+                                        [disabled]="atualizandoPreferencial() || removendo()"
                                         (click)="selecionarEndereco(endereco.id)"
                                     >
-                                        Definir como preferencial
+                                        {{ atualizandoPreferencial() ? 'Atualizando...' : 'Definir como preferencial' }}
                                     </button>
                                 }
                                 <button
                                     class="botao-acao"
                                     type="button"
+                                    [disabled]="atualizandoPreferencial() || removendo()"
                                     [attr.aria-label]="'Editar endereço ' + endereco.identificacao"
                                     (click)="editor.editarEndereco(endereco)"
                                 >
@@ -96,6 +105,7 @@
                                 <button
                                     class="botao-acao botao-remover"
                                     type="button"
+                                    [disabled]="atualizandoPreferencial() || removendo()"
                                     [attr.aria-label]="'Remover endereço ' + endereco.identificacao"
                                     (click)="confirmarRemocao(endereco)"
                                 >
@@ -132,8 +142,13 @@
             <button class="botao-cancelar" type="button" (click)="cancelarRemocao()">
                 Cancelar
             </button>
-            <button class="botao-confirmar-remocao" type="button" (click)="removerEndereco()">
-                Remover endereço
+            <button
+                class="botao-confirmar-remocao"
+                type="button"
+                [disabled]="removendo()"
+                (click)="removerEndereco()"
+            >
+                {{ removendo() ? 'Removendo...' : 'Remover endereço' }}
             </button>
         </div>
     </p-dialog>

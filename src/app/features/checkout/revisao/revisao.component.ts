@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { TenantService } from '../../../core/tenant/tenant.service';
 import { Endereco } from '../../../models/endereco.model';
@@ -39,6 +39,26 @@ export class RevisaoComponent {
     { nome: 'Revisão', icone: 'pi pi-eye' },
     { nome: 'Concluir', icone: 'pi pi-check-circle' },
   ];
+
+  constructor() {
+    effect(() => {
+      const erro = this.enderecoService.erro();
+      if (erro) this.notificacoes.erro(erro, 'Endereço');
+      if (erro && this.enderecoService.erroStatus() === 401) {
+        const slug = this.tenant.slug();
+        if (slug) {
+          const urlAtual = this.router.url;
+          void this.router.navigate(['/', slug, 'login'], {
+            queryParams: {
+              returnUrl: urlAtual.startsWith(`/${slug}/`)
+                ? urlAtual
+                : `/${slug}/checkout/revisao`,
+            },
+          });
+        }
+      }
+    });
+  }
 
   alterarConfirmacao(evento: Event): void {
     this.confirmacao.set((evento.target as HTMLInputElement).checked);

@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../../core/auth/auth.service';
 import { TenantService } from '../../../core/tenant/tenant.service';
 import { Endereco } from '../../../models/endereco.model';
@@ -47,18 +48,18 @@ describe('RevisaoComponent', () => {
     endereco,
     totalProdutosCentavos: 3780,
   };
-  const registrarPedido = jasmine.createSpy('registrar').and.returnValue(pedido);
-  const limparCarrinho = jasmine.createSpy('limpar');
-  const notificarSucesso = jasmine.createSpy('sucesso');
-  const notificarErro = jasmine.createSpy('erro');
-  const notificarAviso = jasmine.createSpy('aviso');
+  const registrarPedido = vi.fn().mockReturnValue(pedido);
+  const limparCarrinho = vi.fn();
+  const notificarSucesso = vi.fn();
+  const notificarErro = vi.fn();
+  const notificarAviso = vi.fn();
 
   beforeEach(async () => {
-    registrarPedido.calls.reset();
-    limparCarrinho.calls.reset();
-    notificarSucesso.calls.reset();
-    notificarErro.calls.reset();
-    notificarAviso.calls.reset();
+    registrarPedido.mockReset().mockReturnValue(pedido);
+    limparCarrinho.mockReset();
+    notificarSucesso.mockReset();
+    notificarErro.mockReset();
+    notificarAviso.mockReset();
     await TestBed.configureTestingModule({
       imports: [RevisaoComponent],
       providers: [
@@ -78,6 +79,8 @@ describe('RevisaoComponent', () => {
           useValue: {
             enderecos: signal([endereco]),
             selecionadoId: signal(endereco.id),
+            erro: signal(''),
+            erroStatus: signal(null),
           },
         },
         { provide: PedidoService, useValue: { registrar: registrarPedido } },
@@ -109,7 +112,7 @@ describe('RevisaoComponent', () => {
 
   it('registers the order, clears the cart, and navigates to confirmation', async () => {
     const router = TestBed.inject(Router);
-    const navegar = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+    const navegar = vi.spyOn(router, 'navigate').mockResolvedValue(true);
     const checkbox = fixture.nativeElement.querySelector('.confirmacao-revisao input');
     checkbox.checked = true;
     checkbox.dispatchEvent(new Event('change'));
@@ -132,10 +135,10 @@ describe('RevisaoComponent', () => {
 
   it('keeps the cart and reuses the order when confirmation navigation fails', async () => {
     const router = TestBed.inject(Router);
-    const navegar = spyOn(router, 'navigate').and.returnValues(
-      Promise.resolve(false),
-      Promise.resolve(true),
-    );
+    const navegar = vi
+      .spyOn(router, 'navigate')
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true);
     const checkbox = fixture.nativeElement.querySelector('.confirmacao-revisao input');
     checkbox.checked = true;
     checkbox.dispatchEvent(new Event('change'));

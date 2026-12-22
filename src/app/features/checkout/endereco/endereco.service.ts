@@ -1,190 +1,256 @@
 import { isPlatformBrowser } from '@angular/common';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, PLATFORM_ID, effect, inject, signal } from '@angular/core';
+import { mensagemErroApi } from '../../../core/http/api-error';
+import { API_BASE_URL } from '../../../core/auth/auth.service';
 import { TenantService } from '../../../core/tenant/tenant.service';
 import { Endereco } from '../../../models/endereco.model';
+import { Observable, catchError, map, switchMap, tap, throwError } from 'rxjs';
 
-interface EnderecosSalvos {
-  enderecos: Endereco[];
-  selecionadoId: string | null;
-}
-
-function ehEnderecoValido(valor: unknown): valor is Endereco {
-  if (!valor || typeof valor !== 'object') return false;
-
-  const endereco = valor as Record<string, unknown>;
-  return (
-    typeof endereco['id'] === 'string' &&
-    typeof endereco['identificacao'] === 'string' &&
-    typeof endereco['cep'] === 'string' &&
-    typeof endereco['logradouro'] === 'string' &&
-    typeof endereco['numero'] === 'string' &&
-    typeof endereco['complemento'] === 'string' &&
-    typeof endereco['referencia'] === 'string' &&
-    typeof endereco['bairro'] === 'string' &&
-    typeof endereco['cidade'] === 'string' &&
-    typeof endereco['uf'] === 'string'
-  );
+interface EnderecoApi extends Endereco {
+  isPreferred: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
 export class EnderecoService {
   private readonly tenant = inject(TenantService);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly http = inject(HttpClient);
+  private readonly apiBaseUrl = inject(API_BASE_URL);
   private readonly _enderecos = signal<Endereco[]>([]);
   private readonly _selecionadoId = signal<string | null>(null);
   private readonly _carregado = signal(false);
   private readonly _erro = signal('');
+  private readonly _erroStatus = signal<number | null>(null);
 
   readonly enderecos = this._enderecos.asReadonly();
   readonly selecionadoId = this._selecionadoId.asReadonly();
   readonly carregado = this._carregado.asReadonly();
   readonly erro = this._erro.asReadonly();
+  readonly erroStatus = this._erroStatus.asReadonly();
 
   constructor() {
-    effect(() => {
+    effect((onCleanup) => {
       const slug = this.tenant.slug();
+      this._enderecos.set([]);
+      this._selecionadoId.set(null);
       this._erro.set('');
+      this._erroStatus.set(null);
+      this._carregado.set(false);
 
-      if (!slug) {
-        this._enderecos.set([]);
-        this._selecionadoId.set(null);
-        this._carregado.set(false);
-        return;
-      }
+      if (!slug || !isPlatformBrowser(this.platformId)) return;
 
-      const salvos = this.ler(slug);
-      this._enderecos.set(salvos.enderecos);
-      this._selecionadoId.set(salvos.selecionadoId);
-      this._carregado.set(true);
+      const subscription = this.listar(slug).subscribe({
+        next: (enderecos) => this.definirEnderecos(enderecos),
+        error: () => this._carregado.set(true),
+        complete: () => this._carregado.set(true),
+      });
+      onCleanup(() => subscription.unsubscribe());
     });
   }
 
-  adicionar(endereco: Omit<Endereco, 'id'>): boolean {
-    this._erro.set('');
-    const novoEndereco: Endereco = {
-      ...endereco,
-      id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
-    };
-    const enderecosAnteriores = this._enderecos();
-    const selecionadoAnterior = this._selecionadoId();
-    const enderecos = [...this._enderecos(), novoEndereco];
-    this._enderecos.set(enderecos);
-    this._selecionadoId.set(novoEndereco.id);
-    if (this.gravar()) return true;
-
-    this._enderecos.set(enderecosAnteriores);
-    this._selecionadoId.set(selecionadoAnterior);
-    return false;
-  }
-
-  atualizar(endereco: Endereco): boolean {
-    this._erro.set('');
-    const enderecosAnteriores = this._enderecos();
-    if (!enderecosAnteriores.some((salvo) => salvo.id === endereco.id)) {
-      this._erro.set('Não foi possível encontrar o endereço para atualizar.');
-      return false;
-    }
-
-    this._enderecos.update((enderecos) =>
-      enderecos.map((salvo) => (salvo.id === endereco.id ? endereco : salvo)),
-    );
-    if (this.gravar()) return true;
-
-    this._enderecos.set(enderecosAnteriores);
-    return false;
-  }
-
-  selecionar(id: string): boolean {
-    this._erro.set('');
-    if (!this._enderecos().some((endereco) => endereco.id === id)) {
-      this._erro.set('Não foi possível encontrar o endereço selecionado.');
-      return false;
-    }
-
-    const selecionadoAnterior = this._selecionadoId();
-    this._selecionadoId.set(id);
-    if (this.gravar()) return true;
-
-    this._selecionadoId.set(selecionadoAnterior);
-    return false;
-  }
-
-  remover(id: string): boolean {
-    this._erro.set('');
-    const enderecosAnteriores = this._enderecos();
-    if (!enderecosAnteriores.some((endereco) => endereco.id === id)) {
-      this._erro.set('Não foi possível encontrar o endereço para remover.');
-      return false;
-    }
-
-    const selecionadoAnterior = this._selecionadoId();
-    const enderecos = enderecosAnteriores.filter((endereco) => endereco.id !== id);
-    this._enderecos.set(enderecos);
-    if (selecionadoAnterior === id) {
-      this._selecionadoId.set(enderecos[0]?.id ?? null);
-    }
-    if (this.gravar()) return true;
-
-    this._enderecos.set(enderecosAnteriores);
-    this._selecionadoId.set(selecionadoAnterior);
-    return false;
-  }
-
-  private ler(slug: string): EnderecosSalvos {
-    if (!isPlatformBrowser(this.platformId)) {
-      return { enderecos: [], selecionadoId: null };
-    }
-
-    try {
-      const bruto = localStorage.getItem(`enderecos:${slug}`);
-      if (!bruto) return { enderecos: [], selecionadoId: null };
-
-      const dados: unknown = JSON.parse(bruto);
-      if (!dados || typeof dados !== 'object' || Array.isArray(dados)) {
-        throw new Error('Formato inválido para endereços salvos.');
-      }
-
-      const registro = dados as { enderecos?: unknown; selecionadoId?: unknown };
-      if (!Array.isArray(registro.enderecos)) {
-        throw new Error('Lista de endereços inválida.');
-      }
-
-      const enderecos = registro.enderecos.filter(ehEnderecoValido);
-      const idSalvo =
-        typeof registro.selecionadoId === 'string' &&
-        enderecos.some((endereco) => endereco.id === registro.selecionadoId)
-          ? registro.selecionadoId
-          : enderecos[0]?.id ?? null;
-
-      return { enderecos, selecionadoId: idSalvo };
-    } catch (erro) {
-      console.error('Não foi possível carregar os endereços salvos.', erro);
-      this._erro.set('Não foi possível carregar os endereços salvos neste navegador.');
-      return { enderecos: [], selecionadoId: null };
-    }
-  }
-
-  private gravar(): boolean {
-    this._erro.set('');
+  recarregar(): void {
     const slug = this.tenant.slug();
-    if (!slug) {
-      this._erro.set('Não foi possível determinar a loja para salvar o endereço.');
-      return false;
-    }
-    if (!isPlatformBrowser(this.platformId)) return false;
+    if (!slug) return;
 
-    try {
-      const dados: EnderecosSalvos = {
-        enderecos: this._enderecos(),
-        selecionadoId: this._selecionadoId(),
-      };
-      localStorage.setItem(`enderecos:${slug}`, JSON.stringify(dados));
-      this._erro.set('');
-      return true;
-    } catch (erro) {
-      console.error('Não foi possível salvar os endereços.', erro);
-      this._erro.set('Não foi possível salvar o endereço neste navegador.');
-      return false;
+    this._carregado.set(false);
+    this.listar(slug).subscribe({
+      next: (enderecos) => {
+        if (this.tenant.slug() === slug) this.definirEnderecos(enderecos);
+      },
+      error: () => {
+        if (this.tenant.slug() === slug) this._carregado.set(true);
+      },
+      complete: () => {
+        if (this.tenant.slug() === slug) this._carregado.set(true);
+      },
+    });
+  }
+
+  adicionar(endereco: Omit<Endereco, 'id'>): Observable<Endereco> {
+    const slug = this.tenant.slug();
+    if (!slug) return this.falhar('Não foi possível determinar a loja para salvar o endereço.');
+
+    return this.comErro(
+      'Não foi possível salvar o endereço.',
+      this.http
+        .post<unknown>(this.url(slug), this.paraApi(endereco))
+        .pipe(
+          map((resposta) => this.validarEnderecoApi(resposta)),
+          tap((salvo) => this.adicionarAoEstado(salvo)),
+        ),
+    );
+  }
+
+  atualizar(endereco: Endereco): Observable<Endereco> {
+    const slug = this.tenant.slug();
+    if (!slug) return this.falhar('Não foi possível determinar a loja para atualizar o endereço.');
+
+    const { id, ...dados } = endereco;
+    return this.comErro(
+      'Não foi possível atualizar o endereço.',
+      this.http
+        .put<unknown>(`${this.url(slug)}/${encodeURIComponent(id)}`, this.paraApi(dados))
+        .pipe(
+          map((resposta) => this.validarEnderecoApi(resposta)),
+          tap((salvo) => {
+            if (salvo.id !== id) {
+              throw this.respostaInvalida('A API retornou outro endereço ao atualizar.');
+            }
+            this.substituirNoEstado(salvo);
+          }),
+        ),
+    );
+  }
+
+  selecionar(id: string): Observable<void> {
+    const slug = this.tenant.slug();
+    if (!slug) return this.falhar('Não foi possível determinar a loja para selecionar o endereço.');
+
+    return this.comErro(
+      'Não foi possível selecionar o endereço.',
+      this.http
+        .put<unknown>(`${this.url(slug)}/${encodeURIComponent(id)}/preferred`, {})
+        .pipe(
+          map((resposta) => this.validarEnderecoApi(resposta)),
+          tap((salvo) => {
+            if (!salvo.isPreferred) {
+              throw this.respostaInvalida('A API não confirmou o endereço preferencial.');
+            }
+            this.definirPreferencial(salvo);
+          }),
+          map(() => undefined),
+        ),
+    );
+  }
+
+  remover(id: string): Observable<void> {
+    const slug = this.tenant.slug();
+    if (!slug) return this.falhar('Não foi possível determinar a loja para remover o endereço.');
+
+    return this.comErro(
+      'Não foi possível remover o endereço.',
+      this.http.delete<void>(`${this.url(slug)}/${encodeURIComponent(id)}`).pipe(
+        switchMap(() => this.listar(slug)),
+        tap((enderecos) => this.definirEnderecos(enderecos)),
+        map(() => undefined),
+      ),
+    );
+  }
+
+  private listar(slug: string): Observable<EnderecoApi[]> {
+    return this.comErro(
+      'Não foi possível carregar os endereços salvos.',
+      this.http.get<unknown>(this.url(slug)).pipe(
+        map((resposta) => {
+          if (!Array.isArray(resposta)) {
+            throw this.respostaInvalida('A API retornou uma lista de endereços inválida.');
+          }
+          return resposta.map((endereco) => this.validarEnderecoApi(endereco));
+        }),
+      ),
+    );
+  }
+
+  private url(slug: string): string {
+    return `${this.apiBaseUrl}/tenants/${encodeURIComponent(slug)}/me/addresses`;
+  }
+
+  private paraApi(endereco: Omit<Endereco, 'id'>): Omit<Endereco, 'id'> {
+    return {
+      identificacao: endereco.identificacao.trim(),
+      cep: endereco.cep.replace(/\D/g, '').replace(/(\d{5})(\d{3})/, '$1-$2'),
+      logradouro: endereco.logradouro.trim(),
+      numero: endereco.numero.trim(),
+      complemento: endereco.complemento.trim(),
+      referencia: endereco.referencia.trim(),
+      bairro: endereco.bairro.trim(),
+      cidade: endereco.cidade.trim(),
+      uf: endereco.uf.trim().toUpperCase(),
+    };
+  }
+
+  private validarEnderecoApi(valor: unknown): EnderecoApi {
+    if (!valor || typeof valor !== 'object') {
+      throw this.respostaInvalida('A API retornou um endereço inválido.');
     }
+
+    const dados = valor as Record<string, unknown>;
+    const camposTexto = [
+      'id',
+      'identificacao',
+      'cep',
+      'logradouro',
+      'numero',
+      'complemento',
+      'referencia',
+      'bairro',
+      'cidade',
+      'uf',
+    ];
+    if (
+      camposTexto.some((campo) => typeof dados[campo] !== 'string') ||
+      typeof dados['isPreferred'] !== 'boolean'
+    ) {
+      throw this.respostaInvalida('A API retornou um endereço em formato inválido.');
+    }
+
+    return valor as EnderecoApi;
+  }
+
+  private definirEnderecos(enderecos: EnderecoApi[]): void {
+    this._enderecos.set(enderecos.map(({ isPreferred: _isPreferred, ...endereco }) => endereco));
+    this._selecionadoId.set(enderecos.find((endereco) => endereco.isPreferred)?.id ?? null);
+    this._carregado.set(true);
+  }
+
+  private adicionarAoEstado(endereco: EnderecoApi): void {
+    const { isPreferred, ...dados } = endereco;
+    this._enderecos.update((atuais) => [...atuais, dados]);
+    if (isPreferred) this._selecionadoId.set(endereco.id);
+  }
+
+  private substituirNoEstado(endereco: EnderecoApi): void {
+    const { isPreferred, ...dados } = endereco;
+    this._enderecos.update((atuais) =>
+      atuais.map((atual) => (atual.id === endereco.id ? dados : atual)),
+    );
+    if (isPreferred) {
+      this._selecionadoId.set(endereco.id);
+    } else if (this._selecionadoId() === endereco.id) {
+      this._selecionadoId.set(null);
+    }
+  }
+
+  private definirPreferencial(endereco: EnderecoApi): void {
+    this._selecionadoId.set(endereco.id);
+  }
+
+  private comErro<T>(mensagem: string, requisicao: Observable<T>): Observable<T> {
+    this._erro.set('');
+    this._erroStatus.set(null);
+    return requisicao.pipe(
+      catchError((erro: unknown) => {
+        const mensagemErro = mensagemErroApi(erro, mensagem);
+        this._erro.set(mensagemErro);
+        this._erroStatus.set(erro instanceof HttpErrorResponse ? erro.status : null);
+        console.error(mensagem, erro);
+        return throwError(() => erro);
+      }),
+    );
+  }
+
+  private falhar<T>(mensagem: string): Observable<T> {
+    this._erro.set(mensagem);
+    this._erroStatus.set(null);
+    return throwError(() => new Error(mensagem));
+  }
+
+  private respostaInvalida(mensagem: string): HttpErrorResponse {
+    return new HttpErrorResponse({
+      error: { detail: mensagem },
+      status: 502,
+      statusText: 'Resposta inválida do serviço de endereços',
+    });
   }
 }

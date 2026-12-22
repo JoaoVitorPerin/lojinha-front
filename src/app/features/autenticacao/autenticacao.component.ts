@@ -9,6 +9,7 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService, UsuarioAutenticado } from '../../core/auth/auth.service';
+import { cpfValido } from '../../core/validation/documento-fiscal';
 import { TenantService } from '../../core/tenant/tenant.service';
 import { HeaderComponent } from '../../shared/header/header.component';
 import { NotificacaoService } from '../../shared/notificacao.service';
@@ -24,24 +25,8 @@ type CampoAutenticacao =
   | 'confirmarSenha';
 
 function validarCpf(controle: AbstractControl): ValidationErrors | null {
-  const cpf = typeof controle.value === 'string' ? controle.value.replace(/\D/g, '') : '';
-  if (!/^\d{11}$/.test(cpf) || /^(\d)\1{10}$/.test(cpf)) {
-    return { cpfInvalido: true };
-  }
-
-  const calcularDigito = (quantidade: number): number => {
-    let soma = 0;
-    for (let indice = 0; indice < quantidade; indice += 1) {
-      soma += Number(cpf[indice]) * (quantidade + 1 - indice);
-    }
-
-    const resto = (soma * 10) % 11;
-    return resto === 10 ? 0 : resto;
-  };
-
-  return Number(cpf[9]) === calcularDigito(9) && Number(cpf[10]) === calcularDigito(10)
-    ? null
-    : { cpfInvalido: true };
+  const cpf = typeof controle.value === 'string' ? controle.value : '';
+  return cpfValido(cpf) ? null : { cpfInvalido: true };
 }
 
 @Component({

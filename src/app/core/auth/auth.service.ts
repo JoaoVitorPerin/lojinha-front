@@ -33,12 +33,12 @@ export interface LoginRequest {
 export interface UsuarioAutenticado {
   id: string;
   email: string;
-  name?: string;
-  phone?: string;
-  cpf?: string;
-  cpfCnpj?: string;
-  receberOfertas?: boolean;
-  codigoIndicacao?: string;
+  name?: string | null;
+  phone?: string | null;
+  cpf?: string | null;
+  cpfCnpj?: string | null;
+  receberOfertas?: boolean | null;
+  codigoIndicacao?: string | null;
 }
 
 export interface AuthResponse {
@@ -70,19 +70,23 @@ export interface AuthSession {
 function ehUsuarioAutenticado(valor: unknown): valor is UsuarioAutenticado {
   if (!valor || typeof valor !== 'object') return false;
   const usuario = valor as Record<string, unknown>;
+  const ehStringOpcional = (propriedade: string): boolean =>
+    usuario[propriedade] === undefined ||
+    usuario[propriedade] === null ||
+    typeof usuario[propriedade] === 'string';
 
   return (
     typeof usuario['id'] === 'string' &&
     typeof usuario['email'] === 'string' &&
     usuario['email'].trim().length > 0 &&
-    (usuario['name'] === undefined || typeof usuario['name'] === 'string') &&
-    (usuario['phone'] === undefined || typeof usuario['phone'] === 'string') &&
-    (usuario['cpf'] === undefined || typeof usuario['cpf'] === 'string') &&
-    (usuario['cpfCnpj'] === undefined || typeof usuario['cpfCnpj'] === 'string') &&
+    ehStringOpcional('name') &&
+    ehStringOpcional('phone') &&
+    ehStringOpcional('cpf') &&
+    ehStringOpcional('cpfCnpj') &&
     (usuario['receberOfertas'] === undefined ||
+      usuario['receberOfertas'] === null ||
       typeof usuario['receberOfertas'] === 'boolean') &&
-    (usuario['codigoIndicacao'] === undefined ||
-      typeof usuario['codigoIndicacao'] === 'string')
+    ehStringOpcional('codigoIndicacao')
   );
 }
 

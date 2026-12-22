@@ -22,7 +22,12 @@
             <section class="painel-enderecos" aria-labelledby="titulo-enderecos">
                 <h1 id="titulo-enderecos">Selecione seu endereço:</h1>
 
-                @if (carregado() && enderecos().length > 0) {
+                @if (carregado() && erroPersistencia()) {
+                    <p class="sem-enderecos" role="alert">{{ erroPersistencia() }}</p>
+                    <button class="cadastrar-endereco" type="button" (click)="enderecoService.recarregar()">
+                        Tentar novamente
+                    </button>
+                } @else if (carregado() && enderecos().length > 0) {
                     <div class="lista-enderecos">
                         @for (endereco of enderecos(); track endereco.id) {
                             <article
@@ -35,6 +40,7 @@
                                         name="endereco"
                                         [value]="endereco.id"
                                         [checked]="selecionadoId() === endereco.id"
+                                        [disabled]="selecionandoId() !== null"
                                         (change)="selecionarEndereco(endereco.id)"
                                     >
                                     <span class="texto-endereco">
@@ -104,7 +110,7 @@
                     <button
                         class="continuar"
                         type="button"
-                        [disabled]="!selecionadoId()"
+                        [disabled]="!selecionadoId() || selecionandoId() !== null || !carregado() || !!erroPersistencia()"
                         (click)="continuar()"
                     >
                         Continuar

@@ -86,6 +86,26 @@ describe('AuthService', () => {
     expect(sessionStorage.getItem('auth-session:padaria-do-ze')).toContain('refresh-token');
   });
 
+  it('accepts nullable optional profile values returned by the API', () => {
+    let response: AuthResponse | undefined;
+    service.entrar('padaria-do-ze', {
+      email: 'joao@example.com',
+      password: 'senha-segura',
+    }).subscribe((value) => (response = value));
+
+    http.expectOne('http://localhost:5002/api/tenants/padaria-do-ze/auth/login').flush({
+      ...resposta,
+      user: {
+        ...resposta.user,
+        cpf: null,
+        codigoIndicacao: null,
+      },
+    });
+
+    expect(response?.user.id).toBe('usuario-1');
+    expect(service.usuarioDoTenant('padaria-do-ze')?.codigoIndicacao).toBeNull();
+  });
+
   it('updates the user object inside the tenant session', () => {
     service.entrar('padaria-do-ze', {
       email: 'joao@example.com',
@@ -158,5 +178,27 @@ describe('AuthService', () => {
     retriedRequest.flush({ id: 'pedido-1' });
 
     expect(result).toEqual({ id: 'pedido-1' });
+  });
+
+  it('sends only the active tenant session token to tenant address routes', () => {
+    service.entrar('padaria-do-ze', {
+      email: 'joao@example.com',
+      password: 'senha-segura',
+    }).subscribe();
+    http.expectOne('http://localhost:5002/api/tenants/padaria-do-ze/auth/login').flush(resposta);
+
+    client.get('http://localhost:5002/api/tenants/padaria-do-ze/me/addresses').subscribe();
+    const activeTenantRequest = http.expectOne(
+      'http://localhost:5002/api/tenants/padaria-do-ze/me/addresses',
+    );
+    expect(activeTenantRequest.request.headers.get('Authorization')).toBe('bearer access-token');
+    activeTenantRequest.flush([]);
+
+    client.get('http://localhost:5002/api/tenants/moda-bella/me/addresses').subscribe();
+    const otherTenantRequest = http.expectOne(
+      'http://localhost:5002/api/tenants/moda-bella/me/addresses',
+    );
+    expect(otherTenantRequest.request.headers.has('Authorization')).toBe(false);
+    otherTenantRequest.flush([]);
   });
 });

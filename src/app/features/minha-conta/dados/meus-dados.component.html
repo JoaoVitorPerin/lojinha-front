@@ -63,7 +63,7 @@
                             placeholder="Digite seu CPF ou CNPJ"
                         >
                         @if (campoInvalido('cpfCnpj')) {
-                            <small>Informe 11 dígitos para CPF ou 14 para CNPJ, com ou sem pontuação.</small>
+                            <small>Informe um CPF ou CNPJ válido, com ou sem pontuação.</small>
                         }
                     </div>
 
@@ -74,8 +74,10 @@
                             type="email"
                             formControlName="email"
                             autocomplete="email"
+                            readonly
                             placeholder="Digite seu e-mail"
                         >
+                        <small>O e-mail usado para login não pode ser alterado por aqui.</small>
                         @if (campoInvalido('email')) {
                             <small>Informe um e-mail válido.</small>
                         }
@@ -92,7 +94,7 @@
                     </div>
                 </div>
 
-                <!-- <div class="opcoes-perfil">
+                <div class="opcoes-perfil">
                     <label class="preferencia-ofertas">
                         <input type="checkbox" formControlName="receberOfertas">
                         <span>
@@ -103,10 +105,12 @@
                     <p class="aviso-indicacao">
                         O código de indicação será salvo com seus dados; a validação ainda não está disponível.
                     </p>
-                </div> -->
+                </div>
 
                 <div class="acoes-formulario">
-                    <button class="botao-salvar" type="submit">Salvar alterações</button>
+                    <button class="botao-salvar" type="submit" [disabled]="salvando()">
+                        {{ salvando() ? 'Salvando...' : 'Salvar alterações' }}
+                    </button>
                 </div>
             </form>
         </section>

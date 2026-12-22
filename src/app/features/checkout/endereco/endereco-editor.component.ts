@@ -57,6 +57,7 @@ export class EnderecoEditorComponent {
   protected readonly modalVisivel = signal(false);
   protected readonly editandoId = signal<string | null>(null);
   protected readonly buscandoCep = signal(false);
+  protected readonly salvando = signal(false);
 
   protected readonly formulario = this.formBuilder.nonNullable.group({
     cep: ['', [Validators.required, Validators.pattern(/^\d{5}-?\d{3}$/)]],
@@ -181,7 +182,7 @@ export class EnderecoEditorComponent {
 
   salvarEndereco(): void {
     this.formulario.markAllAsTouched();
-    if (this.formulario.invalid) return;
+    if (this.formulario.invalid || this.salvando()) return;
 
     const dados = this.formulario.getRawValue();
     const endereco: Omit<Endereco, 'id'> = {
@@ -198,19 +199,28 @@ export class EnderecoEditorComponent {
     };
     const id = this.editandoId();
 
-    const salvo = id
+    this.salvando.set(true);
+    const requisicao = id
       ? this.enderecoService.atualizar({ ...endereco, id })
       : this.enderecoService.adicionar(endereco);
-    if (!salvo) {
-      if (!this.enderecoService.erro()) {
-        this.notificacoes.erro('Não foi possível salvar o endereço. Tente novamente.', 'Endereço');
-      }
-      return;
-    }
 
-    this.modalVisivel.set(false);
-    this.formulario.reset();
-    this.notificacoes.sucesso('Endereço salvo.', 'Endereço');
+    requisicao
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.salvando.set(false)),
+      )
+      .subscribe({
+        next: () => {
+          this.modalVisivel.set(false);
+          this.formulario.reset();
+          this.notificacoes.sucesso('Endereço salvo.', 'Endereço');
+        },
+        error: () => {
+          if (!this.enderecoService.erro()) {
+            this.notificacoes.erro('Não foi possível salvar o endereço. Tente novamente.', 'Endereço');
+          }
+        },
+      });
   }
 
   campoInvalido(campo: CampoEndereco): boolean {

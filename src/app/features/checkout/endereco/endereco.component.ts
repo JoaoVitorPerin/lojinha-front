@@ -1,6 +1,7 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
 import { TenantService } from '../../../core/tenant/tenant.service';
 import { HeaderComponent } from '../../../shared/header/header.component';
 import { NotificacaoService } from '../../../shared/notificacao.service';
@@ -26,6 +27,7 @@ export class EnderecoComponent {
   protected readonly erroPersistencia = this.enderecoService.erro;
   protected readonly carregado = this.enderecoService.carregado;
   protected readonly cupom = signal('');
+  protected readonly selecionandoId = signal<string | null>(null);
 
   protected readonly etapas = [
     { nome: 'Carrinho', icone: 'pi pi-shopping-cart' },
@@ -40,16 +42,32 @@ export class EnderecoComponent {
     effect(() => {
       const erro = this.erroPersistencia();
       if (erro) this.notificacoes.erro(erro, 'Endereço');
+      if (erro && this.enderecoService.erroStatus() === 401) {
+        const slug = this.tenant.slug();
+        if (slug) {
+          const urlAtual = this.router.url;
+          void this.router.navigate(['/', slug, 'login'], {
+            queryParams: {
+              returnUrl: urlAtual.startsWith(`/${slug}/`)
+                ? urlAtual
+                : `/${slug}/checkout/endereco`,
+            },
+          });
+        }
+      }
     });
   }
 
   selecionarEndereco(id: string): void {
-    if (!this.enderecoService.selecionar(id) && !this.erroPersistencia()) {
-      this.notificacoes.erro(
-        'Não foi possível salvar a seleção do endereço.',
-        'Endereço',
-      );
-    }
+    if (this.selecionadoId() === id || this.selecionandoId()) return;
+    this.selecionandoId.set(id);
+    this.enderecoService
+      .selecionar(id)
+      .pipe(finalize(() => this.selecionandoId.set(null)))
+      .subscribe({
+        error: (erro: unknown) =>
+          console.error('Falha ao definir o endereço preferencial.', erro),
+      });
   }
 
   atualizarCupom(evento: Event): void {
@@ -66,7 +84,7 @@ export class EnderecoComponent {
 
   continuar(): void {
     const slug = this.tenant.slug();
-    if (!slug || !this.selecionadoId()) return;
+    if (!slug || !this.selecionadoId() || this.erroPersistencia()) return;
 
     void this.router.navigate(['/', slug, 'checkout', 'revisao']);
   }

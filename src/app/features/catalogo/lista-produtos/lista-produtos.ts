@@ -32,7 +32,7 @@ export class ListaProdutos {
 
   protected readonly produtos = toSignal(
     toObservable(this.tenant.loja).pipe(
-      switchMap((loja) => (loja ? this.produtoService.listar(loja.id) : of([]))),
+      switchMap((loja) => (loja ? this.produtoService.listar(loja.slug) : of([]))),
     ),
     { initialValue: [] },
   );

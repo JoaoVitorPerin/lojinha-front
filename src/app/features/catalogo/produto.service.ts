@@ -1,204 +1,35 @@
-import { Injectable } from '@angular/core';
-import { Observable, delay, of } from 'rxjs';
+import { isPlatformBrowser } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
+import { Injectable, PLATFORM_ID, inject } from '@angular/core';
+import { Observable, catchError, map, of, timeout } from 'rxjs';
+import { API_BASE_URL } from '../../core/auth/auth.service';
 import { Produto } from '../../models/produto.model';
-
-const PRODUTOS_MOCK: Produto[] = [
-  {
-    id: 'p1',
-    lojaId: '1',
-    nome: 'Pão francês (kg)',
-    precoCentavos: 2490,
-    precoDescontoCentavos: 1890,
-    imagemUrl: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=640&q=80',
-    resumoAvaliacoes: 'Clientes destacam o sabor e a qualidade deste produto.',
-    avaliacoes: [
-      {
-        id: 'a1',
-        autor: 'Cliente da loja',
-        nota: 5,
-        data: '2026-11-25T12:00:00',
-        titulo: 'Muito bom!',
-        comentario: 'Produto fresquinho e saboroso. Recomendo!',
-      },
-      {
-        id: 'a2',
-        autor: 'Cliente da loja',
-        nota: 5,
-        data: '2026-11-18T12:00:00',
-        titulo: 'Ótima qualidade',
-        comentario: 'Atendeu às expectativas e chegou bem embalado.',
-      },
-      {
-        id: 'a3',
-        autor: 'Cliente da loja',
-        nota: 4,
-        data: '2026-11-09T12:00:00',
-        titulo: 'Gostei bastante',
-        comentario: 'Boa qualidade, compraria novamente.',
-      },
-    ],
-    ativo: true,
-  },
-  {
-    id: 'p2',
-    lojaId: '1',
-    nome: 'Bolo de cenoura',
-    precoCentavos: 3500,
-    imagemUrl: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=640&q=80',
-    ativo: true,
-  },
-  {
-    id: 'p3',
-    lojaId: '1',
-    nome: 'Café coado 500ml',
-    precoCentavos: 1500,
-    precoDescontoCentavos: 1200,
-    imagemUrl: 'https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=640&q=80',
-    ativo: true,
-  },
-  {
-    id: 'p4',
-    lojaId: '1',
-    nome: 'Pão de forma',
-    precoCentavos: 1890,
-    imagemUrl: 'https://images.unsplash.com/photo-1586444248902-2f64eddc13df?auto=format&fit=crop&w=640&q=80',
-    ativo: true,
-  },
-  {
-    id: 'p5',
-    lojaId: '1',
-    nome: 'Torrada',
-    precoCentavos: 4000,
-    precoDescontoCentavos: 3500,
-    imagemUrl: 'https://images.unsplash.com/photo-1484723091739-30a097e8f929?auto=format&fit=crop&w=640&q=80',
-    ativo: true,
-  },
-  {
-    id: 'p6',
-    lojaId: '1',
-    nome: 'Coca Cola 2L',
-    precoCentavos: 1600,
-    precoDescontoCentavos: 1200,
-    imagemUrl: 'https://images.unsplash.com/photo-1554866585-cd94860890b7?auto=format&fit=crop&w=640&q=80',
-    ativo: true,
-  },
-  {
-    id: 'p7',
-    lojaId: '1',
-    nome: 'Suco de laranja',
-    precoCentavos: 1890,
-    imagemUrl: 'https://images.unsplash.com/photo-1600271886742-f049cd451bba?auto=format&fit=crop&w=640&q=80',
-    ativo: true,
-  },
-  {
-    id: 'p8',
-    lojaId: '1',
-    nome: 'Água mineral',
-    precoCentavos: 3500,
-    imagemUrl: 'https://images.unsplash.com/photo-1564419320461-6870880221ad?auto=format&fit=crop&w=640&q=80',
-    ativo: true,
-  },
-  {
-    id: 'p9',
-    lojaId: '1',
-    nome: 'Refrigerante 2L',
-    precoCentavos: 1200,
-    imagemUrl: 'https://images.unsplash.com/photo-1629203851122-3726ecdf080e?auto=format&fit=crop&w=640&q=80',
-    ativo: true,
-  },
-  {
-    id: 'p10',
-    lojaId: '2',
-    nome: 'Vestido midi',
-    precoCentavos: 25000,
-    precoDescontoCentavos: 18990,
-    imagemUrl: 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=640&q=80',
-    ativo: true,
-  },
-  {
-    id: 'p11',
-    lojaId: '2',
-    nome: 'Blusa de linho',
-    precoCentavos: 13000,
-    precoDescontoCentavos: 9990,
-    imagemUrl: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=640&q=80',
-    ativo: true,
-  },
-  {
-    id: 'p12',
-    lojaId: '2',
-    nome: 'Calça pantalona',
-    precoCentavos: 17990,
-    precoDescontoCentavos: 14990,
-    imagemUrl: 'https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=640&q=80',
-    ativo: true,
-  },
-  {
-    id: 'p13',
-    lojaId: '2',
-    nome: 'Bolsa transversal',
-    precoCentavos: 15990,
-    precoDescontoCentavos: 13990,
-    imagemUrl: 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=640&q=80',
-    ativo: true,
-  },
-  {
-    id: 'p14',
-    lojaId: '2',
-    nome: 'Sandália de tiras',
-    precoCentavos: 11990,
-    imagemUrl: 'https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop&w=640&q=80',
-    ativo: true,
-  },
-  {
-    id: 'p15',
-    lojaId: '2',
-    nome: 'Jaqueta jeans',
-    precoCentavos: 21990,
-    precoDescontoCentavos: 18990,
-    imagemUrl: 'https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=640&q=80',
-    ativo: true,
-  },
-  {
-    id: 'p16',
-    lojaId: '2',
-    nome: 'Camisa oversized',
-    precoCentavos: 13990,
-    imagemUrl: 'https://images.unsplash.com/photo-1551488831-00ddcb6c6bd3?auto=format&fit=crop&w=640&q=80',
-    ativo: true,
-  },
-  {
-    id: 'p17',
-    lojaId: '2',
-    nome: 'Vestido casual',
-    precoCentavos: 18990,
-    precoDescontoCentavos: 15990,
-    imagemUrl: 'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=640&q=80',
-    ativo: true,
-  },
-  {
-    id: 'p18',
-    lojaId: '2',
-    nome: 'Blazer feminino',
-    precoCentavos: 25990,
-    precoDescontoCentavos: 22990,
-    imagemUrl: 'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=640&q=80',
-    ativo: true,
-  },
-  {
-    id: 'p19',
-    lojaId: '2',
-    nome: 'Saia midi',
-    precoCentavos: 12990,
-    imagemUrl: 'https://images.unsplash.com/photo-1583496661160-fb5886a0aaaa?auto=format&fit=crop&w=640&q=80',
-    ativo: true,
-  },
-];
+import { NotificacaoService } from '../../shared/notificacao.service';
+import { produtosDaApi } from './produto-api';
 
 @Injectable({ providedIn: 'root' })
 export class ProdutoService {
-  // Quando o backend existir, troque por HttpClient mantendo a assinatura
-  listar(lojaId: string): Observable<Produto[]> {
-    return of(PRODUTOS_MOCK.filter((p) => p.lojaId === lojaId && p.ativo)).pipe(delay(150));
+  private readonly http = inject(HttpClient);
+  private readonly apiBaseUrl = inject(API_BASE_URL);
+  private readonly notificacoes = inject(NotificacaoService);
+  private readonly platformId = inject(PLATFORM_ID);
+
+  /** Produtos ativos da loja. Se a API falhar, avisa o cliente e retorna uma lista vazia. */
+  listar(lojaSlug: string): Observable<Produto[]> {
+    const url = `${this.apiBaseUrl}/tenants/${encodeURIComponent(lojaSlug)}/products`;
+    return this.http.get<unknown>(url).pipe(
+      timeout(5000),
+      map(produtosDaApi),
+      catchError((erro: unknown) => {
+        console.error('Não foi possível carregar os produtos da loja.', erro);
+        if (isPlatformBrowser(this.platformId)) {
+          this.notificacoes.erro(
+            'Não foi possível carregar os produtos. Tente novamente em instantes.',
+            'Produtos',
+          );
+        }
+        return of([]);
+      }),
+    );
   }
 }

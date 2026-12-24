@@ -25,10 +25,10 @@ function contextoApi(url: string, apiBaseUrl: string): ContextoApi | null {
 
     return {
       tenantSlug: decodeURIComponent(tenantMatch[1]),
-      // A loja em si é pública: uma sessão vencida não pode impedir a vitrine de abrir.
+      // Loja e catálogo são públicos: uma sessão vencida não pode impedir a vitrine de abrir.
       semToken:
         /\/auth\/(?:login|register|refresh)(?:\/|$)/.test(caminho) ||
-        /^\/tenants\/[^/]+\/?$/.test(caminho),
+        /^\/tenants\/[^/]+(?:\/products)?\/?$/.test(caminho),
       admin: /^\/tenants\/[^/]+\/admin\//.test(caminho),
     };
   } catch {

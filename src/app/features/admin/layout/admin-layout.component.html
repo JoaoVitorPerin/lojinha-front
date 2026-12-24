@@ -1,0 +1,38 @@
+@if (tenant.loja(); as loja) {
+  <header class="topo-admin">
+    <div class="topo-conteudo content-container">
+      <strong>{{ loja.nome }} <span>Painel da loja</span></strong>
+      <div class="acoes-topo">
+        <a [routerLink]="['/', loja.slug]" target="_blank" rel="noopener">
+          <i class="pi pi-external-link" aria-hidden="true"></i>
+          Ver loja
+        </a>
+        <button type="button" (click)="sessao.sair(loja.slug)">
+          <i class="pi pi-sign-out" aria-hidden="true"></i>
+          Sair
+        </button>
+      </div>
+    </div>
+    <nav class="abas content-container" aria-label="Seções do painel">
+      <a
+        [routerLink]="['/', loja.slug, 'admin']"
+        routerLinkActive="ativa"
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{ exact: true }"
+      >
+        Dados da loja
+      </a>
+      <a
+        [routerLink]="['/', loja.slug, 'admin', 'produtos']"
+        routerLinkActive="ativa"
+        ariaCurrentWhenActive="page"
+      >
+        Produtos
+      </a>
+    </nav>
+  </header>
+
+  <main class="pagina-admin content-container">
+    <router-outlet></router-outlet>
+  </main>
+}

@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MessageService } from 'primeng/api';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ListaProdutos } from './lista-produtos';
 
@@ -9,7 +10,10 @@ describe('ListaProdutos', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ListaProdutos],
-      providers: [{ provide: AuthService, useValue: { usuarioDoTenant: () => null } }],
+      providers: [
+        MessageService,
+        { provide: AuthService, useValue: { usuarioDoTenant: () => null } },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ListaProdutos);

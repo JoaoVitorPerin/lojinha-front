@@ -42,7 +42,25 @@ export const routes: Routes = [
         title: 'Painel da loja',
         canActivate: [adminGuard],
         loadComponent: () =>
-          import('./features/admin/admin.component').then((m) => m.AdminComponent),
+          import('./features/admin/layout/admin-layout.component').then(
+            (m) => m.AdminLayoutComponent,
+          ),
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            loadComponent: () =>
+              import('./features/admin/admin.component').then((m) => m.AdminComponent),
+          },
+          {
+            path: 'produtos',
+            title: 'Produtos da loja',
+            loadComponent: () =>
+              import('./features/admin/produtos/admin-produtos.component').then(
+                (m) => m.AdminProdutosComponent,
+              ),
+          },
+        ],
       },
       {
         path: 'checkout',

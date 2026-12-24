@@ -1,4 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, afterNextRender, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -8,14 +7,13 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
-import { AdminAuthService } from '../../core/auth/admin-auth.service';
-import { mensagemErroApi } from '../../core/http/api-error';
 import { TenantService } from '../../core/tenant/tenant.service';
+import { validarUrlImagem } from '../../core/validation/url-imagem';
 import { Loja } from '../../models/loja.model';
 import { NotificacaoService } from '../../shared/notificacao.service';
 import { AdminLojaService } from './admin-loja.service';
+import { AdminSessaoService } from './admin-sessao.service';
 
 type CampoLoja = 'nome' | 'whatsapp' | 'logoUrl' | 'faviconUrl';
 
@@ -31,23 +29,16 @@ function validarWhatsapp(controle: AbstractControl<string>): ValidationErrors | 
     : { whatsappInvalido: true };
 }
 
-function validarUrlImagem(controle: AbstractControl<string>): ValidationErrors | null {
-  const url = controle.value.trim();
-  if (!url) return null;
-  return /^(?:https:\/\/[^\s\\/]|\/(?!\/))[^\s\\]*$/i.test(url) ? null : { urlInvalida: true };
-}
-
 @Component({
   selector: 'app-admin',
   templateUrl: './admin.component.html',
   styleUrls: ['./admin.component.scss'],
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule],
 })
 export class AdminComponent {
-  protected readonly tenant = inject(TenantService);
-  private readonly auth = inject(AdminAuthService);
+  private readonly tenant = inject(TenantService);
+  private readonly sessao = inject(AdminSessaoService);
   private readonly adminLoja = inject(AdminLojaService);
-  private readonly router = inject(Router);
   private readonly notificacoes = inject(NotificacaoService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -88,7 +79,12 @@ export class AdminComponent {
         },
         error: (erro: unknown) => {
           this.estado.set('erro');
-          this.tratarErro(slug, erro, 'Não foi possível carregar os dados da loja.');
+          this.sessao.tratarErro(
+            slug,
+            erro,
+            'Não foi possível carregar os dados da loja.',
+            'Dados da loja',
+          );
         },
       });
   }
@@ -119,14 +115,13 @@ export class AdminComponent {
           this.notificacoes.sucesso('Os dados da loja foram atualizados.', 'Dados da loja');
         },
         error: (erro: unknown) =>
-          this.tratarErro(slug, erro, 'Não foi possível salvar os dados da loja.'),
+          this.sessao.tratarErro(
+            slug,
+            erro,
+            'Não foi possível salvar os dados da loja.',
+            'Dados da loja',
+          ),
       });
-  }
-
-  protected sair(): void {
-    const slug = this.tenant.slug();
-    if (!slug) return;
-    this.auth.encerrar(slug).subscribe(() => this.irParaLogin(slug));
   }
 
   protected campoInvalido(campo: CampoLoja): boolean {
@@ -142,25 +137,5 @@ export class AdminComponent {
       faviconUrl: loja.faviconUrl ?? '',
       ...loja.tema,
     });
-  }
-
-  private tratarErro(slug: string, erro: unknown, alternativa: string): void {
-    console.error(alternativa, erro);
-    const status = erro instanceof HttpErrorResponse ? erro.status : null;
-    this.notificacoes.erro(
-      status === 403
-        ? 'Sua conta não tem mais acesso ao painel desta loja.'
-        : mensagemErroApi(erro, alternativa),
-      'Dados da loja',
-    );
-
-    if (status === 401 || status === 403) {
-      this.auth.sair(slug);
-      this.irParaLogin(slug);
-    }
-  }
-
-  private irParaLogin(slug: string): void {
-    void this.router.navigate(['/', slug, 'admin', 'login']);
   }
 }

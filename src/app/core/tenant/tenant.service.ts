@@ -8,7 +8,7 @@ import { palette, updatePrimaryPalette } from '@primeuix/themes';
 import { API_BASE_URL } from '../auth/auth.service';
 import { lojaDaApi } from './loja-api';
 
-// Reserva para quando a API não responde. O id também liga a loja ao catálogo ainda mockado.
+// Reserva para quando a API não responde. O id também liga a loja aos banners ainda mockados.
 const LOJAS_MOCK: Loja[] = [
   {
     id: '1',
@@ -89,7 +89,7 @@ export class TenantService {
     );
   }
 
-  // Produtos e banners mockados usam os ids locais; remover quando o catálogo vier da API.
+  // Banners mockados usam os ids locais; remover quando vierem da API.
   private comIdDoCatalogo(loja: Loja): Loja {
     return { ...loja, id: LOJAS_MOCK.find(({ slug }) => slug === loja.slug)?.id ?? loja.id };
   }

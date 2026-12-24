@@ -1,151 +1,131 @@
-@if (tenant.loja(); as loja) {
-  <header class="topo-admin">
-    <div class="topo-conteudo content-container">
-      <strong>{{ loja.nome }} <span>Painel da loja</span></strong>
-      <nav aria-label="Ações do painel">
-        <a [routerLink]="['/', loja.slug]" target="_blank" rel="noopener">
-          <i class="pi pi-external-link" aria-hidden="true"></i>
-          Ver loja
-        </a>
-        <button type="button" (click)="sair()">
-          <i class="pi pi-sign-out" aria-hidden="true"></i>
-          Sair
-        </button>
-      </nav>
-    </div>
-  </header>
+<h1>Dados da loja</h1>
+<p class="introducao">As alterações aparecem para os clientes assim que você salvar.</p>
 
-  <main class="pagina-admin content-container">
-    <h1>Dados da loja</h1>
-    <p class="introducao">As alterações aparecem para os clientes assim que você salvar.</p>
+@switch (estado()) {
+  @case ('carregando') {
+    <p role="status">Carregando dados da loja...</p>
+  }
+  @case ('erro') {
+    <section class="cartao">
+      <p>Não foi possível carregar os dados da loja.</p>
+      <button class="botao-principal" type="button" (click)="carregar()">
+        Tentar novamente
+      </button>
+    </section>
+  }
+  @case ('pronto') {
+    <form [formGroup]="formulario" (ngSubmit)="salvar()" novalidate>
+      <section class="cartao" aria-labelledby="titulo-identificacao">
+        <h2 id="titulo-identificacao">Identificação e contato</h2>
+        <div class="campos">
+          <div class="campo">
+            <label for="nome">Nome da loja</label>
+            <input
+              id="nome"
+              type="text"
+              formControlName="nome"
+              maxlength="100"
+              [attr.aria-invalid]="campoInvalido('nome')"
+            />
+            @if (campoInvalido('nome')) {
+              <small class="erro">Informe o nome da loja.</small>
+            }
+          </div>
 
-    @switch (estado()) {
-      @case ('carregando') {
-        <p role="status">Carregando dados da loja...</p>
-      }
-      @case ('erro') {
-        <section class="cartao">
-          <p>Não foi possível carregar os dados da loja.</p>
-          <button class="botao-principal" type="button" (click)="carregar()">
-            Tentar novamente
-          </button>
-        </section>
-      }
-      @case ('pronto') {
-        <form [formGroup]="formulario" (ngSubmit)="salvar()" novalidate>
-          <section class="cartao" aria-labelledby="titulo-identificacao">
-            <h2 id="titulo-identificacao">Identificação e contato</h2>
-            <div class="campos">
-              <div class="campo">
-                <label for="nome">Nome da loja</label>
-                <input
-                  id="nome"
-                  type="text"
-                  formControlName="nome"
-                  maxlength="100"
-                  [attr.aria-invalid]="campoInvalido('nome')"
-                />
-                @if (campoInvalido('nome')) {
-                  <small class="erro">Informe o nome da loja.</small>
-                }
-              </div>
+          <div class="campo">
+            <label for="whatsapp">WhatsApp</label>
+            <input
+              id="whatsapp"
+              type="tel"
+              formControlName="whatsapp"
+              inputmode="tel"
+              maxlength="25"
+              placeholder="(41) 99999-9999"
+              [attr.aria-invalid]="campoInvalido('whatsapp')"
+            />
+            @if (campoInvalido('whatsapp')) {
+              <small class="erro">Informe um WhatsApp válido com DDD.</small>
+            } @else {
+              <small>É para este número que os clientes enviam os pedidos.</small>
+            }
+          </div>
+        </div>
+      </section>
 
-              <div class="campo">
-                <label for="whatsapp">WhatsApp</label>
-                <input
-                  id="whatsapp"
-                  type="tel"
-                  formControlName="whatsapp"
-                  inputmode="tel"
-                  maxlength="25"
-                  placeholder="(41) 99999-9999"
-                  [attr.aria-invalid]="campoInvalido('whatsapp')"
-                />
-                @if (campoInvalido('whatsapp')) {
-                  <small class="erro">Informe um WhatsApp válido com DDD.</small>
-                } @else {
-                  <small>É para este número que os clientes enviam os pedidos.</small>
-                }
-              </div>
-            </div>
-          </section>
+      <section class="cartao" aria-labelledby="titulo-aparencia">
+        <h2 id="titulo-aparencia">Aparência</h2>
+        <div class="campos">
+          <div class="campo">
+            <label for="logo">Endereço do logo</label>
+            <input
+              id="logo"
+              type="text"
+              formControlName="logoUrl"
+              inputmode="url"
+              maxlength="500"
+              placeholder="https://..."
+              [attr.aria-invalid]="campoInvalido('logoUrl')"
+            />
+            @if (campoInvalido('logoUrl')) {
+              <small class="erro">Use um endereço que comece com https:// ou com /.</small>
+            } @else {
+              <small>Sem logo, a loja mostra o nome no topo.</small>
+            }
+          </div>
 
-          <section class="cartao" aria-labelledby="titulo-aparencia">
-            <h2 id="titulo-aparencia">Aparência</h2>
-            <div class="campos">
-              <div class="campo">
-                <label for="logo">Endereço do logo</label>
-                <input
-                  id="logo"
-                  type="text"
-                  formControlName="logoUrl"
-                  inputmode="url"
-                  maxlength="500"
-                  placeholder="https://..."
-                  [attr.aria-invalid]="campoInvalido('logoUrl')"
-                />
-                @if (campoInvalido('logoUrl')) {
-                  <small class="erro">Use um endereço que comece com https:// ou com /.</small>
-                } @else {
-                  <small>Sem logo, a loja mostra o nome no topo.</small>
-                }
-              </div>
+          <div class="campo">
+            <label for="favicon">Endereço do ícone da aba (favicon)</label>
+            <input
+              id="favicon"
+              type="text"
+              formControlName="faviconUrl"
+              inputmode="url"
+              maxlength="500"
+              placeholder="https://..."
+              [attr.aria-invalid]="campoInvalido('faviconUrl')"
+            />
+            @if (campoInvalido('faviconUrl')) {
+              <small class="erro">Use um endereço que comece com https:// ou com /.</small>
+            }
+          </div>
+        </div>
 
-              <div class="campo">
-                <label for="favicon">Endereço do ícone da aba (favicon)</label>
-                <input
-                  id="favicon"
-                  type="text"
-                  formControlName="faviconUrl"
-                  inputmode="url"
-                  maxlength="500"
-                  placeholder="https://..."
-                  [attr.aria-invalid]="campoInvalido('faviconUrl')"
-                />
-                @if (campoInvalido('faviconUrl')) {
-                  <small class="erro">Use um endereço que comece com https:// ou com /.</small>
-                }
-              </div>
-            </div>
-
-            <div class="cores">
-              @for (cor of cores; track cor.campo) {
-                <div class="campo">
-                  <label [for]="cor.campo">{{ cor.rotulo }}</label>
-                  <span class="seletor-cor">
-                    <input [id]="cor.campo" type="color" [formControlName]="cor.campo" />
-                    <code>{{ formulario.controls[cor.campo].value }}</code>
-                  </span>
-                </div>
-              }
-            </div>
-
-            <div
-              class="previa"
-              role="img"
-              aria-label="Prévia das cores da loja"
-              [style.background-color]="formulario.controls.fundo.value"
-              [style.color]="formulario.controls.texto.value"
-            >
-              <span>Prévia: texto da loja</span>
-              <span class="previa-botao" [style.background-color]="formulario.controls.primaria.value">
-                Comprar
+        <div class="cores">
+          @for (cor of cores; track cor.campo) {
+            <div class="campo">
+              <label [for]="cor.campo">{{ cor.rotulo }}</label>
+              <span class="seletor-cor">
+                <input [id]="cor.campo" type="color" [formControlName]="cor.campo" />
+                <code>{{ formulario.controls[cor.campo].value }}</code>
               </span>
             </div>
-          </section>
+          }
+        </div>
 
-          <div class="acoes">
-            <button
-              class="botao-principal"
-              type="submit"
-              [disabled]="salvando()"
-              [attr.aria-busy]="salvando()"
-            >
-              {{ salvando() ? 'Salvando...' : 'Salvar alterações' }}
-            </button>
-          </div>
-        </form>
-      }
-    }
-  </main>
+        <div
+          class="previa"
+          role="img"
+          aria-label="Prévia das cores da loja"
+          [style.background-color]="formulario.controls.fundo.value"
+          [style.color]="formulario.controls.texto.value"
+        >
+          <span>Prévia: texto da loja</span>
+          <span class="previa-botao" [style.background-color]="formulario.controls.primaria.value">
+            Comprar
+          </span>
+        </div>
+      </section>
+
+      <div class="acoes">
+        <button
+          class="botao-principal"
+          type="submit"
+          [disabled]="salvando()"
+          [attr.aria-busy]="salvando()"
+        >
+          {{ salvando() ? 'Salvando...' : 'Salvar alterações' }}
+        </button>
+      </div>
+    </form>
+  }
 }

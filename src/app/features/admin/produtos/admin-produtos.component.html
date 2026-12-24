@@ -1,0 +1,172 @@
+@if (editando(); as produto) {
+  <h1>{{ produto === 'novo' ? 'Novo produto' : 'Editar produto' }}</h1>
+  <p class="introducao">Os campos com * são obrigatórios.</p>
+
+  <form class="cartao" [formGroup]="formulario" (ngSubmit)="salvar()" novalidate>
+    <div class="campos">
+      <div class="campo campo-largo">
+        <label for="nome">Nome *</label>
+        <input
+          id="nome"
+          type="text"
+          formControlName="nome"
+          maxlength="120"
+          [attr.aria-invalid]="campoInvalido('nome')"
+        />
+        @if (campoInvalido('nome')) {
+          <small class="erro">Informe o nome do produto.</small>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="preco">Preço (R$) *</label>
+        <input
+          id="preco"
+          type="text"
+          formControlName="preco"
+          inputmode="decimal"
+          placeholder="24,90"
+          [attr.aria-invalid]="campoInvalido('preco')"
+        />
+        @if (campoInvalido('preco')) {
+          <small class="erro">Informe um preço válido, como 24,90.</small>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="preco-desconto">Preço com desconto (R$)</label>
+        <input
+          id="preco-desconto"
+          type="text"
+          formControlName="precoDesconto"
+          inputmode="decimal"
+          placeholder="Opcional"
+          [attr.aria-invalid]="campoInvalido('precoDesconto')"
+        />
+        @if (campoInvalido('precoDesconto')) {
+          <small class="erro">Informe um valor válido e menor que o preço normal.</small>
+        } @else {
+          <small>Deixe em branco para vender pelo preço normal.</small>
+        }
+      </div>
+
+      <div class="campo campo-largo">
+        <label for="descricao">Descrição</label>
+        <textarea id="descricao" formControlName="descricao" rows="4" maxlength="2000"></textarea>
+      </div>
+
+      <div class="campo campo-largo">
+        <label for="imagem">Endereço da imagem</label>
+        <input
+          id="imagem"
+          type="text"
+          formControlName="imagemUrl"
+          inputmode="url"
+          maxlength="500"
+          placeholder="https://..."
+          [attr.aria-invalid]="campoInvalido('imagemUrl')"
+        />
+        @if (campoInvalido('imagemUrl')) {
+          <small class="erro">Use um endereço que comece com https:// ou com /.</small>
+        } @else if (formulario.controls.imagemUrl.value.trim(); as imagemUrl) {
+          <img class="previa-imagem" [src]="imagemUrl" alt="Prévia da imagem do produto" />
+        }
+      </div>
+    </div>
+
+    <label class="opcao-ativo">
+      <input type="checkbox" formControlName="ativo" />
+      Mostrar este produto na loja
+    </label>
+
+    <div class="acoes">
+      <button
+        class="botao-secundario"
+        type="button"
+        [disabled]="salvando()"
+        (click)="editando.set(null)"
+      >
+        Cancelar
+      </button>
+      <button
+        class="botao-principal"
+        type="submit"
+        [disabled]="salvando()"
+        [attr.aria-busy]="salvando()"
+      >
+        {{ salvando() ? 'Salvando...' : 'Salvar produto' }}
+      </button>
+    </div>
+  </form>
+} @else {
+  <div class="cabecalho-produtos">
+    <h1>Produtos</h1>
+    @if (estado() === 'pronto') {
+      <button class="botao-principal" type="button" (click)="abrirFormulario('novo')">
+        <i class="pi pi-plus" aria-hidden="true"></i>
+        Novo produto
+      </button>
+    }
+  </div>
+
+  @switch (estado()) {
+    @case ('carregando') {
+      <p role="status">Carregando produtos...</p>
+    }
+    @case ('erro') {
+      <section class="cartao">
+        <p>Não foi possível carregar os produtos.</p>
+        <button class="botao-principal" type="button" (click)="carregar()">Tentar novamente</button>
+      </section>
+    }
+    @case ('pronto') {
+      <ul class="lista-produtos">
+        @for (item of produtos(); track item.id) {
+          <li class="cartao" [class.oculto]="!item.ativo">
+            @if (item.imagemUrl; as imagemUrl) {
+              <img [src]="imagemUrl" alt="" loading="lazy" />
+            } @else {
+              <span class="sem-imagem pi pi-image" aria-hidden="true"></span>
+            }
+            <div class="resumo-produto">
+              <strong>{{ item.nome }}</strong>
+              <span>
+                @if (item.precoDescontoCentavos !== undefined) {
+                  <s>{{ item.precoCentavos / 100 | currency: 'BRL' }}</s>
+                  {{ item.precoDescontoCentavos / 100 | currency: 'BRL' }}
+                } @else {
+                  {{ item.precoCentavos / 100 | currency: 'BRL' }}
+                }
+              </span>
+              @if (!item.ativo) {
+                <small>Oculto na loja</small>
+              }
+            </div>
+            <div class="acoes-produto">
+              <button
+                class="botao-secundario"
+                type="button"
+                [disabled]="salvando()"
+                [attr.aria-label]="'Editar ' + item.nome"
+                (click)="abrirFormulario(item)"
+              >
+                Editar
+              </button>
+              <button
+                class="botao-secundario"
+                type="button"
+                [disabled]="salvando()"
+                [attr.aria-label]="(item.ativo ? 'Desativar ' : 'Ativar ') + item.nome"
+                (click)="alternarAtivo(item)"
+              >
+                {{ item.ativo ? 'Desativar' : 'Ativar' }}
+              </button>
+            </div>
+          </li>
+        } @empty {
+          <li class="cartao">Nenhum produto cadastrado ainda. Comece pelo botão "Novo produto".</li>
+        }
+      </ul>
+    }
+  }
+}

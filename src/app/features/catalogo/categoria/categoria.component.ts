@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, combineLatest, map, of, switchMap } from 'rxjs';
@@ -8,7 +8,6 @@ import { Produto } from '../../../models/produto.model';
 import { CardProdutoComponent } from '../../../shared/card-produto/card-produto.component';
 import { HeaderComponent } from '../../../shared/header/header.component';
 import { CategoriaService } from '../categoria.service';
-import { filtrarProdutos } from '../filtrar-produtos';
 import { ProdutoService } from '../produto.service';
 
 interface Catalogo {
@@ -26,7 +25,6 @@ export class CategoriaComponent {
   protected readonly tenant = inject(TenantService);
   private readonly categoriaService = inject(CategoriaService);
   private readonly produtoService = inject(ProdutoService);
-  protected readonly termoBusca = signal('');
   private readonly categoriaSlug = toSignal(
     inject(ActivatedRoute).paramMap.pipe(map((params) => params.get('categoriaSlug'))),
     { initialValue: null },
@@ -55,9 +53,6 @@ export class CategoriaComponent {
     const catalogo = this.catalogo();
     const categoria = this.categoria();
     if (!catalogo || catalogo === 'erro' || !categoria) return [];
-    return filtrarProdutos(
-      catalogo.produtos.filter((produto) => produto.categoriaId === categoria.id),
-      this.termoBusca(),
-    );
+    return catalogo.produtos.filter((produto) => produto.categoriaId === categoria.id);
   });
 }

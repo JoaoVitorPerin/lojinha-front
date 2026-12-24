@@ -28,7 +28,7 @@ function contextoApi(url: string, apiBaseUrl: string): ContextoApi | null {
       // Loja e catálogo são públicos: uma sessão vencida não pode impedir a vitrine de abrir.
       semToken:
         /\/auth\/(?:login|register|refresh)(?:\/|$)/.test(caminho) ||
-        /^\/tenants\/[^/]+(?:\/(?:products|categories|home))?\/?$/.test(caminho),
+        /^\/tenants\/[^/]+(?:\/(?:products|products\/search|categories|home))?\/?$/.test(caminho),
       admin: /^\/tenants\/[^/]+\/admin\//.test(caminho),
     };
   } catch {

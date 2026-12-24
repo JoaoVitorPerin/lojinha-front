@@ -11,6 +11,7 @@ import { DadosContaService } from '../../features/minha-conta/dados-conta.servic
 
 import { HeaderComponent } from './header.component';
 import { of, throwError } from 'rxjs';
+import { BuscaService } from '../../features/catalogo/busca/busca.service';
 import { CategoriaService } from '../../features/catalogo/categoria.service';
 
 describe('HeaderComponent', () => {
@@ -40,6 +41,7 @@ describe('HeaderComponent', () => {
       imports: [HeaderComponent],
       providers: [
         { provide: CategoriaService, useValue: { listar: listarCategorias } },
+        { provide: BuscaService, useValue: { buscar: vi.fn() } },
         { provide: TenantService, useValue: { loja: signal(loja) } },
         { provide: CarrinhoService, useValue: { quantidadeTotal: signal(2) } },
         {
@@ -71,15 +73,10 @@ describe('HeaderComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('emits the search term as it is typed', () => {
-    let buscaEmitida = '';
-    component.buscaChange.subscribe((termo) => buscaEmitida = termo);
-
-    const campoBusca = fixture.nativeElement.querySelector('input[type="search"]');
-    campoBusca.value = 'café';
-    campoBusca.dispatchEvent(new Event('input'));
-
-    expect(buscaEmitida).toBe('café');
+  it('shows the searched term in the search bar', () => {
+    fixture.componentRef.setInput('termoBusca', 'café');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('input[type="search"]').value).toBe('café');
   });
 
   it('links visitors to login from the profile control', () => {

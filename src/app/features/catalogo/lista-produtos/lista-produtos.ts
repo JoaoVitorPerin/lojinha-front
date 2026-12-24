@@ -1,10 +1,9 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { of, switchMap } from 'rxjs';
 import { TenantService } from '../../../core/tenant/tenant.service';
 import { Carrossel } from '../../../models/pagina-inicial.model';
 import { Produto } from '../../../models/produto.model';
-import { filtrarProdutos } from '../filtrar-produtos';
 import { PaginaInicialService } from '../pagina-inicial.service';
 import { ProdutoService } from '../produto.service';
 import { CarouselProdutoComponent } from '../../../shared/carousel-produto/carousel-produto.component';
@@ -27,7 +26,6 @@ export class ListaProdutos {
   protected readonly tenant = inject(TenantService);
   private readonly produtoService = inject(ProdutoService);
   private readonly paginaInicialService = inject(PaginaInicialService);
-  protected readonly termoBusca = signal('');
 
   protected readonly pagina = toSignal(
     toObservable(this.tenant.loja).pipe(
@@ -46,12 +44,6 @@ export class ListaProdutos {
   protected readonly carrosseis = computed(() => {
     const produtos = this.produtos();
     if (produtos.length === 0) return [{ titulo: 'Produtos', produtos }];
-
-    // A busca olha a loja inteira, inclusive produtos que não estão em nenhum carrossel.
-    const termo = this.termoBusca();
-    if (termo.trim()) {
-      return [{ titulo: 'Resultados da busca', produtos: filtrarProdutos(produtos, termo) }];
-    }
 
     return (this.pagina()?.carrosseis ?? [])
       .map((carrossel) => ({

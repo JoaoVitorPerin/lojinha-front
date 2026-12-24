@@ -8,7 +8,6 @@ import {
   effect,
   inject,
   input,
-  output,
   signal,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -20,6 +19,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { TenantService } from '../../core/tenant/tenant.service';
 import { DadosContaService } from '../../features/minha-conta/dados-conta.service';
 import { categoriasDoMenu } from '../../models/categoria.model';
+import { BuscaProdutosComponent } from '../busca-produtos/busca-produtos.component';
 import { ItemMenuLink, MenuLinksComponent } from '../menu-links/menu-links.component';
 import { NotificacaoService } from '../notificacao.service';
 
@@ -27,7 +27,7 @@ import { NotificacaoService } from '../notificacao.service';
   selector: 'app-header',
   templateUrl: './header.component.html',
   styleUrls: ['./header.component.scss'],
-  imports: [MenuLinksComponent, RouterLink],
+  imports: [BuscaProdutosComponent, MenuLinksComponent, RouterLink],
 })
 export class HeaderComponent {
   protected readonly tenant = inject(TenantService);
@@ -39,7 +39,6 @@ export class HeaderComponent {
   private readonly notificacoes = inject(NotificacaoService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
-  protected readonly termoBusca = signal('');
   protected readonly nomeCliente = computed(() => {
     const slug = this.tenant.loja()?.slug;
     const perfil = this.dadosContaService.perfilAtual();
@@ -53,8 +52,9 @@ export class HeaderComponent {
     return usuario?.name?.trim().split(/\s+/)[0] || usuario?.email.split('@')[0] || null;
   });
   mostrarBusca = input(true);
+  /** Termo exibido na barra ao abrir a página de busca. */
+  readonly termoBusca = input('');
   mostrarCarrinho = input(true);
-  readonly buscaChange = output<string>();
 
   /** O menu acompanha a busca; se as categorias falharem, a página segue sem ele. */
   private readonly lojaDoMenu = computed(() =>
@@ -119,16 +119,5 @@ export class HeaderComponent {
         mobileQuery.removeEventListener('change', atualizarCompactacao);
       });
     });
-  }
-
-  atualizarBusca(event: Event): void {
-    const termo = (event.target as HTMLInputElement).value;
-    this.termoBusca.set(termo);
-    this.buscaChange.emit(termo);
-  }
-
-  enviarBusca(event: SubmitEvent): void {
-    event.preventDefault();
-    this.buscaChange.emit(this.termoBusca());
   }
 }

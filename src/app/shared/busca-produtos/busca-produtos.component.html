@@ -1,0 +1,89 @@
+<!-- action e name fazem a busca funcionar mesmo antes de o JavaScript carregar. -->
+<form
+  class="barra"
+  role="search"
+  method="get"
+  [attr.action]="'/' + lojaSlug() + '/busca'"
+  (submit)="enviar($event)"
+>
+  <label class="sr-only" for="busca-produtos">Buscar produtos</label>
+  <input
+    id="busca-produtos"
+    type="search"
+    name="q"
+    autocomplete="off"
+    placeholder="O que você está procurando?"
+    aria-controls="busca-sugestoes"
+    [attr.aria-expanded]="painelAberto()"
+    role="combobox"
+    aria-haspopup="dialog"
+    [attr.maxlength]="tamanhoMaximo"
+    [value]="texto()"
+    (input)="digitar($event)"
+    (focus)="abrir()"
+  />
+  <button type="submit" aria-label="Buscar">
+    <i class="pi pi-search" aria-hidden="true"></i>
+  </button>
+</form>
+
+@if (painelAberto()) {
+  <div
+    id="busca-sugestoes"
+    class="sugestoes"
+    role="dialog"
+    aria-label="Sugestões de produtos"
+    [attr.aria-busy]="atualizando()"
+  >
+    @if (sugestoes(); as sugestoes) {
+      @if (sugestoes.produtos.length > 0) {
+        <ul>
+          @for (produto of sugestoes.produtos; track produto.id) {
+            <li>
+              <a
+                class="sugestao"
+                [routerLink]="['/', lojaSlug(), 'produto', produto.id]"
+                (click)="fechar()"
+              >
+                @if (produto.imagemUrl; as imagemUrl) {
+                  <img [src]="imagemUrl" alt="" width="48" height="48" decoding="async" />
+                } @else {
+                  <span class="sem-imagem pi pi-image" aria-hidden="true"></span>
+                }
+                <span class="nome">{{ produto.nome }}</span>
+                <span class="preco">
+                  @if (emOferta(produto)) {
+                    <s>{{ produto.precoCentavos / 100 | currency: 'BRL' }}</s>
+                    <strong>{{ produto.precoDescontoCentavos! / 100 | currency: 'BRL' }}</strong>
+                  } @else {
+                    <strong>{{ produto.precoCentavos / 100 | currency: 'BRL' }}</strong>
+                  }
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+        <a
+          class="ver-tudo"
+          [routerLink]="['/', lojaSlug(), 'busca']"
+          [queryParams]="{ q: termoAtual() }"
+          (click)="fechar()"
+        >
+          Ver tudo{{ atualizando() ? '' : ' (' + sugestoes.total + ')' }}
+        </a>
+      } @else if (atualizando()) {
+        <p role="status">Buscando...</p>
+      } @else {
+        <p role="status">
+          {{
+            sugestoes.erro
+              ? 'Não foi possível buscar agora. Tente novamente em instantes.'
+              : 'Nenhum produto encontrado.'
+          }}
+        </p>
+      }
+    } @else {
+      <p role="status">Buscando...</p>
+    }
+  </div>
+}

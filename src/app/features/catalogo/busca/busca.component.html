@@ -1,0 +1,73 @@
+@if (tenant.loja(); as loja) {
+  <app-header [termoBusca]="termo()"></app-header>
+
+  <main class="pagina-busca content-container">
+    <nav class="caminho" aria-label="Navegação estrutural">
+      <a [routerLink]="['/', loja.slug]">Início</a>
+      <i class="pi pi-angle-right" aria-hidden="true"></i>
+      <span aria-current="page">Busca</span>
+    </nav>
+
+    @if (termoCurto()) {
+      <h1>Buscar produtos</h1>
+      <p class="estado">Digite pelo menos 2 letras na barra de busca.</p>
+    } @else {
+      <h1>Resultados para “{{ termo() }}”</h1>
+
+      @if (resultado(); as resultado) {
+        @if (resultado === 'erro') {
+          <p class="estado" role="alert">
+            Não foi possível buscar os produtos. Tente novamente em instantes.
+          </p>
+        } @else if (resultado.produtos.length > 0) {
+          <p class="total" role="status">
+            {{ resultado.total === 1 ? '1 produto encontrado' : resultado.total + ' produtos encontrados' }}
+          </p>
+          <ul class="grade-produtos">
+            @for (produto of resultado.produtos; track produto.id) {
+              <li><app-card-produto [produto]="produto"></app-card-produto></li>
+            }
+          </ul>
+
+          @if (totalPaginas() > 1) {
+            <nav class="paginacao" aria-label="Páginas da busca">
+              @if (pagina() > 1) {
+                <a
+                  [routerLink]="['/', loja.slug, 'busca']"
+                  [queryParams]="{ q: termo(), pagina: pagina() - 1 }"
+                  (click)="irAoTopo()"
+                >
+                  <i class="pi pi-angle-left" aria-hidden="true"></i> Anterior
+                </a>
+              }
+              <span>Página {{ pagina() }} de {{ totalPaginas() }}</span>
+              @if (pagina() < totalPaginas()) {
+                <a
+                  [routerLink]="['/', loja.slug, 'busca']"
+                  [queryParams]="{ q: termo(), pagina: pagina() + 1 }"
+                  (click)="irAoTopo()"
+                >
+                  Próxima <i class="pi pi-angle-right" aria-hidden="true"></i>
+                </a>
+              }
+            </nav>
+          }
+        } @else if (pagina() > 1) {
+          <div class="estado" role="status">
+            <p>Não há produtos nesta página.</p>
+            <a [routerLink]="['/', loja.slug, 'busca']" [queryParams]="{ q: termo() }">
+              Voltar para a primeira página
+            </a>
+          </div>
+        } @else {
+          <div class="estado" role="status">
+            <p>Nenhum produto encontrado. Confira a escrita ou tente outra palavra.</p>
+            <a [routerLink]="['/', loja.slug]">Voltar para a loja</a>
+          </div>
+        }
+      } @else {
+        <p class="estado" role="status">Buscando produtos...</p>
+      }
+    }
+  </main>
+}

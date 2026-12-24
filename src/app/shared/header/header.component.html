@@ -20,19 +20,11 @@
             </div>
 
             @if (mostrarBusca()) {
-                <form class="busca" role="search" (submit)="enviarBusca($event)">
-                    <label class="sr-only" for="busca-produtos">Buscar produtos</label>
-                    <input
-                        id="busca-produtos"
-                        type="search"
-                        placeholder="O que você está procurando?"
-                        [value]="termoBusca()"
-                        (input)="atualizarBusca($event)"
-                    >
-                    <button type="submit" aria-label="Buscar">
-                        <i class="pi pi-search" aria-hidden="true"></i>
-                    </button>
-                </form>
+                <app-busca-produtos
+                    class="busca"
+                    [lojaSlug]="loja.slug"
+                    [termo]="termoBusca()"
+                ></app-busca-produtos>
             }
 
             <div class="acoes-header">

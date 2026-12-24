@@ -1,5 +1,5 @@
 @if (tenant.loja(); as loja) {
-  <app-header (buscaChange)="termoBusca.set($event)"></app-header>
+  <app-header></app-header>
 
   <main class="pagina-categoria content-container">
     @if (categoria(); as categoria) {
@@ -17,13 +17,7 @@
           }
         </ul>
       } @else {
-        <p class="estado" role="status">
-          {{
-            termoBusca().trim()
-              ? 'Nenhum produto desta categoria corresponde à sua busca.'
-              : 'Ainda não há produtos nesta categoria.'
-          }}
-        </p>
+        <p class="estado" role="status">Ainda não há produtos nesta categoria.</p>
       }
     } @else if (catalogo() === null) {
       <p class="estado" role="status">Carregando produtos...</p>

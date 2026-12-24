@@ -148,6 +148,12 @@ export const routes: Routes = [
           import('./features/minha-conta/minha-conta.component').then((m) => m.MinhaContaComponent),
       },
       {
+        path: 'busca',
+        title: 'Busca',
+        loadComponent: () =>
+          import('./features/catalogo/busca/busca.component').then((m) => m.BuscaComponent),
+      },
+      {
         path: 'categoria/:categoriaSlug',
         title: 'Categoria',
         loadComponent: () =>

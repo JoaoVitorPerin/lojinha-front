@@ -1,4 +1,4 @@
-import { Component, input, output, signal } from '@angular/core';
+import { Component, input, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject, of, throwError } from 'rxjs';
@@ -12,9 +12,7 @@ import { ProdutoService } from '../produto.service';
 import { CategoriaComponent } from './categoria.component';
 
 @Component({ selector: 'app-header', template: '' })
-class HeaderFalso {
-  readonly buscaChange = output<string>();
-}
+class HeaderFalso {}
 
 @Component({ selector: 'app-card-produto', template: '{{ produto().nome }}' })
 class CardFalso {
@@ -83,13 +81,6 @@ describe('CategoriaComponent', () => {
     parametros.next(convertToParamMap({ categoriaSlug: 'bebidas' }));
     fixture.detectChanges();
     expect(cards()).toEqual(['Suco']);
-  });
-
-  it('filters by the header search inside the category', () => {
-    abrir();
-    fixture.debugElement.query((no) => no.name === 'app-header').triggerEventHandler('buscaChange', 'sonho');
-    fixture.detectChanges();
-    expect(cards()).toEqual(['Sonho']);
   });
 
   it('distinguishes an unknown category from a loading failure', () => {

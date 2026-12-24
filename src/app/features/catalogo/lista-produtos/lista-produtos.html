@@ -1,5 +1,5 @@
 @if (tenant.loja()) {
-  <app-header (buscaChange)="termoBusca.set($event)"></app-header>
+  <app-header></app-header>
   @if (pagina(); as pagina) {
     @if (pagina.banners.length > 0) {
       <app-carousel-banner [banners]="pagina.banners"></app-carousel-banner>

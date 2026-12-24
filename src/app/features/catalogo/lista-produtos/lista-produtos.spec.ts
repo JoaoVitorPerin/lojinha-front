@@ -1,4 +1,4 @@
-import { Component, input, output, signal } from '@angular/core';
+import { Component, input, signal } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -13,9 +13,7 @@ import { NotificacaoService } from '../../../shared/notificacao.service';
 import { ListaProdutos } from './lista-produtos';
 
 @Component({ selector: 'app-header', template: '' })
-class HeaderFalso {
-  readonly buscaChange = output<string>();
-}
+class HeaderFalso {}
 
 @Component({
   selector: 'app-carousel-produto',
@@ -88,15 +86,6 @@ describe('ListaProdutos', () => {
     expect(
       fixture.debugElement.query((no) => no.componentInstance instanceof CarouselBannerComponent),
     ).toBeNull();
-  });
-
-  it('searches the whole store, not only the products in carousels', () => {
-    http.expectOne(`${API}/home`).flush({ ...pagina, carrosseis: [pagina.carrosseis[0]] });
-    fixture.detectChanges();
-    fixture.debugElement
-      .query((no) => no.name === 'app-header')
-      .triggerEventHandler('buscaChange', 'b');
-    expect(carrosseis()).toEqual(['Resultados da busca: b']);
   });
 
   it.each([

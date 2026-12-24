@@ -1,4 +1,7 @@
+// Mantém as sugestões da busca acima do conteúdo da página.
 :host {
+    position: relative;
+    z-index: 20;
     display: block;
 }
 
@@ -49,41 +52,11 @@
 }
 
 .busca {
-    display: flex;
     flex: 1;
     min-width: 120px;
     max-width: 900px;
     height: 42px;
-    overflow: hidden;
-    border-radius: 0.375rem;
-    background: #fff;
-}
-
-.busca:focus-within {
-    outline: 2px solid rgb(255 255 255 / 70%);
-    outline-offset: 2px;
-}
-
-.busca input {
-    flex: 1;
-    min-width: 0;
-    border: 0;
-    outline: 0;
-    padding: 0 1rem;
-    color: #1f2937;
-    font: inherit;
-}
-
-.busca button {
-    display: grid;
-    width: 48px;
-    flex: 0 0 48px;
-    place-items: center;
-    border: 0;
-    background: #fff;
-    color: var(--cor-primaria, #07549a);
-    cursor: pointer;
-    font-size: 1.1rem;
+    position: relative;
 }
 
 .acoes-header {
@@ -155,20 +128,9 @@
     font-weight: 700;
 }
 
-.sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    clip-path: inset(50%);
-}
-
 @media (max-width: 767px) {
     :host {
         position: sticky;
-        z-index: 20;
         top: 0;
     }
 
@@ -177,6 +139,7 @@
     }
 
     .header-content {
+        position: relative;
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
         grid-template-rows: 46px 46px;
@@ -207,6 +170,8 @@
     }
 
     .busca {
+        // As sugestões ocupam a largura do header, não só a da barra.
+        position: static;
         grid-area: busca;
         width: 100%;
         max-width: none;
@@ -234,7 +199,6 @@
     }
 
     .header-content--compact {
-        position: relative;
         grid-template-columns: minmax(40px, auto) minmax(0, 1fr) minmax(40px, auto);
         grid-template-rows: 40px 0;
         grid-template-areas:

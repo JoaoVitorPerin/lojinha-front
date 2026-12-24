@@ -1,29 +1,25 @@
 import { DatePipe } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
-import { MasterAuthService } from '../../core/auth/master-auth.service';
-import { mensagemErroApi } from '../../core/http/api-error';
 import { NotificacaoService } from '../../shared/notificacao.service';
 import { LojaMaster, MasterLojasService } from './master-lojas.service';
+import { MasterSessaoService } from './master-sessao.service';
 
 @Component({
   selector: 'app-master',
   templateUrl: './master.component.html',
   styleUrls: [
     '../admin/admin.component.scss',
-    '../admin/layout/admin-layout.component.scss',
     './master.component.scss',
   ],
   imports: [DatePipe, RouterLink],
 })
 export class MasterComponent {
-  private readonly auth = inject(MasterAuthService);
+  private readonly sessao = inject(MasterSessaoService);
   private readonly lojasService = inject(MasterLojasService);
   private readonly notificacoes = inject(NotificacaoService);
-  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly estado = signal<'carregando' | 'pronto' | 'erro'>('carregando');
@@ -49,7 +45,7 @@ export class MasterComponent {
         },
         error: (erro: unknown) => {
           this.estado.set('erro');
-          this.tratarErro(erro, 'Não foi possível carregar as lojas.');
+          this.sessao.tratarErro(erro, 'Não foi possível carregar as lojas.');
         },
       });
   }
@@ -81,30 +77,7 @@ export class MasterComponent {
             'Lojas',
           );
         },
-        error: (erro: unknown) => this.tratarErro(erro, 'Não foi possível alterar a loja.'),
+        error: (erro: unknown) => this.sessao.tratarErro(erro, 'Não foi possível alterar a loja.'),
       });
-  }
-
-  protected sair(): void {
-    this.auth.encerrar().subscribe(() => this.irParaLogin());
-  }
-
-  private tratarErro(erro: unknown, alternativa: string): void {
-    console.error(alternativa, erro);
-    const semSessao = erro instanceof HttpErrorResponse && [401, 403].includes(erro.status);
-    this.notificacoes.erro(
-      semSessao
-        ? 'Sua sessão terminou. Entre novamente para continuar.'
-        : mensagemErroApi(erro, alternativa),
-      'Lojas',
-    );
-    if (semSessao) {
-      this.auth.esquecer();
-      this.irParaLogin();
-    }
-  }
-
-  private irParaLogin(): void {
-    void this.router.navigate(['/master/login']);
   }
 }

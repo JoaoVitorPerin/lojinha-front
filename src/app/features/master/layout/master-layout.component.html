@@ -1,0 +1,15 @@
+<header class="topo-admin">
+  <div class="topo-conteudo content-container">
+    <strong><a routerLink="/master">Administração da plataforma</a></strong>
+    <div class="acoes-topo">
+      <button type="button" (click)="sessao.sair()">
+        <i class="pi pi-sign-out" aria-hidden="true"></i>
+        Sair
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="pagina-admin content-container">
+  <router-outlet></router-outlet>
+</main>

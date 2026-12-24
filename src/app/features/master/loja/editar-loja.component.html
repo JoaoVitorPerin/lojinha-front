@@ -1,0 +1,106 @@
+@switch (estado()) {
+  @case ('carregando') {
+    <h1>Editar loja</h1>
+    <p role="status">Carregando a loja...</p>
+  }
+  @case ('erro') {
+    <h1>Editar loja</h1>
+    <section class="cartao">
+      <p>Não foi possível carregar a loja.</p>
+      <button class="botao-principal" type="button" (click)="carregar()">Tentar novamente</button>
+    </section>
+  }
+  @case ('pronto') {
+    @if (loja(); as loja) {
+      <h1>{{ loja.nome }}</h1>
+      <p class="introducao">
+        Endereço:
+        <a [routerLink]="['/', loja.slug]" target="_blank" rel="noopener">/{{ loja.slug }}</a
+        >. As alterações aparecem para os clientes assim que você salvar.
+      </p>
+
+      <form [formGroup]="formulario" (ngSubmit)="salvar()" novalidate>
+        <app-campos-loja [formulario]="formulario"></app-campos-loja>
+        <div class="acoes">
+          <button
+            class="botao-principal"
+            type="submit"
+            [disabled]="salvando()"
+            [attr.aria-busy]="salvando()"
+          >
+            Salvar alterações
+          </button>
+        </div>
+      </form>
+
+      <h2 class="titulo-acessos">Acesso ao painel</h2>
+      @if (acesso(); as acesso) {
+        <app-acesso-gerado [lojaSlug]="loja.slug" [acesso]="acesso"></app-acesso-gerado>
+      }
+      <section class="cartao">
+        <ul class="administradores">
+          @for (administrador of administradores(); track administrador.email) {
+            <li>
+              <span>
+                <strong>{{ administrador.nome }}</strong>
+                {{ administrador.email }}
+              </span>
+              <button
+                class="botao-secundario"
+                type="button"
+                [disabled]="salvando()"
+                [attr.aria-label]="'Gerar nova senha para ' + administrador.email"
+                (click)="gerarNovaSenha(administrador)"
+              >
+                Gerar nova senha
+              </button>
+            </li>
+          } @empty {
+            <li>Ninguém tem acesso ao painel desta loja.</li>
+          }
+        </ul>
+
+        <form [formGroup]="novoAcesso" (ngSubmit)="adicionarAcesso()" novalidate>
+          <h2>Dar acesso a outra pessoa</h2>
+          <div class="campos">
+            <div class="campo">
+              <label for="acesso-nome">Nome</label>
+              <input
+                id="acesso-nome"
+                type="text"
+                formControlName="nome"
+                maxlength="100"
+                autocomplete="off"
+                [attr.aria-invalid]="acessoInvalido('nome')"
+              />
+              @if (acessoInvalido('nome')) {
+                <small class="erro">Informe o nome.</small>
+              }
+            </div>
+            <div class="campo">
+              <label for="acesso-email">E-mail</label>
+              <input
+                id="acesso-email"
+                type="email"
+                formControlName="email"
+                maxlength="254"
+                autocomplete="off"
+                [attr.aria-invalid]="acessoInvalido('email')"
+              />
+              @if (acessoInvalido('email')) {
+                <small class="erro">Informe um e-mail válido.</small>
+              } @else {
+                <small>Se já for cliente da loja, a senha dele será trocada.</small>
+              }
+            </div>
+          </div>
+          <div class="acoes">
+            <button class="botao-secundario" type="submit" [disabled]="salvando()">
+              Dar acesso
+            </button>
+          </div>
+        </form>
+      </section>
+    }
+  }
+}

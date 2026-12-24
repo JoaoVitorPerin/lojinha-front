@@ -1,0 +1,58 @@
+.introducao a {
+  color: var(--cor-primaria, #0a58ca);
+}
+
+.titulo-acessos {
+  margin: 2rem 0 0.75rem;
+  font-size: 1.2rem;
+}
+
+.administradores {
+  margin: 0 0 1.25rem;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0 0 1.25rem;
+  list-style: none;
+}
+
+.administradores li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.administradores li + li {
+  margin-top: 0.75rem;
+}
+
+.administradores span {
+  color: #475569;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.administradores strong {
+  display: block;
+  color: #1f2937;
+}
+
+.acoes {
+  margin-top: 1rem;
+}
+
+.botao-secundario {
+  min-height: 44px;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: #fff;
+  color: #334155;
+  font: inherit;
+  cursor: pointer;
+}
+
+.botao-secundario:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}

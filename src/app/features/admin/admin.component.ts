@@ -1,39 +1,23 @@
 import { Component, DestroyRef, afterNextRender, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import {
-  AbstractControl,
-  FormBuilder,
-  ReactiveFormsModule,
-  ValidationErrors,
-  Validators,
-} from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { TenantService } from '../../core/tenant/tenant.service';
-import { validarUrlImagem } from '../../core/validation/url-imagem';
-import { Loja } from '../../models/loja.model';
 import { NotificacaoService } from '../../shared/notificacao.service';
 import { AdminLojaService } from './admin-loja.service';
 import { AdminSessaoService } from './admin-sessao.service';
-
-type CampoLoja = 'nome' | 'whatsapp' | 'logoUrl' | 'faviconUrl';
-
-/** Números sem o código do país (10 ou 11 dígitos) recebem o 55 do Brasil. */
-function normalizarWhatsapp(valor: string): string {
-  const numeros = valor.replace(/\D/g, '');
-  return numeros.length === 10 || numeros.length === 11 ? `55${numeros}` : numeros;
-}
-
-function validarWhatsapp(controle: AbstractControl<string>): ValidationErrors | null {
-  return /^55\d{10,11}$/.test(normalizarWhatsapp(controle.value))
-    ? null
-    : { whatsappInvalido: true };
-}
+import { CamposLojaComponent } from './formulario-loja/campos-loja.component';
+import {
+  criarFormularioLoja,
+  dadosDoFormularioLoja,
+  preencherFormularioLoja,
+} from './formulario-loja/formulario-loja';
 
 @Component({
   selector: 'app-admin',
   templateUrl: './admin.component.html',
   styleUrls: ['./admin.component.scss'],
-  imports: [ReactiveFormsModule],
+  imports: [CamposLojaComponent, ReactiveFormsModule],
 })
 export class AdminComponent {
   private readonly tenant = inject(TenantService);
@@ -44,21 +28,7 @@ export class AdminComponent {
 
   protected readonly estado = signal<'carregando' | 'pronto' | 'erro'>('carregando');
   protected readonly salvando = signal(false);
-  protected readonly cores = [
-    { campo: 'primaria', rotulo: 'Cor principal' },
-    { campo: 'fundo', rotulo: 'Cor de fundo' },
-    { campo: 'texto', rotulo: 'Cor do texto' },
-  ] as const;
-
-  protected readonly formulario = inject(FormBuilder).nonNullable.group({
-    nome: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(100)]],
-    whatsapp: ['', [validarWhatsapp]],
-    logoUrl: ['', [Validators.maxLength(500), validarUrlImagem]],
-    faviconUrl: ['', [Validators.maxLength(500), validarUrlImagem]],
-    primaria: ['#000000'],
-    fundo: ['#ffffff'],
-    texto: ['#000000'],
-  });
+  protected readonly formulario = criarFormularioLoja(inject(FormBuilder));
 
   constructor() {
     afterNextRender(() => this.carregar());
@@ -74,7 +44,7 @@ export class AdminComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (loja) => {
-          this.preencher(loja);
+          preencherFormularioLoja(this.formulario, loja);
           this.estado.set('pronto');
         },
         error: (erro: unknown) => {
@@ -94,24 +64,16 @@ export class AdminComponent {
     const slug = this.tenant.slug();
     if (this.formulario.invalid || this.salvando() || !slug) return;
 
-    const { nome, whatsapp, logoUrl, faviconUrl, primaria, fundo, texto } =
-      this.formulario.getRawValue();
     this.salvando.set(true);
     this.adminLoja
-      .salvar(slug, {
-        nome: nome.trim(),
-        whatsapp: normalizarWhatsapp(whatsapp),
-        logoUrl: logoUrl.trim() || null,
-        faviconUrl: faviconUrl.trim() || null,
-        tema: { primaria, fundo, texto },
-      })
+      .salvar(slug, dadosDoFormularioLoja(this.formulario))
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.salvando.set(false)),
       )
       .subscribe({
         next: (loja) => {
-          this.preencher(loja);
+          preencherFormularioLoja(this.formulario, loja);
           this.notificacoes.sucesso('Os dados da loja foram atualizados.', 'Dados da loja');
         },
         error: (erro: unknown) =>
@@ -122,20 +84,5 @@ export class AdminComponent {
             'Dados da loja',
           ),
       });
-  }
-
-  protected campoInvalido(campo: CampoLoja): boolean {
-    const controle = this.formulario.controls[campo];
-    return controle.invalid && (controle.touched || controle.dirty);
-  }
-
-  private preencher(loja: Loja): void {
-    this.formulario.reset({
-      nome: loja.nome,
-      whatsapp: loja.whatsapp,
-      logoUrl: loja.logoUrl ?? '',
-      faviconUrl: loja.faviconUrl ?? '',
-      ...loja.tema,
-    });
   }
 }

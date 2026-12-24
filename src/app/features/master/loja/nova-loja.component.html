@@ -1,0 +1,81 @@
+@if (criada(); as criada) {
+  <h1>Loja cadastrada</h1>
+  <p class="introducao">
+    Ela já está no ar em
+    <a [routerLink]="['/', criada.slug]" target="_blank" rel="noopener">/{{ criada.slug }}</a
+    >, ainda sem produtos.
+  </p>
+  <app-acesso-gerado [lojaSlug]="criada.slug" [acesso]="criada.acesso"></app-acesso-gerado>
+  <a routerLink="/master">Voltar para as lojas</a>
+} @else {
+  <h1>Nova loja</h1>
+  <p class="introducao">A loja entra no ar assim que você cadastrar.</p>
+
+  <form [formGroup]="formulario" (ngSubmit)="salvar()" novalidate>
+    <app-campos-loja [formulario]="formulario.controls.loja"></app-campos-loja>
+
+    <section class="cartao" aria-labelledby="titulo-endereco">
+      <h2 id="titulo-endereco">Endereço e dono</h2>
+      <div class="campos">
+        <div class="campo">
+          <label for="slug">Endereço da loja</label>
+          <input
+            id="slug"
+            type="text"
+            formControlName="slug"
+            maxlength="40"
+            autocapitalize="none"
+            spellcheck="false"
+            [attr.aria-invalid]="campoInvalido('slug')"
+          />
+          @if (campoInvalido('slug')) {
+            <small class="erro">Use só letras minúsculas sem acento, números e hifens.</small>
+          } @else {
+            <small>{{ origem }}/{{ formulario.controls.slug.value }}. Não pode ser alterado depois.</small>
+          }
+        </div>
+        <div class="campo">
+          <label for="dono-nome">Nome do dono</label>
+          <input
+            id="dono-nome"
+            type="text"
+            formControlName="donoNome"
+            maxlength="100"
+            autocomplete="off"
+            [attr.aria-invalid]="campoInvalido('donoNome')"
+          />
+          @if (campoInvalido('donoNome')) {
+            <small class="erro">Informe o nome do dono.</small>
+          }
+        </div>
+        <div class="campo">
+          <label for="dono-email">E-mail do dono</label>
+          <input
+            id="dono-email"
+            type="email"
+            formControlName="donoEmail"
+            maxlength="254"
+            autocomplete="off"
+            [attr.aria-invalid]="campoInvalido('donoEmail')"
+          />
+          @if (campoInvalido('donoEmail')) {
+            <small class="erro">Informe um e-mail válido.</small>
+          } @else {
+            <small>É o login do painel. A senha é gerada ao cadastrar.</small>
+          }
+        </div>
+      </div>
+    </section>
+
+    <div class="acoes">
+      <button
+        class="botao-principal"
+        type="submit"
+        [disabled]="salvando()"
+        [attr.aria-busy]="salvando()"
+      >
+        {{ salvando() ? 'Cadastrando...' : 'Cadastrar loja' }}
+      </button>
+    </div>
+  </form>
+}

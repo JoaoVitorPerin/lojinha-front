@@ -4,15 +4,8 @@ import { Observable, map, tap } from 'rxjs';
 import { API_BASE_URL } from '../../core/auth/auth.service';
 import { lojaDaApi } from '../../core/tenant/loja-api';
 import { TenantService } from '../../core/tenant/tenant.service';
-import { Loja, TemaLoja } from '../../models/loja.model';
-
-export interface DadosLoja {
-  nome: string;
-  whatsapp: string;
-  logoUrl: string | null;
-  faviconUrl: string | null;
-  tema: TemaLoja;
-}
+import { Loja } from '../../models/loja.model';
+import { DadosLoja } from './formulario-loja/formulario-loja';
 
 @Injectable({ providedIn: 'root' })
 export class AdminLojaService {

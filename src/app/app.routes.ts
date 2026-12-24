@@ -27,11 +27,34 @@ export const routes: Routes = [
   },
   {
     path: 'master',
-    pathMatch: 'full',
     title: 'Administração da plataforma',
     canActivate: [masterGuard],
     loadComponent: () =>
-      import('./features/master/master.component').then((m) => m.MasterComponent),
+      import('./features/master/layout/master-layout.component').then(
+        (m) => m.MasterLayoutComponent,
+      ),
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () =>
+          import('./features/master/master.component').then((m) => m.MasterComponent),
+      },
+      {
+        path: 'lojas/nova',
+        title: 'Nova loja',
+        loadComponent: () =>
+          import('./features/master/loja/nova-loja.component').then((m) => m.NovaLojaComponent),
+      },
+      {
+        path: 'lojas/:id',
+        title: 'Editar loja',
+        loadComponent: () =>
+          import('./features/master/loja/editar-loja.component').then(
+            (m) => m.EditarLojaComponent,
+          ),
+      },
+    ],
   },
   {
     path: ':loja',

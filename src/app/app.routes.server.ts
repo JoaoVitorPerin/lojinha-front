@@ -5,6 +5,10 @@ export const serverRoutes: ServerRoute[] = [
     path: 'master',
     renderMode: RenderMode.Client
   },
+  {
+    path: 'master/lojas/**',
+    renderMode: RenderMode.Client
+  },
   // A sessão do painel só existe no navegador; no servidor o guard sempre mandaria ao login.
   {
     path: ':loja/admin',

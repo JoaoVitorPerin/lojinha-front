@@ -21,6 +21,15 @@ li {
   flex: 0 0 auto;
 }
 
+// Margens automáticas centralizam sem cortar o início da lista quando ela precisa rolar.
+li:first-child {
+  margin-left: auto;
+}
+
+li:last-child {
+  margin-right: auto;
+}
+
 a {
   display: inline-flex;
   min-height: 36px;

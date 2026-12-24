@@ -1,0 +1,249 @@
+<h1>Página inicial</h1>
+<p class="introducao">
+  Monte a página inicial da sua loja. As mudanças só aparecem para os clientes depois de salvar.
+</p>
+
+@switch (estado()) {
+  @case ('carregando') {
+    <p role="status">Carregando página inicial...</p>
+  }
+  @case ('erro') {
+    <section class="cartao">
+      <p>Não foi possível carregar a página inicial.</p>
+      <button class="botao-principal" type="button" (click)="carregar()">Tentar novamente</button>
+    </section>
+  }
+  @case ('pronto') {
+    <form [formGroup]="formulario" (ngSubmit)="salvar()" novalidate>
+      <section class="cartao" aria-labelledby="titulo-banners">
+        <h2 id="titulo-banners">Banners</h2>
+        <p class="ajuda">Prefira fotos na horizontal, com 1200 px de largura ou mais.</p>
+        <ul class="itens" formArrayName="banners">
+          @for (banner of banners.controls; track banner; let i = $index) {
+            <li [formGroupName]="i">
+              <img class="previa-banner" [src]="banner.controls.imagem.value.previa" alt="" />
+              <div class="campos campos-item">
+                <div class="campo">
+                  <label [for]="'banner-titulo-' + i">Título do banner {{ i + 1 }} *</label>
+                  <input
+                    [id]="'banner-titulo-' + i"
+                    type="text"
+                    formControlName="titulo"
+                    maxlength="80"
+                    [attr.aria-invalid]="mostrarErro(banner.controls.titulo)"
+                  />
+                  @if (mostrarErro(banner.controls.titulo)) {
+                    <small class="erro">Informe o título do banner.</small>
+                  }
+                </div>
+              </div>
+              <app-controles-ordem
+                [rotulo]="'banner ' + (i + 1)"
+                [indice]="i"
+                [total]="banners.length"
+                [desabilitado]="salvando()"
+                (mover)="mover(banners, i, $event)"
+                (remover)="removerBanner(i)"
+              />
+            </li>
+          } @empty {
+            <li class="vazio">Sem banners. Esta parte não aparece na loja.</li>
+          }
+        </ul>
+        <div class="campo campos">
+          <label for="novos-banners">Adicionar banners</label>
+          <input
+            #arquivos
+            id="novos-banners"
+            type="file"
+            multiple
+            [accept]="aceitaImagens"
+            [disabled]="salvando() || banners.length >= maximoBanners"
+            (change)="adicionarBanners(arquivos)"
+          />
+          <small
+            >JPG, PNG ou WebP de até 10 MB. Você pode escolher várias imagens de uma vez.</small
+          >
+        </div>
+      </section>
+
+      <section class="cartao" aria-labelledby="titulo-beneficios">
+        <h2 id="titulo-beneficios">Benefícios</h2>
+        <ul class="itens" formArrayName="beneficios">
+          @for (beneficio of beneficios.controls; track beneficio; let i = $index) {
+            <li [formGroupName]="i">
+              <i
+                [class]="'icone-beneficio pi ' + beneficio.controls.icone.value"
+                aria-hidden="true"
+              ></i>
+              <div class="campos campos-item">
+                <div class="campo">
+                  <label [for]="'beneficio-icone-' + i">Ícone</label>
+                  <select [id]="'beneficio-icone-' + i" formControlName="icone">
+                    @for (icone of icones; track icone.classe) {
+                      <option [value]="icone.classe">{{ icone.nome }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="campo">
+                  <label [for]="'beneficio-titulo-' + i">Título *</label>
+                  <input
+                    [id]="'beneficio-titulo-' + i"
+                    type="text"
+                    formControlName="titulo"
+                    maxlength="40"
+                    [attr.aria-invalid]="mostrarErro(beneficio.controls.titulo)"
+                  />
+                  @if (mostrarErro(beneficio.controls.titulo)) {
+                    <small class="erro">Informe o título do benefício.</small>
+                  }
+                </div>
+                <div class="campo">
+                  <label [for]="'beneficio-subtitulo-' + i">Subtítulo</label>
+                  <input
+                    [id]="'beneficio-subtitulo-' + i"
+                    type="text"
+                    formControlName="subtitulo"
+                    maxlength="80"
+                  />
+                </div>
+              </div>
+              <app-controles-ordem
+                [rotulo]="'benefício ' + (i + 1)"
+                [indice]="i"
+                [total]="beneficios.length"
+                [desabilitado]="salvando()"
+                (mover)="mover(beneficios, i, $event)"
+                (remover)="beneficios.removeAt(i)"
+              />
+            </li>
+          } @empty {
+            <li class="vazio">Sem benefícios. Esta parte não aparece na loja.</li>
+          }
+        </ul>
+        <button
+          class="botao-secundario"
+          type="button"
+          [disabled]="salvando() || beneficios.length >= maximoBeneficios"
+          (click)="adicionarBeneficio()"
+        >
+          <i class="pi pi-plus" aria-hidden="true"></i> Adicionar benefício
+        </button>
+      </section>
+
+      <section class="cartao" aria-labelledby="titulo-carrosseis">
+        <h2 id="titulo-carrosseis">Carrosséis de produtos</h2>
+        <ul class="itens" formArrayName="carrosseis">
+          @for (carrossel of carrosseis.controls; track carrossel; let i = $index) {
+            @let ids = carrossel.controls.produtoIds;
+            <li [formGroupName]="i">
+              <div class="campos campos-item">
+                <div class="campo">
+                  <label [for]="'carrossel-titulo-' + i">Título do carrossel {{ i + 1 }} *</label>
+                  <input
+                    [id]="'carrossel-titulo-' + i"
+                    type="text"
+                    formControlName="titulo"
+                    maxlength="60"
+                    [attr.aria-invalid]="mostrarErro(carrossel.controls.titulo)"
+                  />
+                  @if (mostrarErro(carrossel.controls.titulo)) {
+                    <small class="erro">Informe o título do carrossel.</small>
+                  }
+                </div>
+                <div class="campo">
+                  <label [for]="'carrossel-tipo-' + i">Produtos exibidos</label>
+                  <select [id]="'carrossel-tipo-' + i" formControlName="tipo">
+                    <option value="selecionados">Os que eu escolher</option>
+                    <option value="novidades">Todos, dos mais novos aos mais antigos</option>
+                    <option value="ofertas">Todos com desconto</option>
+                  </select>
+                </div>
+              </div>
+              <app-controles-ordem
+                [rotulo]="'carrossel ' + (i + 1)"
+                [indice]="i"
+                [total]="carrosseis.length"
+                [desabilitado]="salvando()"
+                (mover)="mover(carrosseis, i, $event)"
+                (remover)="carrosseis.removeAt(i)"
+              />
+
+              @if (carrossel.controls.tipo.value === 'selecionados') {
+                <div class="produtos-carrossel">
+                  <ol>
+                    @for (id of ids.value; track id; let p = $index) {
+                      @if (produto(id); as produto) {
+                        <li>
+                          @if (produto.imagemUrl; as imagemUrl) {
+                            <img [src]="imagemUrl" alt="" loading="lazy" />
+                          } @else {
+                            <span class="sem-imagem pi pi-image" aria-hidden="true"></span>
+                          }
+                          <span class="nome-produto">
+                            {{ produto.nome }}
+                            @if (!produto.ativo) {
+                              <small>Oculto na loja</small>
+                            }
+                          </span>
+                          <app-controles-ordem
+                            [rotulo]="produto.nome"
+                            [indice]="p"
+                            [total]="ids.value.length"
+                            [desabilitado]="salvando()"
+                            (mover)="moverProduto(ids, p, $event)"
+                            (remover)="removerProduto(ids, id)"
+                          />
+                        </li>
+                      }
+                    }
+                  </ol>
+                  <div class="campo campos">
+                    <label [for]="'carrossel-produto-' + i">Adicionar produto</label>
+                    <select
+                      #escolha
+                      [id]="'carrossel-produto-' + i"
+                      [disabled]="salvando() || ids.value.length >= maximoProdutos"
+                      (change)="adicionarProduto(ids, escolha)"
+                    >
+                      <option value="">Escolha um produto...</option>
+                      @for (produto of produtosDisponiveis(ids.value); track produto.id) {
+                        <option [value]="produto.id">
+                          {{ produto.nome }}{{ produto.ativo ? '' : ' (oculto na loja)' }}
+                        </option>
+                      }
+                    </select>
+                    @if (carrossel.touched && carrossel.hasError('semProdutos')) {
+                      <small class="erro">Escolha ao menos um produto.</small>
+                    }
+                  </div>
+                </div>
+              }
+            </li>
+          } @empty {
+            <li class="vazio">Sem carrosséis. A página inicial não mostrará produtos.</li>
+          }
+        </ul>
+        <button
+          class="botao-secundario"
+          type="button"
+          [disabled]="salvando() || carrosseis.length >= maximoCarrosseis"
+          (click)="adicionarCarrossel()"
+        >
+          <i class="pi pi-plus" aria-hidden="true"></i> Adicionar carrossel
+        </button>
+      </section>
+
+      <div class="acoes barra-salvar">
+        <button
+          class="botao-principal"
+          type="submit"
+          [disabled]="salvando()"
+          [attr.aria-busy]="salvando()"
+        >
+          {{ salvando() ? 'Salvando...' : 'Salvar página inicial' }}
+        </button>
+      </div>
+    </form>
+  }
+}

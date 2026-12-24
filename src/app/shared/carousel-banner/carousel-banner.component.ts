@@ -3,7 +3,7 @@ import { ButtonModule } from 'primeng/button';
 import { CarouselModule } from 'primeng/carousel';
 import { ChevronLeft } from '@primeicons/angular/chevron-left';
 import { ChevronRight } from '@primeicons/angular/chevron-right';
-import { Banner } from '../../models/banner.model';
+import { Banner } from '../../models/pagina-inicial.model';
 
 @Component({
   selector: 'app-carousel-banner',
@@ -16,7 +16,10 @@ export class CarouselBannerComponent {
   private readonly mobileViewport = signal(false);
 
   banners = input.required<Banner[]>();
-  protected readonly slidesVisiveis = computed(() => (this.mobileViewport() ? 1.1 : 2.25));
+  protected readonly slidesVisiveis = computed(() =>
+    // Com poucos banners, cada um cresce para não sobrar espaço vazio.
+    Math.min(this.banners().length, this.mobileViewport() ? 1.1 : 2.25),
+  );
   protected readonly espacamentoVisivel = computed(() => (this.mobileViewport() ? 10 : 18));
 
   constructor() {

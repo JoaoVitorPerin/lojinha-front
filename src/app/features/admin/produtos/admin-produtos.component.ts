@@ -14,6 +14,7 @@ import { Categoria } from '../../../models/categoria.model';
 import { Produto } from '../../../models/produto.model';
 import { NotificacaoService } from '../../../shared/notificacao.service';
 import { AdminSessaoService } from '../admin-sessao.service';
+import { ACEITA_IMAGENS, ERRO_IMAGEM_RECUSADA, imagemAceita } from '../imagem-upload';
 import { AdminCategoriaService } from '../categorias/admin-categoria.service';
 import { AdminProdutoService, DadosProduto } from './admin-produto.service';
 import { formatarPreco, lerPrecoEmCentavos } from './preco';
@@ -29,8 +30,6 @@ interface ImagemFormulario {
 }
 
 const MAXIMO_IMAGENS = 8;
-const TAMANHO_MAXIMO_IMAGEM = 10 * 1024 * 1024;
-const TIPOS_IMAGEM = ['image/jpeg', 'image/png', 'image/webp'];
 
 function validarPreco(controle: AbstractControl<string>): ValidationErrors | null {
   const valor = controle.value.trim();
@@ -66,7 +65,7 @@ export class AdminProdutosComponent {
   /** Imagens do formulário, na ordem de exibição; a primeira é a principal. */
   protected readonly imagens = signal<ImagemFormulario[]>([]);
   protected readonly maximoImagens = MAXIMO_IMAGENS;
-  protected readonly tiposImagem = TIPOS_IMAGEM.join(',');
+  protected readonly tiposImagem = ACEITA_IMAGENS;
 
   protected readonly formulario = inject(FormBuilder).nonNullable.group(
     {
@@ -137,11 +136,9 @@ export class AdminProdutosComponent {
     // Permite escolher de novo um arquivo que acabou de ser removido.
     campo.value = '';
 
-    const aceitos = arquivos.filter(
-      ({ type, size }) => TIPOS_IMAGEM.includes(type) && size > 0 && size <= TAMANHO_MAXIMO_IMAGEM,
-    );
+    const aceitos = arquivos.filter(imagemAceita);
     if (aceitos.length < arquivos.length) {
-      this.notificacoes.erro('Use imagens JPG, PNG ou WebP de até 10 MB.', 'Imagens');
+      this.notificacoes.erro(ERRO_IMAGEM_RECUSADA, 'Imagens');
     }
 
     const vagas = MAXIMO_IMAGENS - this.imagens().length;

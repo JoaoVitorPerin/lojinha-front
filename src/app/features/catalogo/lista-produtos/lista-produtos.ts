@@ -2,9 +2,11 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { of, switchMap } from 'rxjs';
 import { TenantService } from '../../../core/tenant/tenant.service';
+import { Carrossel } from '../../../models/pagina-inicial.model';
+import { Produto } from '../../../models/produto.model';
 import { filtrarProdutos } from '../filtrar-produtos';
+import { PaginaInicialService } from '../pagina-inicial.service';
 import { ProdutoService } from '../produto.service';
-import { BannerService } from '../banner.service';
 import { CarouselProdutoComponent } from '../../../shared/carousel-produto/carousel-produto.component';
 import { CarouselBannerComponent } from '../../../shared/carousel-banner/carousel-banner.component';
 import { BeneficiosLojaComponent } from '../../../shared/beneficios-loja/beneficios-loja.component';
@@ -12,45 +14,65 @@ import { HeaderComponent } from '../../../shared/header/header.component';
 
 @Component({
   selector: 'app-lista-produtos',
-    templateUrl: './lista-produtos.html',
+  templateUrl: './lista-produtos.html',
   styleUrls: ['./lista-produtos.scss'],
-  standalone: true,
-  imports: [BeneficiosLojaComponent, CarouselBannerComponent, CarouselProdutoComponent, HeaderComponent],
+  imports: [
+    BeneficiosLojaComponent,
+    CarouselBannerComponent,
+    CarouselProdutoComponent,
+    HeaderComponent,
+  ],
 })
-
 export class ListaProdutos {
   protected readonly tenant = inject(TenantService);
   private readonly produtoService = inject(ProdutoService);
-  private readonly bannerService = inject(BannerService);
-  private readonly termoBusca = signal('');
+  private readonly paginaInicialService = inject(PaginaInicialService);
+  protected readonly termoBusca = signal('');
 
-  protected readonly banners = toSignal(
+  protected readonly pagina = toSignal(
     toObservable(this.tenant.loja).pipe(
-      switchMap((loja) => (loja ? this.bannerService.listar(loja.id) : of([]))),
+      switchMap((loja) => (loja ? this.paginaInicialService.carregar(loja.slug) : of(null))),
     ),
-    { initialValue: [] },
+    { initialValue: null },
   );
 
-  protected readonly produtos = toSignal(
+  private readonly produtos = toSignal(
     toObservable(this.tenant.loja).pipe(
       switchMap((loja) => (loja ? this.produtoService.listar(loja.slug) : of([]))),
     ),
     { initialValue: [] },
   );
 
-  protected readonly produtosFiltrados = computed(() =>
-    filtrarProdutos(this.produtos(), this.termoBusca()),
-  );
+  protected readonly carrosseis = computed(() => {
+    const produtos = this.produtos();
+    if (produtos.length === 0) return [{ titulo: 'Produtos', produtos }];
 
-  protected readonly produtosEmOferta = computed(() =>
-    this.produtosFiltrados().filter(
-      (produto) =>
-        produto.precoDescontoCentavos !== undefined &&
-        produto.precoDescontoCentavos < produto.precoCentavos,
-    ),
-  );
+    // A busca olha a loja inteira, inclusive produtos que não estão em nenhum carrossel.
+    const termo = this.termoBusca();
+    if (termo.trim()) {
+      return [{ titulo: 'Resultados da busca', produtos: filtrarProdutos(produtos, termo) }];
+    }
 
-  protected atualizarBusca(termo: string): void {
-    this.termoBusca.set(termo);
+    return (this.pagina()?.carrosseis ?? [])
+      .map((carrossel) => ({
+        titulo: carrossel.titulo,
+        produtos: this.produtosDoCarrossel(carrossel, produtos),
+      }))
+      .filter((carrossel) => carrossel.produtos.length > 0);
+  });
+
+  private produtosDoCarrossel({ tipo, produtoIds }: Carrossel, produtos: Produto[]): Produto[] {
+    switch (tipo) {
+      case 'novidades':
+        return produtos;
+      case 'ofertas':
+        return produtos.filter(
+          ({ precoCentavos, precoDescontoCentavos }) =>
+            precoDescontoCentavos !== undefined && precoDescontoCentavos < precoCentavos,
+        );
+      case 'selecionados':
+        // Produtos desativados não vêm na lista da loja e por isso ficam de fora.
+        return produtoIds.flatMap((id) => produtos.find((produto) => produto.id === id) ?? []);
+    }
   }
 }

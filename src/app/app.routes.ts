@@ -61,6 +61,14 @@ export const routes: Routes = [
               ),
           },
           {
+            path: 'pagina-inicial',
+            title: 'Página inicial da loja',
+            loadComponent: () =>
+              import('./features/admin/pagina-inicial/admin-pagina-inicial.component').then(
+                (m) => m.AdminPaginaInicialComponent,
+              ),
+          },
+          {
             path: 'produtos',
             title: 'Produtos da loja',
             loadComponent: () =>

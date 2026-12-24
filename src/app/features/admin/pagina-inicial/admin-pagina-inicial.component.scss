@@ -1,0 +1,131 @@
+.ajuda,
+.vazio {
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+.ajuda {
+  margin: -0.5rem 0 1rem;
+}
+
+.itens,
+.produtos-carrossel ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.itens > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  padding: 1rem;
+}
+
+.campos-item {
+  min-width: min(100%, 220px);
+  flex: 1;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  align-items: start;
+}
+
+.campo.campos {
+  display: flex;
+}
+
+select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  padding: 0.7rem 0.8rem;
+  background: #fff;
+  color: #1f2937;
+  font: inherit;
+}
+
+select:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--cor-primaria, #0a58ca) 45%, white);
+  outline-offset: 2px;
+}
+
+.previa-banner {
+  width: 168px;
+  height: 80px;
+  border-radius: 0.5rem;
+  background: #f1f5f9;
+  object-fit: cover;
+}
+
+.icone-beneficio {
+  width: 44px;
+  font-size: 1.5rem;
+  text-align: center;
+}
+
+.produtos-carrossel {
+  flex-basis: 100%;
+}
+
+.produtos-carrossel .campo {
+  margin-top: 0.75rem;
+}
+
+.produtos-carrossel li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 0.4rem;
+}
+
+.produtos-carrossel img,
+.sem-imagem {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  place-items: center;
+  border-radius: 0.5rem;
+  background: #f1f5f9;
+  color: #64748b;
+  object-fit: cover;
+}
+
+.nome-produto {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.nome-produto small {
+  display: block;
+  color: #64748b;
+}
+
+.botao-secundario {
+  min-height: 44px;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: #fff;
+  color: #334155;
+  font: inherit;
+  cursor: pointer;
+}
+
+.botao-secundario:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.barra-salvar {
+  position: sticky;
+  bottom: 0;
+  padding-block: 0.75rem;
+  background: linear-gradient(transparent, #f8fafc 35%);
+}

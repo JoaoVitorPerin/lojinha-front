@@ -20,13 +20,12 @@
       }
 
       <p-carousel-content>
-        @for (banner of banners(); track banner.id) {
+        @for (banner of banners(); track banner.imagemId) {
           <p-carousel-item>
             <article class="banner-card">
-              <img [src]="banner.imagemUrl" [alt]="banner.textoAlternativo" />
+              <img [src]="banner.imagemUrl" alt="" />
               <div class="banner-copy">
                 <h2>{{ banner.titulo }}</h2>
-                <p>{{ banner.descricao }}</p>
               </div>
             </article>
           </p-carousel-item>

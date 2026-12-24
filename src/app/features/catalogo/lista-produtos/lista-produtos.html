@@ -1,12 +1,17 @@
 @if (tenant.loja()) {
-  <app-header (buscaChange)="atualizarBusca($event)"></app-header>
-  @if (banners().length > 0) {
-    <app-carousel-banner [banners]="banners()"></app-carousel-banner>
-  }
-  <app-beneficios-loja></app-beneficios-loja>
-  <app-carousel-produto [produtos]="produtosFiltrados()" titulo="Novos produtos"></app-carousel-produto>
-  @if (produtosEmOferta().length > 0) {
-    <app-carousel-produto [produtos]="produtosEmOferta()" titulo="Ofertas especiais"></app-carousel-produto>
+  <app-header (buscaChange)="termoBusca.set($event)"></app-header>
+  @if (pagina(); as pagina) {
+    @if (pagina.banners.length > 0) {
+      <app-carousel-banner [banners]="pagina.banners"></app-carousel-banner>
+    }
+    @if (pagina.beneficios.length > 0) {
+      <app-beneficios-loja [beneficios]="pagina.beneficios"></app-beneficios-loja>
+    }
+    @for (carrossel of carrosseis(); track $index) {
+      <app-carousel-produto
+        [produtos]="carrossel.produtos"
+        [titulo]="carrossel.titulo"
+      ></app-carousel-produto>
+    }
   }
 }
-

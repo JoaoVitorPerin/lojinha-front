@@ -15,6 +15,8 @@
 }
 
 .carousel-track p-carousel-content {
+  /* Sem os botões (um só banner), o conteúdo continua na coluna larga. */
+  grid-column: 2;
   min-width: 0;
   padding-block: 0.75rem;
 }
@@ -25,6 +27,7 @@
   align-items: center;
   width: 100%;
   min-height: 210px;
+  max-height: 420px;
   aspect-ratio: 2.1 / 1;
   overflow: hidden;
   border-radius: 1rem;
@@ -60,16 +63,14 @@
   line-height: 1.15;
 }
 
-.banner-copy p {
-  margin: 0.75rem 0 0;
-  font-size: clamp(0.8rem, 1.1vw, 1rem);
-  line-height: 1.45;
-}
-
 @media (max-width: 767px) {
   .carousel-track {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
+  }
+
+  .carousel-track p-carousel-content {
+    grid-column: 1;
   }
 
   .carousel-prev,

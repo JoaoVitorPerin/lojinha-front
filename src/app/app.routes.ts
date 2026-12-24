@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { adminGuard } from './core/auth/admin.guard';
 import { tenantResolver } from './core/tenant/tenant.resolver';
 
 export const routes: Routes = [
@@ -29,6 +30,19 @@ export const routes: Routes = [
           import('./features/autenticacao/autenticacao.component').then(
             (m) => m.AutenticacaoComponent,
           ),
+      },
+      {
+        path: 'admin/login',
+        title: 'Entrar no painel',
+        loadComponent: () =>
+          import('./features/admin/login/admin-login.component').then((m) => m.AdminLoginComponent),
+      },
+      {
+        path: 'admin',
+        title: 'Painel da loja',
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('./features/admin/admin.component').then((m) => m.AdminComponent),
       },
       {
         path: 'checkout',

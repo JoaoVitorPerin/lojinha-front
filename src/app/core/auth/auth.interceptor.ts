@@ -1,9 +1,16 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, switchMap, throwError } from 'rxjs';
+import { AdminAuthService } from './admin-auth.service';
 import { API_BASE_URL, AuthService } from './auth.service';
 
-function contextoApi(url: string, apiBaseUrl: string): { tenantSlug: string; authRoute: boolean } | null {
+interface ContextoApi {
+  tenantSlug: string;
+  semToken: boolean;
+  admin: boolean;
+}
+
+function contextoApi(url: string, apiBaseUrl: string): ContextoApi | null {
   try {
     const requisicao = new URL(url, apiBaseUrl);
     const api = new URL(apiBaseUrl);
@@ -18,7 +25,11 @@ function contextoApi(url: string, apiBaseUrl: string): { tenantSlug: string; aut
 
     return {
       tenantSlug: decodeURIComponent(tenantMatch[1]),
-      authRoute: /\/auth\/(?:login|register|refresh)(?:\/|$)/.test(caminho),
+      // A loja em si é pública: uma sessão vencida não pode impedir a vitrine de abrir.
+      semToken:
+        /\/auth\/(?:login|register|refresh)(?:\/|$)/.test(caminho) ||
+        /^\/tenants\/[^/]+\/?$/.test(caminho),
+      admin: /^\/tenants\/[^/]+\/admin\//.test(caminho),
     };
   } catch {
     return null;
@@ -28,9 +39,9 @@ function contextoApi(url: string, apiBaseUrl: string): { tenantSlug: string; aut
 export const authInterceptor: HttpInterceptorFn = (requisicao, next) => {
   const apiBaseUrl = inject(API_BASE_URL);
   const contexto = contextoApi(requisicao.url, apiBaseUrl);
-  if (!contexto || contexto.authRoute) return next(requisicao);
+  if (!contexto || contexto.semToken) return next(requisicao);
 
-  const auth = inject(AuthService);
+  const auth = inject(contexto.admin ? AdminAuthService : AuthService);
   return auth.sessaoValida(contexto.tenantSlug).pipe(
     switchMap((sessao) => {
       if (!sessao) return next(requisicao);

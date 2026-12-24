@@ -1,6 +1,11 @@
 import { RenderMode, ServerRoute } from '@angular/ssr';
 
 export const serverRoutes: ServerRoute[] = [
+  // A sessão do painel só existe no navegador; no servidor o guard sempre mandaria ao login.
+  {
+    path: ':loja/admin',
+    renderMode: RenderMode.Client
+  },
   {
     path: '**',
     renderMode: RenderMode.Server

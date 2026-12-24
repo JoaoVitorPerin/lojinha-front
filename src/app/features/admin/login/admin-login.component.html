@@ -1,0 +1,56 @@
+@if (tenant.loja(); as loja) {
+  <main class="pagina-autenticacao content-container">
+    <a class="voltar-loja" [routerLink]="['/', loja.slug]">
+      <i class="pi pi-arrow-left" aria-hidden="true"></i>
+      Voltar para a loja
+    </a>
+
+    <section class="cartao-autenticacao" aria-labelledby="titulo-admin-login">
+      <div class="cabecalho-autenticacao">
+        <span class="icone-autenticacao" aria-hidden="true"><i class="pi pi-shop"></i></span>
+        <h1 id="titulo-admin-login">Painel da loja</h1>
+        <p>Entre para administrar {{ loja.nome }}.</p>
+      </div>
+
+      <form [formGroup]="formulario" (ngSubmit)="entrar()" novalidate>
+        <div class="campo">
+          <label for="email">E-mail</label>
+          <input
+            id="email"
+            type="email"
+            formControlName="email"
+            autocomplete="username"
+            [attr.aria-invalid]="campoInvalido('email')"
+          />
+          @if (campoInvalido('email')) {
+            <small>Informe um e-mail válido.</small>
+          }
+        </div>
+
+        <div class="campo">
+          <label for="senha">Senha</label>
+          <input
+            id="senha"
+            type="password"
+            formControlName="senha"
+            maxlength="128"
+            autocomplete="current-password"
+            [attr.aria-invalid]="campoInvalido('senha')"
+          />
+          @if (campoInvalido('senha')) {
+            <small>Informe sua senha.</small>
+          }
+        </div>
+
+        <button
+          class="botao-autenticacao"
+          type="submit"
+          [disabled]="enviando()"
+          [attr.aria-busy]="enviando()"
+        >
+          {{ enviando() ? 'Entrando...' : 'Entrar' }}
+        </button>
+      </form>
+    </section>
+  </main>
+}

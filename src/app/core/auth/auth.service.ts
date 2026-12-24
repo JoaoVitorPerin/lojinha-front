@@ -137,14 +137,14 @@ function ehAuthSession(valor: unknown): valor is AuthSession {
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly http = inject(HttpClient);
-  private readonly apiBaseUrl = inject(API_BASE_URL);
+  protected readonly http = inject(HttpClient);
+  protected readonly apiBaseUrl = inject(API_BASE_URL);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly sessoes = signal<Record<string, AuthSession>>({});
   private readonly renovacoesEmAndamento = new Map<string, Observable<AuthSession>>();
 
   registrar(tenantSlug: string, dados: CadastroRequest): Observable<AuthResponse> {
-    const url = `${this.apiBaseUrl}/tenants/${encodeURIComponent(tenantSlug)}/auth/register`;
+    const url = `${this.urlAuth(tenantSlug)}/register`;
 
     return this.http.post<unknown>(url, dados).pipe(
       map((resposta) => this.validarRespostaAuth(resposta)),
@@ -159,7 +159,7 @@ export class AuthService {
   }
 
   entrar(tenantSlug: string, dados: LoginRequest): Observable<AuthResponse> {
-    const url = `${this.apiBaseUrl}/tenants/${encodeURIComponent(tenantSlug)}/auth/login`;
+    const url = `${this.urlAuth(tenantSlug)}/login`;
 
     return this.http.post<unknown>(url, dados).pipe(
       map((resposta) => this.validarRespostaAuth(resposta)),
@@ -238,7 +238,7 @@ export class AuthService {
       return throwError(() => new Error('Não há uma sessão para renovar.'));
     }
 
-    const url = `${this.apiBaseUrl}/tenants/${encodeURIComponent(tenantSlug)}/auth/refresh`;
+    const url = `${this.urlAuth(tenantSlug)}/refresh`;
     const renovacao = this.http
       .post<unknown>(url, { refreshToken: sessao.refreshToken })
       .pipe(
@@ -341,7 +341,11 @@ export class AuthService {
     }
   }
 
-  private chaveSessao(tenantSlug: string): string {
+  protected urlAuth(tenantSlug: string): string {
+    return `${this.apiBaseUrl}/tenants/${encodeURIComponent(tenantSlug)}/auth`;
+  }
+
+  protected chaveSessao(tenantSlug: string): string {
     return `auth-session:${tenantSlug}`;
   }
 }

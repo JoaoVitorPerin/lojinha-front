@@ -1,11 +1,14 @@
+import { HttpClient } from '@angular/common/http';
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, delay, of, tap } from 'rxjs';
+import { Observable, catchError, map, of, tap, timeout } from 'rxjs';
 import { Loja } from '../../models/loja.model';
 import { PLATFORM_ID } from '@angular/core';
 import { palette, updatePrimaryPalette } from '@primeuix/themes';
+import { API_BASE_URL } from '../auth/auth.service';
+import { lojaDaApi } from './loja-api';
 
-// Dados falsos por enquanto. Depois isso vira uma chamada HttpClient.
+// Reserva para quando a API não responde. O id também liga a loja ao catálogo ainda mockado.
 const LOJAS_MOCK: Loja[] = [
   {
     id: '1',
@@ -33,6 +36,8 @@ const COR_VALIDA = /^#[0-9a-fA-F]{6}$/;
 @Injectable({ providedIn: 'root' })
 export class TenantService {
   private readonly document = inject(DOCUMENT);
+  private readonly http = inject(HttpClient);
+  private readonly apiBaseUrl = inject(API_BASE_URL);
   private readonly cache = new Map<string, Loja>();
   private readonly _loja = signal<Loja | null>(null);
   private readonly platformId = inject(PLATFORM_ID);
@@ -66,10 +71,27 @@ export class TenantService {
     );
   }
 
-  // Único ponto que troca quando o backend existir
+  /** Reflete na aplicação os dados que o lojista acabou de salvar. */
+  atualizar(loja: Loja): void {
+    const atualizada = this.comIdDoCatalogo(loja);
+    this.cache.set(atualizada.slug, atualizada);
+    this.definirAtual(atualizada);
+  }
+
   private buscar(slug: string): Observable<Loja | null> {
-    const loja = LOJAS_MOCK.find((l) => l.slug === slug) ?? null;
-    return of(loja).pipe(delay(150));
+    return this.http.get<unknown>(`${this.apiBaseUrl}/tenants/${slug}`).pipe(
+      timeout(5000),
+      map((resposta) => this.comIdDoCatalogo(lojaDaApi(resposta))),
+      catchError((erro: unknown) => {
+        console.warn('Não foi possível carregar a loja pela API; usando os dados locais.', erro);
+        return of(LOJAS_MOCK.find((loja) => loja.slug === slug) ?? null);
+      }),
+    );
+  }
+
+  // Produtos e banners mockados usam os ids locais; remover quando o catálogo vier da API.
+  private comIdDoCatalogo(loja: Loja): Loja {
+    return { ...loja, id: LOJAS_MOCK.find(({ slug }) => slug === loja.slug)?.id ?? loja.id };
   }
 
   private definirAtual(loja: Loja): void {

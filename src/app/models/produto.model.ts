@@ -7,6 +7,12 @@ export interface AvaliacaoProduto {
   comentario?: string;
 }
 
+export interface ImagemProduto {
+  id: string;
+  url: string;
+  miniaturaUrl: string;
+}
+
 export interface Produto {
   id: string;
   lojaId: string;
@@ -15,7 +21,10 @@ export interface Produto {
   descricao?: string;
   precoCentavos: number;
   precoDescontoCentavos?: number;
+  /** Versão pequena da imagem principal, para listas e carrinho. */
   imagemUrl?: string;
+  /** Todas as imagens, na ordem de exibição; ausente quando não há nenhuma enviada. */
+  imagens?: ImagemProduto[];
   resumoAvaliacoes?: string;
   avaliacoes?: AvaliacaoProduto[];
   ativo: boolean;

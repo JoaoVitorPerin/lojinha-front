@@ -37,7 +37,45 @@
   outline-offset: 2px;
 }
 
-.previa-imagem {
+.imagens-formulario {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.imagens-formulario li {
+  display: flex;
+  width: 120px;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.imagens-formulario strong,
+.imagens-formulario button {
+  display: grid;
+  min-height: 32px;
+  place-items: center;
+  font-size: 0.78rem;
+}
+
+.imagens-formulario button {
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #334155;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.imagens-formulario button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.imagens-formulario img {
   width: 120px;
   height: 120px;
   border-radius: 0.5rem;

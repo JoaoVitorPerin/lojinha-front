@@ -9,7 +9,7 @@ import { NotificacaoService } from '../../../shared/notificacao.service';
 import { AdminProdutosComponent } from './admin-produtos.component';
 
 describe('AdminProdutosComponent', () => {
-  const URL = 'http://localhost:5002/api/tenants/padaria-do-ze/admin/products';
+  const URL_PRODUTOS = 'http://localhost:5002/api/tenants/padaria-do-ze/admin/products';
   const bolo = {
     id: 'b1',
     categoriaId: 'c1',
@@ -52,7 +52,7 @@ describe('AdminProdutosComponent', () => {
 
   function carregarLista(): void {
     carregarCategorias();
-    http.expectOne(URL).flush([bolo]);
+    http.expectOne(URL_PRODUTOS).flush([bolo]);
     fixture.detectChanges();
   }
 
@@ -80,7 +80,7 @@ describe('AdminProdutosComponent', () => {
     categoria.dispatchEvent(new Event('change'));
     clicar('Salvar produto');
 
-    const requisicao = http.expectOne(URL);
+    const requisicao = http.expectOne(URL_PRODUTOS);
     expect(requisicao.request.method).toBe('POST');
     expect(requisicao.request.body).toEqual({
       nome: 'Sonho',
@@ -88,7 +88,7 @@ describe('AdminProdutosComponent', () => {
       descricao: null,
       precoCentavos: 990,
       precoDescontoCentavos: null,
-      imagemUrl: null,
+      imagemIds: [],
       ativo: true,
     });
     requisicao.flush({ ...requisicao.request.body, id: 's1', lojaId: 'l1' });
@@ -105,7 +105,7 @@ describe('AdminProdutosComponent', () => {
     preencher('preco-desconto', '');
     clicar('Salvar produto');
 
-    const requisicao = http.expectOne(`${URL}/b1`);
+    const requisicao = http.expectOne(`${URL_PRODUTOS}/b1`);
     expect(requisicao.request.method).toBe('PUT');
     expect(requisicao.request.body.precoDescontoCentavos).toBeNull();
     requisicao.flush(null, { status: 500, statusText: 'Erro' });
@@ -117,7 +117,6 @@ describe('AdminProdutosComponent', () => {
     ['preco', 'abc'],
     ['preco-desconto', '35,00'],
     ['preco-desconto', '0'],
-    ['imagem', 'javascript:alert(1)'],
     ['nome', '  '],
   ])('does not save when %s is "%s"', (campo, valor) => {
     carregarLista();
@@ -125,25 +124,103 @@ describe('AdminProdutosComponent', () => {
     preencher(campo, valor);
     clicar('Salvar produto');
 
-    http.expectNone(`${URL}/b1`);
+    http.expectNone(`${URL_PRODUTOS}/b1`);
     expect(elemento.querySelector('small.erro')).toBeTruthy();
   });
 
   it('hides a product without changing its other data', () => {
     carregarLista();
     clicar('Desativar');
-    const requisicao = http.expectOne(`${URL}/b1`);
-    const { id, lojaId, ...dados } = bolo;
+    const requisicao = http.expectOne(`${URL_PRODUTOS}/b1`);
+    const { id, lojaId, imagemUrl, ...dados } = bolo;
     expect(requisicao.request.body).toEqual({ ...dados, ativo: false });
     requisicao.flush({ ...bolo, ativo: false });
     fixture.detectChanges();
     expect(elemento.textContent).toContain('Oculto na loja');
   });
 
+  function escolherArquivos(...arquivos: File[]): void {
+    const campo = elemento.querySelector('#imagens') as HTMLInputElement;
+    Object.defineProperty(campo, 'files', { value: arquivos, configurable: true });
+    campo.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+  }
+
+  function simularPrevias() {
+    let numero = 0;
+    vi.spyOn(URL, 'createObjectURL').mockImplementation(() => `blob:${++numero}`);
+    return vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+  }
+
+  const foto = (nome: string, type = 'image/png') => new File(['x'], nome, { type });
+  const imagem = (id: string) => ({ id, url: `/${id}.webp`, miniaturaUrl: `/${id}-mini.webp` });
+
+  it('uploads new images before saving, keeps the order and does not resend them on retry', () => {
+    const revogar = simularPrevias();
+    carregarCategorias();
+    http.expectOne(URL_PRODUTOS).flush([{ ...bolo, imagens: [imagem('i1'), imagem('i2')] }]);
+    fixture.detectChanges();
+    clicar('Editar');
+    clicar('Remover');
+    escolherArquivos(foto('a.png'), foto('b.png'));
+    (
+      [
+        ...elemento.querySelectorAll('[aria-label="Tornar a imagem 3 a principal"]'),
+      ][0] as HTMLElement
+    ).click();
+    fixture.detectChanges();
+    http.expectNone(`${URL_PRODUTOS}/images`);
+    clicar('Salvar produto');
+
+    for (const [nome, id] of [
+      ['b.png', 'n1'],
+      ['a.png', 'n2'],
+    ]) {
+      const envio = http.expectOne(`${URL_PRODUTOS}/images`);
+      expect(((envio.request.body as FormData).get('arquivo') as File).name).toBe(nome);
+      envio.flush(imagem(id));
+    }
+    http.expectOne(`${URL_PRODUTOS}/b1`).flush(null, { status: 500, statusText: 'Erro' });
+    fixture.detectChanges();
+    expect(revogar).not.toHaveBeenCalled();
+
+    clicar('Salvar produto');
+    const gravacao = http.expectOne(`${URL_PRODUTOS}/b1`);
+    expect(gravacao.request.body.imagemIds).toEqual(['n1', 'i2', 'n2']);
+    gravacao.flush(bolo);
+    expect(revogar).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not save the product when an image upload fails', () => {
+    simularPrevias();
+    carregarLista();
+    clicar('Editar');
+    escolherArquivos(foto('a.png'));
+    clicar('Salvar produto');
+    http
+      .expectOne(`${URL_PRODUTOS}/images`)
+      .flush(null, { status: 502, statusText: 'Bad Gateway' });
+    fixture.detectChanges();
+
+    http.expectNone(`${URL_PRODUTOS}/b1`);
+    expect(elemento.querySelectorAll('.imagens-formulario li')).toHaveLength(1);
+  });
+
+  it('rejects unsupported files and more than eight images', () => {
+    simularPrevias();
+    carregarLista();
+    clicar('Editar');
+    escolherArquivos(foto('a.svg', 'image/svg+xml'));
+    expect(elemento.querySelectorAll('.imagens-formulario li')).toHaveLength(0);
+    escolherArquivos(...Array.from({ length: 9 }, (_, i) => foto(`${i}.png`)));
+    expect(elemento.querySelectorAll('.imagens-formulario li')).toHaveLength(8);
+    expect(TestBed.inject(NotificacaoService).erro).toHaveBeenCalledTimes(2);
+  });
+
   it('returns to login when the access was removed', () => {
     const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     carregarCategorias();
-    http.expectOne(URL).flush(null, { status: 403, statusText: 'Forbidden' });
+    http.expectOne(URL_PRODUTOS).flush(null, { status: 403, statusText: 'Forbidden' });
     expect(navegar).toHaveBeenCalledWith(['/', 'padaria-do-ze', 'admin', 'login']);
   });
 });

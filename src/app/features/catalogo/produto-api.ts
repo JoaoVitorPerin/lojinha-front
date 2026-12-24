@@ -1,13 +1,21 @@
-import { Produto } from '../../models/produto.model';
+import { ImagemProduto, Produto } from '../../models/produto.model';
 
 function textoOpcional(valor: unknown): string | undefined {
   return typeof valor === 'string' && valor.trim() ? valor : undefined;
 }
 
+export function imagemDaApi(valor: unknown): ImagemProduto {
+  const { id, url, miniaturaUrl } = (valor ?? {}) as Record<string, unknown>;
+  if (typeof id !== 'string' || typeof url !== 'string' || typeof miniaturaUrl !== 'string') {
+    throw new Error('A API retornou uma imagem em um formato inválido.');
+  }
+  return { id, url, miniaturaUrl };
+}
+
 /** Valida um produto recebido da API antes de usá-lo na aplicação. */
 export function produtoDaApi(valor: unknown): Produto {
   const produto = (valor ?? {}) as Record<string, unknown>;
-  const { id, lojaId, nome, precoCentavos, precoDescontoCentavos, ativo } = produto;
+  const { id, lojaId, nome, precoCentavos, precoDescontoCentavos, imagens, ativo } = produto;
 
   if (
     typeof id !== 'string' ||
@@ -32,6 +40,7 @@ export function produtoDaApi(valor: unknown): Produto {
         ? precoDescontoCentavos
         : undefined,
     imagemUrl: textoOpcional(produto['imagemUrl']),
+    imagens: Array.isArray(imagens) && imagens.length ? imagens.map(imagemDaApi) : undefined,
     ativo,
   };
 }

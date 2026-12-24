@@ -4,7 +4,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map, of, switchMap } from 'rxjs';
 import { TenantService } from '../../core/tenant/tenant.service';
-import { AvaliacaoProduto, Produto } from '../../models/produto.model';
+import { AvaliacaoProduto, ImagemProduto, Produto } from '../../models/produto.model';
 import { AvaliacaoComprador, AvaliacaoService } from '../../shared/avaliacao.service';
 import { CarouselProdutoComponent } from '../../shared/carousel-produto/carousel-produto.component';
 import { HeaderComponent } from '../../shared/header/header.component';
@@ -65,9 +65,18 @@ export class ProdutoComponent {
       : null;
   });
   protected readonly estrelasMedia = computed(() => Math.round(this.mediaAvaliacoes() ?? 0));
-  protected readonly imagemSelecionada = signal<string | null>(null);
+  protected readonly imagens = computed<ImagemProduto[]>(() => {
+    const { imagens, imagemUrl } = this.produto() ?? {};
+    if (imagens) return imagens;
+    return imagemUrl ? [{ id: imagemUrl, url: imagemUrl, miniaturaUrl: imagemUrl }] : [];
+  });
+  private readonly imagemSelecionadaId = signal<string | null>(null);
+  /** A escolhida pelo cliente ou, se ela não for deste produto, a primeira. */
   protected readonly imagemPrincipal = computed(
-    () => this.imagemSelecionada() ?? this.produto()?.imagemUrl ?? null,
+    () =>
+      this.imagens().find(({ id }) => id === this.imagemSelecionadaId()) ??
+      this.imagens()[0] ??
+      null,
   );
   protected readonly oferta = computed(() => {
     const produto = this.produto();
@@ -114,8 +123,8 @@ export class ProdutoComponent {
     });
   }
 
-  selecionarImagem(imagemUrl: string): void {
-    this.imagemSelecionada.set(imagemUrl);
+  selecionarImagem(imagem: ImagemProduto): void {
+    this.imagemSelecionadaId.set(imagem.id);
   }
 
   adicionarAoCarrinho(): void {

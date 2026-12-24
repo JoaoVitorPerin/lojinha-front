@@ -1,13 +1,15 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../core/auth/auth.service';
 import { TenantService } from '../../core/tenant/tenant.service';
 import { Loja } from '../../models/loja.model';
 import { Produto } from '../../models/produto.model';
 import { AvaliacaoService } from '../../shared/avaliacao.service';
 import { CarrinhoService } from '../checkout/carrinho/carrinho.service';
+import { CategoriaService } from '../catalogo/categoria.service';
 import { ProdutoService } from '../catalogo/produto.service';
 import { NotificacaoService } from '../../shared/notificacao.service';
 import { ProdutoComponent } from './produto.component';
@@ -54,18 +56,21 @@ describe('ProdutoComponent', () => {
     precoCentavos: 3500,
     ativo: true,
   };
-  const adicionarAoCarrinho = jasmine.createSpy('adicionar');
-  const notificarSucesso = jasmine.createSpy('sucesso');
-  const notificarInformacao = jasmine.createSpy('informacao');
-  const listarAvaliacoes = jasmine.createSpy('listar');
+  const adicionarAoCarrinho = vi.fn();
+  const notificarSucesso = vi.fn();
+  const notificarInformacao = vi.fn();
+  const listarAvaliacoes = vi.fn();
+
+  let produtos: BehaviorSubject<Produto[]>;
 
   beforeEach(async () => {
-    adicionarAoCarrinho.calls.reset();
-    adicionarAoCarrinho.and.returnValue(true);
-    notificarSucesso.calls.reset();
-    notificarInformacao.calls.reset();
-    listarAvaliacoes.calls.reset();
-    listarAvaliacoes.and.returnValue([
+    produtos = new BehaviorSubject([produto, produtoRelacionado]);
+    adicionarAoCarrinho.mockReset();
+    adicionarAoCarrinho.mockReturnValue(true);
+    notificarSucesso.mockReset();
+    notificarInformacao.mockReset();
+    listarAvaliacoes.mockReset();
+    listarAvaliacoes.mockReturnValue([
       {
         id: 'local-1',
         produtoId: 'p1',
@@ -86,27 +91,29 @@ describe('ProdutoComponent', () => {
           useValue: { loja: signal(loja), slug: () => loja.slug },
         },
         {
-          provide: ActivatedRoute,
-          useValue: { paramMap: of(convertToParamMap({ produtoId: produto.id })) },
-        },
-        {
           provide: ProdutoService,
-          useValue: { listar: () => of([produto, produtoRelacionado]) },
+          useValue: { listar: () => produtos },
         },
         { provide: AvaliacaoService, useValue: { listar: listarAvaliacoes } },
         {
           provide: CarrinhoService,
-          useValue: { adicionar: adicionarAoCarrinho, quantidadeTotal: () => 0 },
+          useValue: { adicionar: adicionarAoCarrinho, itens: () => [], quantidadeTotal: () => 0 },
         },
         {
           provide: NotificacaoService,
           useValue: {
             sucesso: notificarSucesso,
             informacao: notificarInformacao,
-            erro: jasmine.createSpy('erro'),
+            erro: vi.fn(),
           },
         },
+        { provide: CategoriaService, useValue: { listar: () => of([]) } },
         provideRouter([]),
+        // Depois de provideRouter, que também registra um ActivatedRoute.
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: of(convertToParamMap({ produtoId: produto.id })) },
+        },
       ],
     }).compileComponents();
 
@@ -134,6 +141,27 @@ describe('ProdutoComponent', () => {
     expect(page.querySelector('app-carousel-produto')).toBeTruthy();
   });
 
+  it('switches the main image and ignores the choice when the product has other images', () => {
+    const imagem = (id: string) => ({ id, url: `/${id}.webp`, miniaturaUrl: `/${id}-mini.webp` });
+    const page = fixture.nativeElement as HTMLElement;
+    const principal = () => page.querySelector('.imagem-produto-principal img')?.getAttribute('src');
+    expect(principal()).toBe('/pao.jpg');
+
+    produtos.next([{ ...produto, imagens: [imagem('i1'), imagem('i2')] }]);
+    fixture.detectChanges();
+    expect(principal()).toBe('/i1.webp');
+    const miniaturas = page.querySelectorAll<HTMLButtonElement>('.miniatura');
+    expect(miniaturas).toHaveLength(2);
+    miniaturas[1].click();
+    fixture.detectChanges();
+    expect(principal()).toBe('/i2.webp');
+    expect(miniaturas[1].getAttribute('aria-pressed')).toBe('true');
+
+    produtos.next([{ ...produto, imagens: [imagem('i3')] }]);
+    fixture.detectChanges();
+    expect(principal()).toBe('/i3.webp');
+  });
+
   it('adds the product to the cart and shows a success toast', () => {
     fixture.nativeElement.querySelector('.botao-carrinho')!.click();
 
@@ -142,7 +170,7 @@ describe('ProdutoComponent', () => {
   });
 
   it('does not add the product again and explains that quantity changes happen in the cart', () => {
-    adicionarAoCarrinho.and.returnValue(false);
+    adicionarAoCarrinho.mockReturnValue(false);
 
     fixture.nativeElement.querySelector('.botao-carrinho')!.click();
 
@@ -155,7 +183,7 @@ describe('ProdutoComponent', () => {
 
   it('adds the product before navigating to the cart when buying now', async () => {
     const router = TestBed.inject(Router);
-    const navegar = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+    const navegar = vi.spyOn(router, 'navigate').mockReturnValue(Promise.resolve(true));
 
     fixture.nativeElement.querySelector('.botao-comprar')!.click();
     await fixture.whenStable();

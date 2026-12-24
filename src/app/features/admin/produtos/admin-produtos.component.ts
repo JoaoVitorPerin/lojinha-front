@@ -8,9 +8,8 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { finalize, forkJoin } from 'rxjs';
+import { concat, finalize, forkJoin, switchMap, tap, toArray } from 'rxjs';
 import { TenantService } from '../../../core/tenant/tenant.service';
-import { validarUrlImagem } from '../../../core/validation/url-imagem';
 import { Categoria } from '../../../models/categoria.model';
 import { Produto } from '../../../models/produto.model';
 import { NotificacaoService } from '../../../shared/notificacao.service';
@@ -19,7 +18,19 @@ import { AdminCategoriaService } from '../categorias/admin-categoria.service';
 import { AdminProdutoService, DadosProduto } from './admin-produto.service';
 import { formatarPreco, lerPrecoEmCentavos } from './preco';
 
-type CampoProduto = 'nome' | 'preco' | 'precoDesconto' | 'imagemUrl';
+type CampoProduto = 'nome' | 'preco' | 'precoDesconto';
+
+interface ImagemFormulario {
+  /** Endereço exibido na prévia; também identifica a imagem na lista. */
+  previa: string;
+  /** Ausente enquanto a imagem não foi enviada à API. */
+  id?: string;
+  arquivo?: File;
+}
+
+const MAXIMO_IMAGENS = 8;
+const TAMANHO_MAXIMO_IMAGEM = 10 * 1024 * 1024;
+const TIPOS_IMAGEM = ['image/jpeg', 'image/png', 'image/webp'];
 
 function validarPreco(controle: AbstractControl<string>): ValidationErrors | null {
   const valor = controle.value.trim();
@@ -52,6 +63,10 @@ export class AdminProdutosComponent {
   /** Produto aberto no formulário: 'novo' para cadastro ou null quando a lista está visível. */
   protected readonly editando = signal<Produto | 'novo' | null>(null);
   protected readonly salvando = signal(false);
+  /** Imagens do formulário, na ordem de exibição; a primeira é a principal. */
+  protected readonly imagens = signal<ImagemFormulario[]>([]);
+  protected readonly maximoImagens = MAXIMO_IMAGENS;
+  protected readonly tiposImagem = TIPOS_IMAGEM.join(',');
 
   protected readonly formulario = inject(FormBuilder).nonNullable.group(
     {
@@ -60,7 +75,6 @@ export class AdminProdutosComponent {
       descricao: ['', [Validators.maxLength(2000)]],
       preco: ['', [Validators.required, validarPreco]],
       precoDesconto: ['', [validarPreco]],
-      imagemUrl: ['', [Validators.maxLength(500), validarUrlImagem]],
       ativo: [true],
     },
     { validators: validarDesconto },
@@ -68,6 +82,7 @@ export class AdminProdutosComponent {
 
   constructor() {
     afterNextRender(() => this.carregar());
+    this.destroyRef.onDestroy(() => this.trocarImagens([]));
   }
 
   protected carregar(): void {
@@ -104,29 +119,73 @@ export class AdminProdutosComponent {
         dados?.precoDescontoCentavos !== undefined
           ? formatarPreco(dados.precoDescontoCentavos)
           : '',
-      imagemUrl: dados?.imagemUrl ?? '',
       ativo: dados?.ativo ?? true,
     });
+    this.trocarImagens(
+      dados?.imagens?.map(({ id, miniaturaUrl }) => ({ id, previa: miniaturaUrl })) ?? [],
+    );
     this.editando.set(produto);
+  }
+
+  protected fecharFormulario(): void {
+    this.editando.set(null);
+    this.trocarImagens([]);
+  }
+
+  protected adicionarImagens(campo: HTMLInputElement): void {
+    const arquivos = [...(campo.files ?? [])];
+    // Permite escolher de novo um arquivo que acabou de ser removido.
+    campo.value = '';
+
+    const aceitos = arquivos.filter(
+      ({ type, size }) => TIPOS_IMAGEM.includes(type) && size > 0 && size <= TAMANHO_MAXIMO_IMAGEM,
+    );
+    if (aceitos.length < arquivos.length) {
+      this.notificacoes.erro('Use imagens JPG, PNG ou WebP de até 10 MB.', 'Imagens');
+    }
+
+    const vagas = MAXIMO_IMAGENS - this.imagens().length;
+    if (aceitos.length > vagas) {
+      this.notificacoes.erro(`O produto pode ter até ${MAXIMO_IMAGENS} imagens.`, 'Imagens');
+    }
+
+    const novas = aceitos
+      .slice(0, vagas)
+      .map((arquivo) => ({ arquivo, previa: URL.createObjectURL(arquivo) }));
+    this.imagens.update((imagens) => [...imagens, ...novas]);
+  }
+
+  protected removerImagem(imagem: ImagemFormulario): void {
+    this.trocarImagens(this.imagens().filter(({ previa }) => previa !== imagem.previa));
+  }
+
+  protected tornarPrincipal(imagem: ImagemFormulario): void {
+    this.trocarImagens([
+      imagem,
+      ...this.imagens().filter(({ previa }) => previa !== imagem.previa),
+    ]);
   }
 
   protected salvar(): void {
     this.formulario.markAllAsTouched();
     const produto = this.editando();
-    const { nome, categoriaId, descricao, preco, precoDesconto, imagemUrl, ativo } =
+    const { nome, categoriaId, descricao, preco, precoDesconto, ativo } =
       this.formulario.getRawValue();
     const precoCentavos = lerPrecoEmCentavos(preco);
     if (this.formulario.invalid || precoCentavos === null || !produto) return;
 
-    this.enviar(produto, {
-      nome: nome.trim(),
-      categoriaId: categoriaId || null,
-      descricao: descricao.trim() || null,
-      precoCentavos,
-      precoDescontoCentavos: lerPrecoEmCentavos(precoDesconto),
-      imagemUrl: imagemUrl.trim() || null,
-      ativo,
-    });
+    this.enviar(
+      produto,
+      {
+        nome: nome.trim(),
+        categoriaId: categoriaId || null,
+        descricao: descricao.trim() || null,
+        precoCentavos,
+        precoDescontoCentavos: lerPrecoEmCentavos(precoDesconto),
+        ativo,
+      },
+      true,
+    );
   }
 
   protected alternarAtivo(produto: Produto): void {
@@ -136,34 +195,68 @@ export class AdminProdutosComponent {
       descricao: produto.descricao ?? null,
       precoCentavos: produto.precoCentavos,
       precoDescontoCentavos: produto.precoDescontoCentavos ?? null,
-      imagemUrl: produto.imagemUrl ?? null,
       ativo: !produto.ativo,
     });
   }
 
   protected nomeCategoria(produto: Produto): string {
-    return (
-      this.categorias().find(({ id }) => id === produto.categoriaId)?.nome ?? 'Sem categoria'
-    );
+    return this.categorias().find(({ id }) => id === produto.categoriaId)?.nome ?? 'Sem categoria';
   }
 
   protected campoInvalido(campo: CampoProduto): boolean {
     const controle = this.formulario.controls[campo];
     const invalido =
-      controle.invalid ||
-      (campo === 'precoDesconto' && this.formulario.hasError('descontoMaior'));
+      controle.invalid || (campo === 'precoDesconto' && this.formulario.hasError('descontoMaior'));
     return invalido && (controle.touched || controle.dirty);
   }
 
-  private enviar(produto: Produto | 'novo', dados: DadosProduto): void {
+  /** Substitui a lista e libera a memória das prévias que saíram dela. */
+  private trocarImagens(novas: ImagemFormulario[]): void {
+    const mantidas = new Set(novas.map(({ previa }) => previa));
+    for (const { arquivo, previa } of this.imagens()) {
+      if (arquivo && !mantidas.has(previa)) URL.revokeObjectURL(previa);
+    }
+    this.imagens.set(novas);
+  }
+
+  /** Envia as imagens novas e guarda seus IDs, para não reenviá-las se algo falhar depois. */
+  private enviarImagensPendentes(slug: string) {
+    const envios = this.imagens().flatMap(({ id, arquivo, previa }) =>
+      id || !arquivo
+        ? []
+        : [
+            this.produtoService
+              .enviarImagem(slug, arquivo)
+              .pipe(
+                tap((enviada) =>
+                  this.imagens.update((imagens) =>
+                    imagens.map((atual) =>
+                      atual.previa === previa ? { ...atual, id: enviada.id } : atual,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+    );
+    return concat(...envios).pipe(toArray());
+  }
+
+  private enviar(produto: Produto | 'novo', dados: DadosProduto, comImagens = false): void {
     const slug = this.tenant.slug();
     if (!slug || this.salvando()) return;
 
     this.salvando.set(true);
-    const requisicao =
+    const gravar = (corpo: DadosProduto) =>
       produto === 'novo'
-        ? this.produtoService.criar(slug, dados)
-        : this.produtoService.atualizar(slug, produto.id, dados);
+        ? this.produtoService.criar(slug, corpo)
+        : this.produtoService.atualizar(slug, produto.id, corpo);
+    const requisicao = comImagens
+      ? this.enviarImagensPendentes(slug).pipe(
+          switchMap(() =>
+            gravar({ ...dados, imagemIds: this.imagens().flatMap(({ id }) => id ?? []) }),
+          ),
+        )
+      : gravar(dados);
     requisicao
       .pipe(
         takeUntilDestroyed(this.destroyRef),
@@ -176,7 +269,7 @@ export class AdminProdutosComponent {
               ? [salvo, ...produtos]
               : produtos.map((atual) => (atual.id === salvo.id ? salvo : atual)),
           );
-          this.editando.set(null);
+          this.fecharFormulario();
           this.notificacoes.sucesso(
             salvo.ativo
               ? `"${salvo.nome}" está visível na loja.`

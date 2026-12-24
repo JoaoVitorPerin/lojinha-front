@@ -14,22 +14,23 @@
                     <div class="produto-conteudo">
                         <div class="galeria-produto">
                             <div class="miniaturas-produto">
-                                @if (produto.imagemUrl; as imagemUrl) {
+                                @for (imagem of imagens(); track imagem.id) {
                                     <button
-                                        class="miniatura selecionada"
+                                        class="miniatura"
                                         type="button"
-                                        aria-label="Exibir imagem do produto"
-                                        aria-pressed="true"
-                                        (click)="selecionarImagem(imagemUrl)"
+                                        [class.selecionada]="imagem.id === imagemPrincipal()?.id"
+                                        [attr.aria-label]="'Exibir imagem ' + ($index + 1) + ' do produto'"
+                                        [attr.aria-pressed]="imagem.id === imagemPrincipal()?.id"
+                                        (click)="selecionarImagem(imagem)"
                                     >
-                                        <img [src]="imagemUrl" [alt]="produto.nome" loading="lazy">
+                                        <img [src]="imagem.miniaturaUrl" alt="" loading="lazy">
                                     </button>
                                 }
                             </div>
 
                             <div class="imagem-produto-principal">
-                                @if (imagemPrincipal(); as imagemUrl) {
-                                    <img [src]="imagemUrl" [alt]="produto.nome" fetchpriority="high">
+                                @if (imagemPrincipal(); as imagem) {
+                                    <img [src]="imagem.url" [alt]="produto.nome" fetchpriority="high">
                                 } @else {
                                     <span class="pi pi-image imagem-placeholder" aria-hidden="true"></span>
                                     <span class="sr-only">Imagem indisponível</span>

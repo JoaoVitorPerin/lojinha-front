@@ -2,8 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { API_BASE_URL } from '../../../core/auth/auth.service';
-import { Produto } from '../../../models/produto.model';
-import { produtoDaApi, produtosDaApi } from '../../catalogo/produto-api';
+import { ImagemProduto, Produto } from '../../../models/produto.model';
+import { imagemDaApi, produtoDaApi, produtosDaApi } from '../../catalogo/produto-api';
 
 export interface DadosProduto {
   nome: string;
@@ -11,7 +11,8 @@ export interface DadosProduto {
   descricao: string | null;
   precoCentavos: number;
   precoDescontoCentavos: number | null;
-  imagemUrl: string | null;
+  /** Imagens na ordem de exibição; sem o campo, a API mantém as atuais. */
+  imagemIds?: string[];
   ativo: boolean;
 }
 
@@ -32,6 +33,13 @@ export class AdminProdutoService {
     return this.http
       .put<unknown>(`${this.url(slug)}/${encodeURIComponent(id)}`, dados)
       .pipe(map(produtoDaApi));
+  }
+
+  /** Envia uma imagem; a API a apaga se ela não for usada ao salvar um produto. */
+  enviarImagem(slug: string, arquivo: File): Observable<ImagemProduto> {
+    const corpo = new FormData();
+    corpo.append('arquivo', arquivo);
+    return this.http.post<unknown>(`${this.url(slug)}/images`, corpo).pipe(map(imagemDaApi));
   }
 
   private url(slug: string): string {

@@ -47,6 +47,17 @@ describe('ProdutoService', () => {
     expect(erro).not.toHaveBeenCalled();
   });
 
+  it('reads the product images in the received order', () => {
+    const imagens = [
+      { id: 'i2', url: 'https://x/i2.webp', miniaturaUrl: 'https://x/i2-mini.webp' },
+      { id: 'i1', url: 'https://x/i1.webp', miniaturaUrl: 'https://x/i1-mini.webp' },
+    ];
+    http
+      .expectOne(URL)
+      .flush([{ id: 'v1', lojaId: 'l2', nome: 'V', precoCentavos: 100, imagens, ativo: true }]);
+    expect(produtos?.[0].imagens).toEqual(imagens);
+  });
+
   it.each([
     ['the API fails', null, 500],
     ['a price is not an integer', [{ id: 'v', lojaId: 'l', nome: 'V', precoCentavos: 1.5, ativo: true }], 200],

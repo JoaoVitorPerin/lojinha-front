@@ -69,21 +69,54 @@
       </div>
 
       <div class="campo campo-largo">
-        <label for="imagem">Endereço da imagem</label>
-        <input
-          id="imagem"
-          type="text"
-          formControlName="imagemUrl"
-          inputmode="url"
-          maxlength="500"
-          placeholder="https://..."
-          [attr.aria-invalid]="campoInvalido('imagemUrl')"
-        />
-        @if (campoInvalido('imagemUrl')) {
-          <small class="erro">Use um endereço que comece com https:// ou com /.</small>
-        } @else if (formulario.controls.imagemUrl.value.trim(); as imagemUrl) {
-          <img class="previa-imagem" [src]="imagemUrl" alt="Prévia da imagem do produto" />
+        <label for="imagens">Imagens</label>
+        @if (imagens().length) {
+          <ul class="imagens-formulario">
+            @for (imagem of imagens(); track imagem.previa; let primeira = $first; let i = $index) {
+              <li>
+                <img [src]="imagem.previa" [alt]="'Imagem ' + (i + 1) + ' do produto'" />
+                @if (primeira) {
+                  <strong>Principal</strong>
+                } @else {
+                  <button
+                    type="button"
+                    [disabled]="salvando()"
+                    [attr.aria-label]="'Tornar a imagem ' + (i + 1) + ' a principal'"
+                    (click)="tornarPrincipal(imagem)"
+                  >
+                    Tornar principal
+                  </button>
+                }
+                <button
+                  type="button"
+                  [disabled]="salvando()"
+                  [attr.aria-label]="'Remover a imagem ' + (i + 1)"
+                  (click)="removerImagem(imagem)"
+                >
+                  Remover
+                </button>
+              </li>
+            }
+          </ul>
+        } @else if (produto !== 'novo' && produto.imagemUrl) {
+          <div class="imagens-formulario">
+            <img [src]="produto.imagemUrl" alt="Imagem atual do produto" />
+          </div>
+          <small>Esta imagem vem de outro site e será substituída pelas que você enviar.</small>
         }
+        <input
+          #arquivos
+          id="imagens"
+          type="file"
+          multiple
+          [accept]="tiposImagem"
+          [disabled]="salvando() || imagens().length >= maximoImagens"
+          (change)="adicionarImagens(arquivos)"
+        />
+        <small>
+          Até {{ maximoImagens }} imagens JPG, PNG ou WebP, de até 10 MB cada. Elas são otimizadas
+          ao salvar.
+        </small>
       </div>
     </div>
 
@@ -97,7 +130,7 @@
         class="botao-secundario"
         type="button"
         [disabled]="salvando()"
-        (click)="editando.set(null)"
+        (click)="fecharFormulario()"
       >
         Cancelar
       </button>

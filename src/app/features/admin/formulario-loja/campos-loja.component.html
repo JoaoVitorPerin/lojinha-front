@@ -40,37 +40,46 @@
     <h2 id="titulo-aparencia">Aparência</h2>
     <div class="campos">
       <div class="campo">
-        <label for="logo">Endereço do logo</label>
-        <input
-          id="logo"
-          type="text"
-          formControlName="logoUrl"
-          inputmode="url"
-          maxlength="500"
-          placeholder="https://..."
-          [attr.aria-invalid]="campoInvalido('logoUrl')"
-        />
-        @if (campoInvalido('logoUrl')) {
-          <small class="erro">Use um endereço que comece com https:// ou com /.</small>
-        } @else {
-          <small>Sem logo, a loja mostra o nome no topo.</small>
+        <label for="logo">Logo</label>
+        @if (formulario().controls.logo.value.url; as url) {
+          <span class="previa-imagem previa-logo"
+            [style.background-color]="formulario().controls.primaria.value">
+            <img [src]="url" alt="" />
+          </span>
         }
+        <input
+          #arquivoLogo
+          id="logo"
+          type="file"
+          [accept]="aceitaImagens"
+          aria-describedby="dica-logo"
+          (change)="escolher('logo', arquivoLogo)"
+        />
+        @if (formulario().controls.logo.value.url) {
+          <button class="remover-imagem" type="button" (click)="remover('logo')">Remover logo</button>
+        }
+        <small id="dica-logo">JPG, PNG ou WebP de até 10 MB; de preferência PNG com fundo transparente. Sem logo, a loja mostra o nome no topo.</small>
       </div>
 
       <div class="campo">
-        <label for="favicon">Endereço do ícone da aba (favicon)</label>
-        <input
-          id="favicon"
-          type="text"
-          formControlName="faviconUrl"
-          inputmode="url"
-          maxlength="500"
-          placeholder="https://..."
-          [attr.aria-invalid]="campoInvalido('faviconUrl')"
-        />
-        @if (campoInvalido('faviconUrl')) {
-          <small class="erro">Use um endereço que comece com https:// ou com /.</small>
+        <label for="favicon">Ícone da aba (favicon)</label>
+        @if (formulario().controls.favicon.value.url; as url) {
+          <span class="previa-imagem previa-favicon">
+            <img [src]="url" alt="" />
+          </span>
         }
+        <input
+          #arquivoFavicon
+          id="favicon"
+          type="file"
+          [accept]="aceitaImagens"
+          aria-describedby="dica-favicon"
+          (change)="escolher('favicon', arquivoFavicon)"
+        />
+        @if (formulario().controls.favicon.value.url) {
+          <button class="remover-imagem" type="button" (click)="remover('favicon')">Remover favicon</button>
+        }
+        <small id="dica-favicon">JPG, PNG ou WebP, de preferência quadrado. Aparece na aba do navegador.</small>
       </div>
     </div>
 

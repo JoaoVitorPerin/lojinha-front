@@ -9,9 +9,10 @@ import { AdminSessaoService } from './admin-sessao.service';
 import { CamposLojaComponent } from './formulario-loja/campos-loja.component';
 import {
   criarFormularioLoja,
-  dadosDoFormularioLoja,
   preencherFormularioLoja,
+  salvarComImagens,
 } from './formulario-loja/formulario-loja';
+import { AdminProdutoService } from './produtos/admin-produto.service';
 
 @Component({
   selector: 'app-admin',
@@ -23,6 +24,7 @@ export class AdminComponent {
   private readonly tenant = inject(TenantService);
   private readonly sessao = inject(AdminSessaoService);
   private readonly adminLoja = inject(AdminLojaService);
+  private readonly adminProduto = inject(AdminProdutoService);
   private readonly notificacoes = inject(NotificacaoService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -65,8 +67,11 @@ export class AdminComponent {
     if (this.formulario.invalid || this.salvando() || !slug) return;
 
     this.salvando.set(true);
-    this.adminLoja
-      .salvar(slug, dadosDoFormularioLoja(this.formulario))
+    salvarComImagens(
+      this.formulario,
+      (arquivo) => this.adminProduto.enviarImagem(slug, arquivo),
+      (dados) => this.adminLoja.salvar(slug, dados),
+    )
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.salvando.set(false)),

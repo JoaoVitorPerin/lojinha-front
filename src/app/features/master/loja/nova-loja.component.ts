@@ -3,11 +3,13 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { Observable, catchError, finalize, map, of, switchMap } from 'rxjs';
 import { CamposLojaComponent } from '../../admin/formulario-loja/campos-loja.component';
 import {
   criarFormularioLoja,
   dadosDoFormularioLoja,
+  salvarComImagens,
+  temImagemNova,
 } from '../../admin/formulario-loja/formulario-loja';
 import { AcessoPainel, MasterLojasService } from '../master-lojas.service';
 import { MasterSessaoService } from '../master-sessao.service';
@@ -42,6 +44,8 @@ export class NovaLojaComponent {
   protected readonly criada = signal<{ id: string; slug: string; acesso: AcessoPainel } | null>(
     null,
   );
+  /** A loja foi criada, mas o logo ou o favicon não. */
+  protected readonly imagensFalharam = signal(false);
   protected readonly formulario = this.fb.nonNullable.group({
     loja: criarFormularioLoja(this.fb),
     slug: ['', [Validators.required, Validators.pattern(SLUG_VALIDO)]],
@@ -76,6 +80,8 @@ export class NovaLojaComponent {
         donoEmail: donoEmail.value.trim(),
       })
       .pipe(
+        // As imagens pertencem a uma loja, então só podem ser enviadas depois de criá-la.
+        switchMap((criada) => this.enviarImagens(criada.id).pipe(map(() => criada))),
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.salvando.set(false)),
       )
@@ -84,5 +90,22 @@ export class NovaLojaComponent {
         error: (erro: unknown) =>
           this.sessao.tratarErro(erro, 'Não foi possível cadastrar a loja.'),
       });
+  }
+
+  /** Uma falha aqui não pode esconder a senha do dono, que só aparece uma vez. */
+  private enviarImagens(id: string): Observable<unknown> {
+    const { loja } = this.formulario.controls;
+    if (!temImagemNova(loja)) return of(null);
+    return salvarComImagens(
+      loja,
+      (arquivo) => this.lojas.enviarImagem(id, arquivo),
+      (dados) => this.lojas.salvar(id, dados),
+    ).pipe(
+      catchError((erro: unknown) => {
+        console.error('A loja foi criada, mas não foi possível enviar as imagens.', erro);
+        this.imagensFalharam.set(true);
+        return of(null);
+      }),
+    );
   }
 }

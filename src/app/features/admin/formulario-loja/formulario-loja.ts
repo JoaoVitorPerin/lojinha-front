@@ -1,13 +1,26 @@
 import { AbstractControl, FormBuilder, ValidationErrors, Validators } from '@angular/forms';
-import { validarUrlImagem } from '../../../core/validation/url-imagem';
+import { Observable, concat, defer, last, of, switchMap, tap } from 'rxjs';
 import { Loja, TemaLoja } from '../../../models/loja.model';
+import { ImagemProduto } from '../../../models/produto.model';
 
 export interface DadosLoja {
   nome: string;
   whatsapp: string;
   logoUrl: string | null;
   faviconUrl: string | null;
+  /** Imagens recém-enviadas; a API as usa no lugar dos endereços. */
+  logoImagemId: string | null;
+  faviconImagemId: string | null;
   tema: TemaLoja;
+}
+
+export interface ImagemLoja {
+  /** Endereço salvo na loja ou prévia local do arquivo escolhido; vazio quando não há imagem. */
+  url: string;
+  /** Só enquanto a imagem escolhida não foi salva na loja. */
+  arquivo?: File;
+  /** Preenchido depois do envio à API. */
+  id?: string;
 }
 
 export type FormularioLoja = ReturnType<typeof criarFormularioLoja>;
@@ -29,8 +42,8 @@ export function criarFormularioLoja(fb: FormBuilder) {
   return fb.nonNullable.group({
     nome: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(100)]],
     whatsapp: ['', [validarWhatsapp]],
-    logoUrl: ['', [Validators.maxLength(500), validarUrlImagem]],
-    faviconUrl: ['', [Validators.maxLength(500), validarUrlImagem]],
+    logo: fb.nonNullable.control<ImagemLoja>({ url: '' }),
+    favicon: fb.nonNullable.control<ImagemLoja>({ url: '' }),
     primaria: ['#0a58ca'],
     fundo: ['#ffffff'],
     texto: ['#222222'],
@@ -41,19 +54,53 @@ export function preencherFormularioLoja(formulario: FormularioLoja, loja: Loja):
   formulario.reset({
     nome: loja.nome,
     whatsapp: loja.whatsapp,
-    logoUrl: loja.logoUrl ?? '',
-    faviconUrl: loja.faviconUrl ?? '',
+    logo: { url: loja.logoUrl ?? '' },
+    favicon: { url: loja.faviconUrl ?? '' },
     ...loja.tema,
   });
 }
 
 export function dadosDoFormularioLoja(formulario: FormularioLoja): DadosLoja {
-  const { nome, whatsapp, logoUrl, faviconUrl, primaria, fundo, texto } = formulario.getRawValue();
+  const { nome, whatsapp, logo, favicon, primaria, fundo, texto } = formulario.getRawValue();
   return {
     nome: nome.trim(),
     whatsapp: normalizarWhatsapp(whatsapp),
-    logoUrl: logoUrl.trim() || null,
-    faviconUrl: faviconUrl.trim() || null,
+    logoUrl: enderecoSalvo(logo),
+    faviconUrl: enderecoSalvo(favicon),
+    logoImagemId: logo.id ?? null,
+    faviconImagemId: favicon.id ?? null,
     tema: { primaria, fundo, texto },
   };
+}
+
+/** A prévia de um arquivo só existe neste navegador e não pode ir para a API. */
+function enderecoSalvo({ url, arquivo }: ImagemLoja): string | null {
+  return arquivo ? null : url || null;
+}
+
+export function temImagemNova(formulario: FormularioLoja): boolean {
+  const { logo, favicon } = formulario.getRawValue();
+  return !!(logo.arquivo || favicon.arquivo);
+}
+
+/**
+ * Envia as imagens escolhidas e depois salva a loja. Os IDs ficam no formulário, para não
+ * reenviar os arquivos se algo falhar no caminho.
+ */
+export function salvarComImagens(
+  formulario: FormularioLoja,
+  enviar: (arquivo: File) => Observable<ImagemProduto>,
+  salvar: (dados: DadosLoja) => Observable<Loja>,
+): Observable<Loja> {
+  const { logo, favicon } = formulario.controls;
+  const envios = [logo, favicon].flatMap((controle) => {
+    const { arquivo, id } = controle.value;
+    return arquivo && !id
+      ? [enviar(arquivo).pipe(tap((imagem) => controle.setValue({ ...controle.value, id: imagem.id })))]
+      : [];
+  });
+  return concat(...envios, of(null)).pipe(
+    last(),
+    switchMap(() => defer(() => salvar(dadosDoFormularioLoja(formulario)))),
+  );
 }

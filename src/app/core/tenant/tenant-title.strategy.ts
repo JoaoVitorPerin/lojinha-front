@@ -28,6 +28,8 @@ export class TenantTitleStrategy extends TitleStrategy {
 
     const href = faviconUrl ?? '/favicon.ico';
     favicon.href = href;
-    favicon.type = /\.svg(?:$|[?#])/i.test(href) ? 'image/svg+xml' : 'image/x-icon';
+    const extensao = /\.(svg|webp)(?:$|[?#])/i.exec(href)?.[1].toLowerCase();
+    favicon.type =
+      extensao === 'svg' ? 'image/svg+xml' : extensao === 'webp' ? 'image/webp' : 'image/x-icon';
   }
 }

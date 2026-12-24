@@ -6,6 +6,15 @@
     >, ainda sem produtos.
   </p>
   <app-acesso-gerado [lojaSlug]="criada.slug" [acesso]="criada.acesso"></app-acesso-gerado>
+  @if (imagensFalharam()) {
+    <section class="cartao" role="alert">
+      <p>
+        A loja foi criada, mas não foi possível enviar o logo ou o favicon. Depois de copiar a
+        senha acima, <a [routerLink]="['/master/lojas', criada.id]">edite a loja</a> para tentar de
+        novo.
+      </p>
+    </section>
+  }
   <a routerLink="/master">Voltar para as lojas</a>
 } @else {
   <h1>Nova loja</h1>

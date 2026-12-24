@@ -1,0 +1,37 @@
+.previa-imagem {
+  display: grid;
+  box-sizing: border-box;
+  width: fit-content;
+  place-items: center;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  padding: 0.6rem;
+}
+
+// Mesmo limite e mesma cor de fundo do topo da loja.
+.previa-logo img {
+  display: block;
+  width: 160px;
+  height: 56px;
+  object-fit: contain;
+}
+
+.previa-favicon img {
+  display: block;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+.remover-imagem {
+  align-self: flex-start;
+  min-height: 36px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #b42318;
+  font: inherit;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  cursor: pointer;
+}

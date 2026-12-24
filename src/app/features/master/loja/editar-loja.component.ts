@@ -8,8 +8,8 @@ import { NotificacaoService } from '../../../shared/notificacao.service';
 import { CamposLojaComponent } from '../../admin/formulario-loja/campos-loja.component';
 import {
   criarFormularioLoja,
-  dadosDoFormularioLoja,
   preencherFormularioLoja,
+  salvarComImagens,
 } from '../../admin/formulario-loja/formulario-loja';
 import { AcessoPainel, Administrador, MasterLojasService } from '../master-lojas.service';
 import { MasterSessaoService } from '../master-sessao.service';
@@ -68,8 +68,11 @@ export class EditarLojaComponent {
     if (this.formulario.invalid || this.salvando()) return;
 
     this.salvando.set(true);
-    this.lojas
-      .salvar(this.id, dadosDoFormularioLoja(this.formulario))
+    salvarComImagens(
+      this.formulario,
+      (arquivo) => this.lojas.enviarImagem(this.id, arquivo),
+      (dados) => this.lojas.salvar(this.id, dados),
+    )
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.salvando.set(false)),

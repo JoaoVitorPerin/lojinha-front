@@ -18,6 +18,8 @@ describe('Lojas no painel master', () => {
 
   beforeEach(() => {
     notificacoes.erro.mockReset();
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:previa');
+    vi.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined);
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -93,6 +95,29 @@ describe('Lojas no painel master', () => {
     expect(pagina.querySelector('pre')?.textContent).toMatch(
       /\/loja-nova\/admin\/login\nE-mail: ana@x\.com\nSenha: Gerada234$/,
     );
+  });
+
+  it('still shows the password when the logo upload fails', async () => {
+    await abrir(NovaLojaComponent);
+    preencher('nome', 'Loja');
+    preencher('whatsapp', '41988887777');
+    preencher('dono-nome', 'Ana');
+    preencher('dono-email', 'ana@x.com');
+    const logo = new File(['x'], 'logo.png', { type: 'image/png' });
+    Object.defineProperty(campo('logo'), 'files', { value: [logo] });
+    campo('logo').dispatchEvent(new Event('change'));
+    submeter();
+    const criacao = http.expectOne(API);
+    expect(criacao.request.body).toMatchObject({ logoUrl: null, logoImagemId: null });
+    criacao.flush({
+      id: 'l9',
+      slug: 'loja',
+      acesso: { email: 'ana@x.com', senha: 'Gerada234', contaNova: true },
+    });
+    http.expectOne(`${API}/l9/images`).flush(null, { status: 502, statusText: 'x' });
+    fixture.detectChanges();
+    expect(pagina.querySelector('pre')?.textContent).toContain('Gerada234');
+    expect(pagina.querySelector('[role="alert"] a')?.getAttribute('href')).toBe('/master/lojas/l9');
   });
 
   it('keeps the form when the address is already taken', async () => {

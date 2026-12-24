@@ -5,7 +5,9 @@ import { API_BASE_URL } from '../../core/auth/auth.service';
 import { MasterAuthService } from '../../core/auth/master-auth.service';
 import { lojaDaApi } from '../../core/tenant/loja-api';
 import { Loja } from '../../models/loja.model';
+import { ImagemProduto } from '../../models/produto.model';
 import { DadosLoja } from '../admin/formulario-loja/formulario-loja';
+import { imagemDaApi } from '../catalogo/produto-api';
 
 export interface LojaMaster {
   id: string;
@@ -114,6 +116,15 @@ export class MasterLojasService {
     return this.http
       .put<unknown>(this.urlLoja(id), dados, { headers: this.auth.cabecalhos() })
       .pipe(map(lojaDaApi));
+  }
+
+  /** Envia um logo ou favicon; a API o apaga se ele não for usado ao salvar a loja. */
+  enviarImagem(id: string, arquivo: File): Observable<ImagemProduto> {
+    const corpo = new FormData();
+    corpo.append('arquivo', arquivo);
+    return this.http
+      .post<unknown>(`${this.urlLoja(id)}/images`, corpo, { headers: this.auth.cabecalhos() })
+      .pipe(map(imagemDaApi));
   }
 
   /** Dá acesso ao painel ou, se o e-mail já tiver conta na loja, gera uma senha nova. */

@@ -27,6 +27,8 @@ describe('AdminComponent', () => {
   beforeEach(async () => {
     notificacoes.sucesso.mockReset();
     notificacoes.erro.mockReset();
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:previa');
+    vi.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined);
     sessionStorage.setItem(
       'admin-session:padaria-do-ze',
       JSON.stringify({
@@ -57,6 +59,7 @@ describe('AdminComponent', () => {
   afterEach(() => {
     http.verify();
     sessionStorage.clear();
+    vi.restoreAllMocks();
   });
 
   function carregarFormulario(): void {
@@ -89,6 +92,8 @@ describe('AdminComponent', () => {
       whatsapp: '5541988887777',
       logoUrl: null,
       faviconUrl: null,
+      logoImagemId: null,
+      faviconImagemId: null,
       tema: lojaApi.tema,
     });
     requisicao.flush({ ...lojaApi, nome: 'Padaria Nova' });
@@ -97,10 +102,57 @@ describe('AdminComponent', () => {
     expect(notificacoes.sucesso).toHaveBeenCalled();
   });
 
+  function escolher(id: string, arquivo: File): void {
+    const input = fixture.nativeElement.querySelector(`#${id}`) as HTMLInputElement;
+    Object.defineProperty(input, 'files', { value: [arquivo], configurable: true });
+    input.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+  }
+
+  it('uploads the logo only when saving and does not resend it after a failure', () => {
+    carregarFormulario();
+    escolher('logo', new File(['x'], 'logo.png', { type: 'image/png' }));
+    http.expectNone(`${API}/admin/products/images`);
+
+    submeter();
+    http
+      .expectOne(`${API}/admin/products/images`)
+      .flush({ id: 'img1', url: 'https://s/img1.webp', miniaturaUrl: 'https://s/img1-mini.webp' });
+    const falha = http.expectOne(`${API}/admin/store`);
+    expect(falha.request.body).toMatchObject({ logoUrl: null, logoImagemId: 'img1' });
+    falha.flush(null, { status: 500, statusText: 'Erro' });
+
+    submeter();
+    http.expectNone(`${API}/admin/products/images`);
+    http
+      .expectOne(`${API}/admin/store`)
+      .flush({ ...lojaApi, logoUrl: 'https://s/img1-mini.webp' });
+    fixture.detectChanges();
+
+    submeter();
+    const semTroca = http.expectOne(`${API}/admin/store`);
+    expect(semTroca.request.body).toMatchObject({
+      logoUrl: 'https://s/img1-mini.webp',
+      logoImagemId: null,
+    });
+    semTroca.flush(lojaApi);
+  });
+
+  it('refuses files that are not images and lets the logo be removed', () => {
+    carregarFormulario();
+    escolher('logo', new File(['x'], 'logo.svg', { type: 'image/svg+xml' }));
+    expect(notificacoes.erro).toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('.previa-logo')).toBeNull();
+
+    escolher('logo', new File(['x'], 'logo.png', { type: 'image/png' }));
+    expect(fixture.nativeElement.querySelector('.previa-logo')).toBeTruthy();
+    fixture.nativeElement.querySelector('.remover-imagem').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.previa-logo')).toBeNull();
+  });
+
   it.each([
     ['whatsapp', '123'],
-    ['logo', 'javascript:alert(1)'],
-    ['logo', '//exemplo.com/logo.png'],
     ['nome', '   '],
   ])('does not save when %s is "%s"', (campo, valor) => {
     carregarFormulario();

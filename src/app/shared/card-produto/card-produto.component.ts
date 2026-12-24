@@ -25,8 +25,14 @@ export class CardProdutoComponent {
     this.carrinho.itens().some((item) => item.produtoId === this.produto().id),
   );
   /** Falso também quando a lista não informa os tamanhos, como na busca. */
-  protected readonly esgotado = computed(
-    () => this.produto().tamanhos?.every(({ quantidade }) => quantidade === 0) ?? false,
+  protected readonly esgotado = computed(() => {
+    const { isVestuario, tamanhos, estoque } = this.produto();
+    if (!isVestuario) return estoque === 0;
+    return tamanhos?.every(({ quantidade }) => quantidade === 0) ?? false;
+  });
+  /** Vestuário e produto esgotado levam à página do produto; o que já está no carrinho pode sair. */
+  protected readonly mostrarLink = computed(
+    () => this.produto().isVestuario || (this.esgotado() && !this.produtoNoCarrinho()),
   );
   protected readonly animandoAcao = signal(false);
   private readonly notificacoes = inject(NotificacaoService);

@@ -24,7 +24,7 @@ import {
 } from './tamanhos/tamanhos-produto.component';
 import { formatarPreco, lerPrecoEmCentavos } from './preco';
 
-type CampoProduto = 'nome' | 'preco' | 'precoDesconto';
+type CampoProduto = 'nome' | 'preco' | 'precoDesconto' | 'estoque';
 
 interface ImagemFormulario {
   /** Endereço exibido na prévia; também identifica a imagem na lista. */
@@ -45,6 +45,12 @@ function validarDesconto(formulario: AbstractControl): ValidationErrors | null {
   const preco = lerPrecoEmCentavos(formulario.get('preco')?.value ?? '');
   const desconto = lerPrecoEmCentavos(formulario.get('precoDesconto')?.value ?? '');
   return preco !== null && desconto !== null && desconto >= preco ? { descontoMaior: true } : null;
+}
+
+/** O campo fica escondido no vestuário, então ali o seu conteúdo não pode impedir o envio. */
+function validarEstoque(formulario: AbstractControl): ValidationErrors | null {
+  const { isVestuario, estoque } = formulario.value as { isVestuario: boolean; estoque: string };
+  return isVestuario || /^\d{0,4}$/.test(estoque.trim()) ? null : { estoqueInvalido: true };
 }
 
 @Component({
@@ -84,8 +90,9 @@ export class AdminProdutosComponent {
       precoDesconto: ['', [validarPreco]],
       ativo: [true],
       isVestuario: [false],
+      estoque: [''],
     },
-    { validators: validarDesconto },
+    { validators: [validarDesconto, validarEstoque] },
   );
 
   constructor() {
@@ -129,6 +136,7 @@ export class AdminProdutosComponent {
           : '',
       ativo: dados?.ativo ?? true,
       isVestuario: dados?.isVestuario ?? false,
+      estoque: dados?.estoque?.toString() ?? '',
     });
     this.tamanhos.set(dados?.tamanhos ?? []);
     this.faltaTamanhos.set(false);
@@ -178,13 +186,15 @@ export class AdminProdutosComponent {
   protected salvar(): void {
     this.formulario.markAllAsTouched();
     const produto = this.editando();
-    const { nome, categoriaId, descricao, preco, precoDesconto, ativo, isVestuario } =
+    const { nome, categoriaId, descricao, preco, precoDesconto, ativo, isVestuario, estoque } =
       this.formulario.getRawValue();
     const precoCentavos = lerPrecoEmCentavos(preco);
     const tamanhos = isVestuario ? tamanhosPreenchidos(this.tamanhos()) : [];
     this.faltaTamanhos.set(!tamanhos);
     if (!tamanhos || this.formulario.invalid || precoCentavos === null || !produto) return;
 
+    const quantidade = isVestuario || !estoque.trim() ? null : Number(estoque);
+    const estoqueAnterior = produto === 'novo' ? undefined : produto.estoque;
     this.enviar(
       produto,
       {
@@ -195,7 +205,16 @@ export class AdminProdutosComponent {
         precoDescontoCentavos: lerPrecoEmCentavos(precoDesconto),
         ativo,
         isVestuario,
-        tamanhos,
+        tamanhos: tamanhos.map(({ nome, quantidade }) => {
+          const anterior = produto !== 'novo' && produto.tamanhos?.find((t) => t.nome === nome);
+          return {
+            nome,
+            quantidade,
+            ...(anterior && { quantidadeAnterior: anterior.quantidade }),
+          };
+        }),
+        estoque: quantidade,
+        ...(quantidade !== null && estoqueAnterior !== undefined && { estoqueAnterior }),
       },
       true,
     );
@@ -216,7 +235,11 @@ export class AdminProdutosComponent {
     return this.categorias().find(({ id }) => id === produto.categoriaId)?.nome ?? 'Sem categoria';
   }
 
-  protected resumoTamanhos({ tamanhos = [] }: Produto): string {
+  protected resumoEstoque({ isVestuario, tamanhos = [], estoque }: Produto): string {
+    if (!isVestuario) {
+      if (estoque === undefined) return 'Sem controle de estoque';
+      return estoque ? `${estoque} unidade(s)` : 'Esgotado';
+    }
     const unidades = tamanhos.reduce((soma, { quantidade }) => soma + quantidade, 0);
     return `${tamanhos.map(({ nome }) => nome).join(', ')} · ${unidades ? `${unidades} unidade(s)` : 'esgotado'}`;
   }
@@ -224,7 +247,9 @@ export class AdminProdutosComponent {
   protected campoInvalido(campo: CampoProduto): boolean {
     const controle = this.formulario.controls[campo];
     const invalido =
-      controle.invalid || (campo === 'precoDesconto' && this.formulario.hasError('descontoMaior'));
+      controle.invalid ||
+      (campo === 'precoDesconto' && this.formulario.hasError('descontoMaior')) ||
+      (campo === 'estoque' && this.formulario.hasError('estoqueInvalido'));
     return invalido && (controle.touched || controle.dirty);
   }
 

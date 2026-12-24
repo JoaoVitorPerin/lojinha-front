@@ -92,6 +92,7 @@ describe('AdminProdutosComponent', () => {
       ativo: true,
       isVestuario: false,
       tamanhos: [],
+      estoque: null,
     });
     requisicao.flush({ ...requisicao.request.body, id: 's1', lojaId: 'l1' });
     fixture.detectChanges();
@@ -260,5 +261,51 @@ describe('AdminProdutosComponent', () => {
       { nome: 'M', quantidade: 0 },
       { nome: '38/40', quantidade: 7 },
     ]);
+  });
+
+  it('tells the API the stock seen before the edit, to keep sales made meanwhile', () => {
+    carregarCategorias();
+    http
+      .expectOne(URL_PRODUTOS)
+      .flush([{ ...bolo, isVestuario: true, tamanhos: [{ nome: 'P', quantidade: 5 }] }]);
+    fixture.detectChanges();
+    clicar('Editar');
+    clicar('M');
+    const quantidades = elemento.querySelectorAll<HTMLInputElement>('[type="number"]');
+    quantidades[1].value = '2';
+    quantidades[1].dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    clicar('Salvar produto');
+
+    expect(http.expectOne(`${URL_PRODUTOS}/b1`).request.body.tamanhos).toEqual([
+      { nome: 'P', quantidade: 5, quantidadeAnterior: 5 },
+      { nome: 'M', quantidade: 2 },
+    ]);
+  });
+
+  it('saves the stock of a common product and keeps an invalid value from being sent', () => {
+    carregarCategorias();
+    http.expectOne(URL_PRODUTOS).flush([{ ...bolo, estoque: 5 }]);
+    fixture.detectChanges();
+    expect(elemento.querySelector('.resumo-produto')?.textContent).toContain('5 unidade(s)');
+    clicar('Editar');
+    preencher('estoque', '1,5');
+    clicar('Salvar produto');
+    http.expectNone(`${URL_PRODUTOS}/b1`);
+    expect(elemento.querySelector('.campo-estoque .erro')).toBeTruthy();
+
+    preencher('estoque', '8');
+    clicar('Salvar produto');
+    const primeira = http.expectOne(`${URL_PRODUTOS}/b1`);
+    expect(primeira.request.body).toMatchObject({ estoque: 8, estoqueAnterior: 5 });
+    primeira.flush({ ...bolo, estoque: 8 });
+    fixture.detectChanges();
+
+    clicar('Editar');
+    preencher('estoque', '');
+    clicar('Salvar produto');
+    const { body } = http.expectOne(`${URL_PRODUTOS}/b1`).request;
+    expect(body.estoque).toBeNull();
+    expect(body).not.toHaveProperty('estoqueAnterior');
   });
 });

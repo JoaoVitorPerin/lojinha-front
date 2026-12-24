@@ -1,0 +1,124 @@
+<div class="cabecalho-pedidos">
+  <div>
+    <h1>Pedidos</h1>
+    <p class="introducao">Cancelar um pedido devolve as peças ao estoque.</p>
+  </div>
+  <button class="botao-secundario" type="button" (click)="lista.recarregar()">
+    <i class="pi pi-refresh" aria-hidden="true"></i>
+    Atualizar
+  </button>
+</div>
+
+<div class="filtros">
+  <label>
+    Buscar
+    <input
+      #busca
+      type="search"
+      maxlength="100"
+      placeholder="Número, cliente ou produto"
+      (input)="lista.filtrar({ busca: busca.value })"
+    />
+  </label>
+  <label>
+    Situação
+    <select #situacao (change)="filtrarStatus(situacao.value)">
+      <option value="">Todas</option>
+      @for (status of situacoes; track status) {
+        <option [value]="status">{{ nomeStatus[status] }}</option>
+      }
+    </select>
+  </label>
+</div>
+
+@switch (lista.estado()) {
+  @case ('carregando') {
+    <p role="status">Carregando pedidos...</p>
+  }
+  @case ('erro') {
+    <section class="cartao">
+      <p>Não foi possível carregar os pedidos.</p>
+      <button class="botao-principal" type="button" (click)="lista.recarregar()">
+        Tentar novamente
+      </button>
+    </section>
+  }
+  @case ('pronto') {
+    @for (pedido of lista.pedidos(); track pedido.id) {
+      <article class="cartao" [attr.aria-label]="'Pedido ' + pedido.numero">
+        <header>
+          <h2>
+            #{{ pedido.numero }}
+            <time [attr.datetime]="pedido.criadoEm">
+              {{ pedido.criadoEm | date: 'dd/MM/yyyy, HH:mm' }}
+            </time>
+          </h2>
+          <span class="situacao" [class]="pedido.status">{{ nomeStatus[pedido.status] }}</span>
+        </header>
+
+        <ul>
+          @for (item of pedido.itens; track $index) {
+            <li>
+              <span>
+                {{ item.quantidade }}x {{ item.nome }}
+                @if (item.tamanho) {
+                  <strong>· Tamanho {{ item.tamanho }}</strong>
+                }
+              </span>
+              <span>{{ (item.precoCentavos * item.quantidade) / 100 | currency: 'BRL' }}</span>
+            </li>
+          }
+          <li class="total">
+            <span>Total dos produtos</span>
+            <strong>{{ pedido.totalProdutosCentavos / 100 | currency: 'BRL' }}</strong>
+          </li>
+        </ul>
+
+        @let endereco = pedido.endereco;
+        <p class="entrega">
+          <strong>{{ pedido.cliente?.nome }}</strong>
+          <span>
+            {{ endereco.logradouro }}, {{ endereco.numero
+            }}{{ endereco.complemento ? ', ' + endereco.complemento : '' }} · {{ endereco.bairro }} · {{ endereco.cidade }}/{{ endereco.uf }} · CEP
+            {{ endereco.cep }}
+          </span>
+          @if (endereco.referencia) {
+            <span>Referência: {{ endereco.referencia }}</span>
+          }
+        </p>
+
+        <div class="acoes-pedido">
+          @if (linkWhatsApp(pedido); as link) {
+            <a class="botao-secundario" [href]="link" target="_blank" rel="noopener noreferrer">
+              <i class="pi pi-whatsapp" aria-hidden="true"></i>
+              Falar com o cliente
+            </a>
+          }
+          @for (acao of acoes[pedido.status]; track acao.status) {
+            <button
+              [class]="acao.status === 'cancelado' ? 'botao-secundario perigo' : 'botao-principal'"
+              type="button"
+              [disabled]="salvandoId() !== null"
+              [attr.aria-label]="acao.nome + ' o pedido ' + pedido.numero"
+              (click)="mudarStatus(pedido, acao)"
+            >
+              {{ acao.nome }}
+            </button>
+          }
+        </div>
+      </article>
+    } @empty {
+      <p class="cartao">Nenhum pedido encontrado.</p>
+    }
+    @if (lista.temMais()) {
+      <button
+        class="botao-secundario mais"
+        type="button"
+        [disabled]="lista.carregandoMais()"
+        (click)="lista.carregarMais()"
+      >
+        {{ lista.carregandoMais() ? 'Carregando...' : 'Carregar mais' }}
+      </button>
+    }
+  }
+}

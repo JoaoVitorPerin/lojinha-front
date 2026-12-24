@@ -100,6 +100,14 @@ export const routes: Routes = [
               import('./features/admin/admin.component').then((m) => m.AdminComponent),
           },
           {
+            path: 'pedidos',
+            title: 'Pedidos da loja',
+            loadComponent: () =>
+              import('./features/admin/pedidos/admin-pedidos.component').then(
+                (m) => m.AdminPedidosComponent,
+              ),
+          },
+          {
             path: 'categorias',
             title: 'Categorias da loja',
             loadComponent: () =>

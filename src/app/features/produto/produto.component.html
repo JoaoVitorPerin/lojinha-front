@@ -74,6 +74,12 @@
                         {{ esgotado() ? 'Esgotado' : 'Disponível' }} na {{ loja.nome }}
                     </p>
 
+                    @if (produto.estoque) {
+                        <p class="disponivel-tamanho estoque-produto">
+                            {{ produto.estoque === 1 ? '1 unidade disponível' : produto.estoque + ' unidades disponíveis' }}
+                        </p>
+                    }
+
                     @if (produto.isVestuario && produto.tamanhos?.length) {
                         <fieldset class="tamanhos-produto">
                             <legend>Tamanho</legend>

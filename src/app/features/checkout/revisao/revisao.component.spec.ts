@@ -1,6 +1,8 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../../core/auth/auth.service';
 import { TenantService } from '../../../core/tenant/tenant.service';
@@ -40,24 +42,25 @@ describe('RevisaoComponent', () => {
     { produtoId: 'p1', nome: 'Pão francês', precoCentavos: 1890, quantidade: 2 },
   ];
   const pedido: Pedido = {
-    id: 'PED-TESTE-123',
-    lojaId: loja.id,
-    lojaSlug: loja.slug,
-    lojaNome: loja.nome,
+    id: 'ped-1',
+    numero: 12,
+    status: 'aguardando-whatsapp',
     criadoEm: '2026-12-19T15:00:00.000Z',
     itens,
     endereco,
     totalProdutosCentavos: 3780,
   };
-  const registrarPedido = vi.fn().mockReturnValue(pedido);
+  const criarPedido = vi.fn().mockReturnValue(of(pedido));
   const limparCarrinho = vi.fn();
+  const conferir = vi.fn();
   const notificarSucesso = vi.fn();
   const notificarErro = vi.fn();
   const notificarAviso = vi.fn();
 
   beforeEach(async () => {
-    registrarPedido.mockReset().mockReturnValue(pedido);
+    criarPedido.mockReset().mockReturnValue(of(pedido));
     limparCarrinho.mockReset();
+    conferir.mockReset();
     notificarSucesso.mockReset();
     notificarErro.mockReset();
     notificarAviso.mockReset();
@@ -85,8 +88,8 @@ describe('RevisaoComponent', () => {
             erroStatus: signal(null),
           },
         },
-        { provide: EstoqueCarrinhoService, useValue: { conferir: vi.fn() } },
-        { provide: PedidoService, useValue: { registrar: registrarPedido } },
+        { provide: EstoqueCarrinhoService, useValue: { conferir } },
+        { provide: PedidoService, useValue: { criar: criarPedido } },
         {
           provide: NotificacaoService,
           useValue: {
@@ -124,7 +127,7 @@ describe('RevisaoComponent', () => {
     fixture.nativeElement.querySelector('.botao-finalizar').click();
     await fixture.whenStable();
 
-    expect(registrarPedido).toHaveBeenCalledWith({ loja, itens, endereco });
+    expect(criarPedido).toHaveBeenCalledWith(loja.slug, { itens, enderecoId: endereco.id });
     expect(notificarSucesso).toHaveBeenCalledWith('Pedido registrado com sucesso.');
     expect(limparCarrinho).toHaveBeenCalled();
     expect(navegar).toHaveBeenCalledWith([
@@ -159,8 +162,31 @@ describe('RevisaoComponent', () => {
     fixture.nativeElement.querySelector('.botao-finalizar').click();
     await fixture.whenStable();
 
-    expect(registrarPedido).toHaveBeenCalledTimes(1);
+    expect(criarPedido).toHaveBeenCalledTimes(1);
     expect(limparCarrinho).toHaveBeenCalledTimes(1);
     expect(navegar).toHaveBeenCalledTimes(2);
+  });
+
+  it('refreshes the cart and asks for a new confirmation when prices or stock changed', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    criarPedido.mockReturnValue(
+      throwError(() => new HttpErrorResponse({ status: 409, error: { title: 'Preço mudou.' } })),
+    );
+    conferir.mockReset();
+    const checkbox = fixture.nativeElement.querySelector('.confirmacao-revisao input');
+    checkbox.checked = true;
+    checkbox.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    fixture.nativeElement.querySelector('.botao-finalizar').click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(notificarErro).toHaveBeenCalledWith('Preço mudou.', 'Pedido');
+    expect(conferir).toHaveBeenCalledTimes(1);
+    expect(checkbox.checked).toBe(false);
+    expect(limparCarrinho).not.toHaveBeenCalled();
+    expect(navegar).not.toHaveBeenCalled();
   });
 });

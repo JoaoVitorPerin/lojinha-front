@@ -21,15 +21,16 @@
                 <input
                     type="search"
                     placeholder="Buscar por pedido ou produto"
-                    [value]="busca()"
-                    (input)="atualizarBusca($event)"
+                    maxlength="100"
+                    #busca
+                    (input)="lista.filtrar({ busca: busca.value })"
                 >
                 <i class="pi pi-search" aria-hidden="true"></i>
             </label>
 
             <label class="filtro-select">
                 <span>Período</span>
-                <select [value]="periodo()" (change)="atualizarPeriodo($event)">
+                <select #periodo (change)="filtrarPeriodo(periodo.value)">
                     <option value="todos">Todos os períodos</option>
                     <option value="30-dias">Últimos 30 dias</option>
                     <option value="90-dias">Últimos 90 dias</option>
@@ -39,31 +40,33 @@
 
             <label class="filtro-select">
                 <span>Status do pedido</span>
-                <select [value]="status()" (change)="atualizarStatus($event)">
-                    <option value="todos">Todos</option>
-                    <option value="aguardando-whatsapp">Aguardando WhatsApp</option>
+                <select #status (change)="filtrarStatus(status.value)">
+                    <option value="">Todos</option>
+                    @for (situacao of situacoes; track situacao) {
+                        <option [value]="situacao">{{ nomeStatus[situacao] }}</option>
+                    }
                 </select>
             </label>
         </section>
 
-        @if (carregando()) {
+        @if (lista.estado() === 'carregando') {
             <section class="estado-pedidos" role="status">
                 <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
                 <p>Carregando pedidos...</p>
             </section>
-        } @else if (erroCarregamento()) {
+        } @else if (lista.estado() === 'erro') {
             <section class="estado-pedidos" aria-label="Falha ao carregar pedidos">
-                <button class="botao-tentar-novamente" type="button" (click)="carregarNovamente()">
+                <button class="botao-tentar-novamente" type="button" (click)="lista.recarregar()">
                     Tentar novamente
                 </button>
             </section>
-        } @else if (pedidosFiltrados().length > 0) {
+        } @else if (lista.pedidos().length > 0) {
             <section class="lista-pedidos" aria-label="Lista de pedidos">
-                @for (pedido of pedidosFiltrados(); track pedido.id) {
+                @for (pedido of lista.pedidos(); track pedido.id) {
                     <article class="cartao-pedido">
                         <header class="cabecalho-pedido">
                             <p>
-                                <strong>Pedido: #{{ pedido.id }}</strong>
+                                <strong>Pedido: #{{ pedido.numero }}</strong>
                                 <span aria-hidden="true">·</span>
                                 {{ pedido.criadoEm | date: 'dd/MM/yyyy' }}
                             </p>
@@ -77,13 +80,11 @@
                         </header>
 
                         <div class="status-pedido">
-                            <strong>Aguardando finalização pelo WhatsApp</strong>
-                            <span>
-                                Combine a entrega e a forma de pagamento com a loja.
-                            </span>
+                            <strong>{{ nomeStatus[pedido.status] }}</strong>
+                            <span>{{ descricaoStatus[pedido.status] }}</span>
                         </div>
 
-                        @for (item of pedido.itens; track item.produtoId + '|' + (item.tamanho ?? '')) {
+                        @for (item of pedido.itens; track $index) {
                             <div class="item-pedido">
                                 @if (item.imagemUrl) {
                                     <img [src]="item.imagemUrl" [alt]="item.nome" loading="lazy">
@@ -109,8 +110,18 @@
                         </footer>
                     </article>
                 }
+                @if (lista.temMais()) {
+                    <button
+                        class="botao-tentar-novamente"
+                        type="button"
+                        [disabled]="lista.carregandoMais()"
+                        (click)="lista.carregarMais()"
+                    >
+                        {{ lista.carregandoMais() ? 'Carregando...' : 'Carregar mais' }}
+                    </button>
+                }
             </section>
-        } @else if (pedidos().length === 0) {
+        } @else if (!temFiltro()) {
             <section class="estado-pedidos">
                 <i class="pi pi-shopping-bag" aria-hidden="true"></i>
                 <h2>Nenhum pedido por aqui ainda</h2>

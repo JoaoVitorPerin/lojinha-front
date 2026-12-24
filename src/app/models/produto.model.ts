@@ -47,5 +47,7 @@ export interface Produto {
   isVestuario?: boolean;
   /** Na ordem de exibição; ausente nos resultados da busca, que só trazem `isVestuario`. */
   tamanhos?: TamanhoProduto[];
+  /** Quantidade do produto que não é vestuário; ausente quando a loja não controla o estoque. */
+  estoque?: number;
   ativo: boolean;
 }

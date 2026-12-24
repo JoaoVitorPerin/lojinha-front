@@ -38,23 +38,21 @@ describe('MinhaContaComponent', () => {
     uf: 'PR',
   };
   const pedido: Pedido = {
-    id: 'PED-RECENTE',
-    lojaId: loja.id,
-    lojaSlug: loja.slug,
-    lojaNome: loja.nome,
+    id: 'ped-1',
+    numero: 27,
     criadoEm: '2026-12-19T12:00:00.000Z',
     itens: [{ produtoId: 'p1', nome: 'Pão francês', quantidade: 2, precoCentavos: 1000 }],
     endereco,
     totalProdutosCentavos: 2000,
     status: 'aguardando-whatsapp',
   };
-  const listarPedidos = vi.fn().mockReturnValue([]);
+  const listarPedidos = vi.fn();
   let usuario: UsuarioAutenticado | null;
 
   beforeEach(async () => {
     usuario = { id: 'user-1', email: 'pessoa@example.invalid' };
     listarPedidos.mockReset();
-    listarPedidos.mockReturnValue([]);
+    listarPedidos.mockReturnValue(of({ itens: [], temMais: false }));
     await TestBed.configureTestingModule({
       imports: [MinhaContaComponent],
       providers: [
@@ -63,6 +61,7 @@ describe('MinhaContaComponent', () => {
           provide: AuthService,
           useValue: {
             usuarioDoTenant: () => usuario,
+            temSessao: () => usuario !== null,
             atualizarUsuario: (_slug: string, atualizado: UsuarioAutenticado) => {
               usuario = atualizado;
             },
@@ -98,13 +97,13 @@ describe('MinhaContaComponent', () => {
   });
 
   it('shows the newest order with its items and total', () => {
-    listarPedidos.mockReturnValue([pedido]);
+    listarPedidos.mockReturnValue(of({ itens: [pedido], temMais: false }));
     component.carregarPedidos();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('#PED-RECENTE');
+    expect(fixture.nativeElement.textContent).toContain('#27');
     expect(fixture.nativeElement.textContent).toContain('Pão francês');
-    expect(fixture.nativeElement.textContent).toContain('Aguardando finalização pelo WhatsApp');
+    expect(fixture.nativeElement.textContent).toContain('Aguardando WhatsApp');
     expect(fixture.nativeElement.querySelector('.botao-detalhes-pedido')?.getAttribute('href')).toBe(
       `/${loja.slug}/checkout/confirmacao/${pedido.id}`,
     );

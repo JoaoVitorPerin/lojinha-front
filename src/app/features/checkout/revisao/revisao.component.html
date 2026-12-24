@@ -124,10 +124,11 @@
                     <button
                         class="botao-finalizar"
                         type="button"
-                        [disabled]="!endereco() || itens().length === 0 || !confirmacao() || carrinho.temIndisponivel()"
+                        [disabled]="!endereco() || itens().length === 0 || !confirmacao() || carrinho.temIndisponivel() || finalizando()"
+                        [attr.aria-busy]="finalizando()"
                         (click)="finalizar()"
                     >
-                        Finalizar pedido
+                        {{ finalizando() ? 'Finalizando...' : 'Finalizar pedido' }}
                     </button>
                     <a class="voltar" [routerLink]="['/', loja.slug, 'checkout', 'endereco']">Voltar</a>
                 </section>

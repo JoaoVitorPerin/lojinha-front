@@ -1,8 +1,10 @@
 import { DatePipe, isPlatformBrowser } from '@angular/common';
-import { Component, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
+import { Component, PLATFORM_ID, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
 import { DialogModule } from 'primeng/dialog';
+import { SessaoClienteService } from '../../../core/auth/sessao-cliente.service';
 import { TenantService } from '../../../core/tenant/tenant.service';
 import { Pedido } from '../../../models/pedido.model';
 import { AvaliacaoComprador, AvaliacaoService } from '../../../shared/avaliacao.service';
@@ -19,6 +21,9 @@ interface ProdutoAvaliavel {
   compradoEm: string;
 }
 
+/** Só os pedidos mais recentes, enquanto as avaliações ainda não vêm da API. */
+const PEDIDOS_CONSULTADOS = 50;
+
 type OrdenacaoAvaliacoes = 'recentes' | 'antigos';
 
 @Component({
@@ -33,6 +38,7 @@ export class AvaliacoesComponent {
   private readonly avaliacaoService = inject(AvaliacaoService);
   private readonly dadosContaService = inject(DadosContaService);
   private readonly notificacoes = inject(NotificacaoService);
+  private readonly sessao = inject(SessaoClienteService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly formBuilder = inject(FormBuilder);
 
@@ -66,9 +72,8 @@ export class AvaliacoesComponent {
 
   constructor() {
     effect(() => {
-      if (isPlatformBrowser(this.platformId)) {
-        this.carregar(this.tenant.slug());
-      }
+      const slug = this.tenant.slug();
+      if (isPlatformBrowser(this.platformId)) untracked(() => this.carregar(slug));
     });
   }
 
@@ -144,21 +149,20 @@ export class AvaliacoesComponent {
       return;
     }
 
-    try {
-      const pedidos = this.pedidoService.listar(slug);
-      this.produtosComprados.set(this.extrairProdutos(pedidos));
-      this.avaliacoesSalvas.set(this.avaliacaoService.listar(slug));
-    } catch (erro) {
-      this.produtosComprados.set([]);
-      this.avaliacoesSalvas.set([]);
-      this.erroCarregamento.set(true);
-      this.notificacoes.erro(
-        erro instanceof Error ? erro.message : 'Não foi possível carregar as avaliações.',
-        'Avaliações',
-      );
-    } finally {
-      this.carregando.set(false);
-    }
+    this.pedidoService
+      .listar(slug, { tamanho: PEDIDOS_CONSULTADOS })
+      .pipe(finalize(() => this.carregando.set(false)))
+      .subscribe({
+        next: ({ itens }) => {
+          try {
+            this.avaliacoesSalvas.set(this.avaliacaoService.listar(slug));
+            this.produtosComprados.set(this.extrairProdutos(itens));
+          } catch (erro) {
+            this.falharCarregamento(slug, erro);
+          }
+        },
+        error: (erro: unknown) => this.falharCarregamento(slug, erro),
+      });
 
     try {
       const nome = this.dadosContaService.carregar(slug)?.nomeCompleto.trim();
@@ -172,16 +176,30 @@ export class AvaliacoesComponent {
     }
   }
 
+  private falharCarregamento(slug: string, erro: unknown): void {
+    this.produtosComprados.set([]);
+    this.avaliacoesSalvas.set([]);
+    this.erroCarregamento.set(true);
+    this.sessao.tratarErro(
+      slug,
+      erro,
+      'Não foi possível carregar as avaliações.',
+      'Avaliações',
+      'minha-conta/avaliacoes',
+    );
+  }
+
   private extrairProdutos(pedidos: Pedido[]): ProdutoAvaliavel[] {
     const produtos = new Map<string, ProdutoAvaliavel>();
     for (const pedido of pedidos) {
-      for (const item of pedido.itens) {
-        if (produtos.has(item.produtoId)) continue;
-        produtos.set(item.produtoId, {
-          produtoId: item.produtoId,
+      if (pedido.status === 'cancelado') continue;
+      for (const { produtoId, ...item } of pedido.itens) {
+        if (!produtoId || produtos.has(produtoId)) continue;
+        produtos.set(produtoId, {
+          produtoId,
           nome: item.nome,
           ...(item.imagemUrl ? { imagemUrl: item.imagemUrl } : {}),
-          pedidoId: pedido.id,
+          pedidoId: String(pedido.numero),
           compradoEm: pedido.criadoEm,
         });
       }

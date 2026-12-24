@@ -1,8 +1,11 @@
 import { CurrencyPipe, DatePipe, isPlatformBrowser } from '@angular/common';
-import { Component, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
+import { Component, PLATFORM_ID, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
+import { SessaoClienteService } from '../../core/auth/sessao-cliente.service';
 import { TenantService } from '../../core/tenant/tenant.service';
-import { Pedido } from '../../models/pedido.model';
+import { DESCRICAO_STATUS_PEDIDO, NOME_STATUS_PEDIDO, Pedido } from '../../models/pedido.model';
 import { HeaderComponent } from '../../shared/header/header.component';
 import { NotificacaoService } from '../../shared/notificacao.service';
 import { PedidoService } from '../checkout/pedido.service';
@@ -26,8 +29,12 @@ export class MinhaContaComponent {
   private readonly notificacoes = inject(NotificacaoService);
   private readonly pedidoService = inject(PedidoService);
   private readonly dadosContaService = inject(DadosContaService);
+  private readonly auth = inject(AuthService);
+  private readonly sessao = inject(SessaoClienteService);
   private readonly platformId = inject(PLATFORM_ID);
 
+  protected readonly nomeStatus = NOME_STATUS_PEDIDO;
+  protected readonly descricaoStatus = DESCRICAO_STATUS_PEDIDO;
   protected readonly ultimoPedido = signal<Pedido | null>(null);
   protected readonly carregandoPedido = signal(true);
   protected readonly erroPedido = signal(false);
@@ -48,7 +55,8 @@ export class MinhaContaComponent {
 
   constructor() {
     effect(() => {
-      if (isPlatformBrowser(this.platformId)) this.carregarPedidos();
+      this.tenant.slug();
+      if (isPlatformBrowser(this.platformId)) untracked(() => this.carregarPedidos());
     });
   }
 
@@ -56,24 +64,30 @@ export class MinhaContaComponent {
     this.carregandoPedido.set(true);
     this.erroPedido.set(false);
     const slug = this.tenant.slug();
-    if (!slug) {
+    // Esta página também abre para visitantes, que ainda não têm pedidos.
+    if (!slug || !this.auth.temSessao(slug)) {
       this.ultimoPedido.set(null);
       this.carregandoPedido.set(false);
       return;
     }
 
-    try {
-      this.ultimoPedido.set(this.pedidoService.listar(slug)[0] ?? null);
-    } catch (erro) {
-      this.ultimoPedido.set(null);
-      this.erroPedido.set(true);
-      this.notificacoes.erro(
-        erro instanceof Error ? erro.message : 'Não foi possível carregar seu último pedido.',
-        'Minha conta',
-      );
-    } finally {
-      this.carregandoPedido.set(false);
-    }
+    this.pedidoService
+      .listar(slug, { tamanho: 1 })
+      .pipe(finalize(() => this.carregandoPedido.set(false)))
+      .subscribe({
+        next: ({ itens }) => this.ultimoPedido.set(itens[0] ?? null),
+        error: (erro: unknown) => {
+          this.ultimoPedido.set(null);
+          this.erroPedido.set(true);
+          this.sessao.tratarErro(
+            slug,
+            erro,
+            'Não foi possível carregar seu último pedido.',
+            'Minha conta',
+            'minha-conta',
+          );
+        },
+      });
   }
 
   abrirAtalho(atalho: AtalhoConta): void {

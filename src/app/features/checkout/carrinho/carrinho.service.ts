@@ -27,6 +27,15 @@ function ehItemValido(x: unknown): x is ItemCarrinho {
   );
 }
 
+/** Preço e tamanhos atuais de um produto do carrinho. */
+export interface ProdutoNaLoja {
+  precoCentavos: number;
+  isVestuario: boolean;
+  tamanhos: TamanhoProduto[];
+  /** Ausente quando a loja não controla o estoque. */
+  estoque?: number;
+}
+
 /** Maior quantidade que o cliente pode pedir do item. */
 export function quantidadeMaxima({ disponivel = QTD_MAXIMA }: ItemCarrinho): number {
   return Math.min(QTD_MAXIMA, disponivel);
@@ -51,7 +60,7 @@ export class CarrinhoService {
     this._itens().reduce((soma, i) => soma + i.precoCentavos * i.quantidade, 0),
   );
 
-  /** Há item esgotado ou de vestuário sem tamanho; é preciso removê-lo para continuar. */
+  /** Há item que não pode mais ser comprado; é preciso removê-lo para continuar. */
   readonly temIndisponivel = computed(() => this._itens().some((i) => i.disponivel === 0));
 
   constructor() {
@@ -67,6 +76,7 @@ export class CarrinhoService {
       return false;
     }
 
+    const disponivel = tamanho?.quantidade ?? produto.estoque;
     this.atualizar((itens) => [
       ...itens,
       {
@@ -81,7 +91,8 @@ export class CarrinhoService {
             : produto.precoCentavos,
         imagemUrl: produto.imagemUrl,
         quantidade: 1,
-        ...(tamanho && { tamanho: tamanho.nome, disponivel: tamanho.quantidade }),
+        ...(tamanho && { tamanho: tamanho.nome }),
+        ...(disponivel !== undefined && { disponivel }),
       },
     ]);
 
@@ -105,28 +116,34 @@ export class CarrinhoService {
   }
 
   /**
-   * Aplica aos produtos consultados os tamanhos atuais da loja; quem não está em `tamanhos` não é
-   * vestuário ou saiu da loja. Retorna se alguma quantidade precisou ser reduzida.
+   * Aplica aos itens consultados os preços e tamanhos atuais; quem não está em `naLoja` deixou de
+   * ser vendido. Retorna se algum preço mudou ou alguma quantidade precisou ser reduzida.
    */
-  atualizarDisponiveis(
+  atualizarProdutos(
     consultados: ReadonlySet<string>,
-    tamanhos: ReadonlyMap<string, TamanhoProduto[]>,
+    naLoja: ReadonlyMap<string, ProdutoNaLoja>,
   ): boolean {
-    let reduziu = false;
+    let mudou = false;
     this.atualizar((itens) =>
       itens.map((item) => {
         if (!consultados.has(item.produtoId)) return item;
         const { disponivel: _, ...dados } = item;
-        const doProduto = tamanhos.get(item.produtoId);
-        if (!doProduto && !item.tamanho) return dados;
+        const produto = naLoja.get(item.produtoId);
+        const precoCentavos = produto?.precoCentavos ?? item.precoCentavos;
+        mudou ||= precoCentavos !== item.precoCentavos;
+        const semTamanhos = produto && !produto.isVestuario && !item.tamanho;
+        if (semTamanhos && produto.estoque === undefined) return { ...dados, precoCentavos };
 
-        const disponivel = doProduto?.find(({ nome }) => nome === item.tamanho)?.quantidade ?? 0;
+        const disponivel =
+          (semTamanhos
+            ? produto.estoque
+            : produto?.tamanhos.find(({ nome }) => nome === item.tamanho)?.quantidade) ?? 0;
         const quantidade = disponivel ? Math.min(item.quantidade, disponivel) : item.quantidade;
-        reduziu ||= quantidade < item.quantidade;
-        return { ...dados, quantidade, disponivel };
+        mudou ||= quantidade < item.quantidade;
+        return { ...dados, precoCentavos, quantidade, disponivel };
       }),
     );
-    return reduziu;
+    return mudou;
   }
 
   limpar(): void {

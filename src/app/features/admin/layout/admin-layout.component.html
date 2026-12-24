@@ -23,6 +23,13 @@
         Dados da loja
       </a>
       <a
+        [routerLink]="['/', loja.slug, 'admin', 'pedidos']"
+        routerLinkActive="ativa"
+        ariaCurrentWhenActive="page"
+      >
+        Pedidos
+      </a>
+      <a
         [routerLink]="['/', loja.slug, 'admin', 'pagina-inicial']"
         routerLinkActive="ativa"
         ariaCurrentWhenActive="page"

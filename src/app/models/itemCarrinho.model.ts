@@ -6,6 +6,6 @@ export interface ItemCarrinho {
   imagemUrl?: string;
   /** Presente nos produtos de vestuário; cada tamanho é um item separado. */
   tamanho?: string;
-  /** Unidades disponíveis na última conferência; zero impede a compra do item. */
+  /** Unidades na última conferência; zero impede a compra e ausente é sem controle de estoque. */
   disponivel?: number;
 }

@@ -61,7 +61,9 @@
 
 .abas {
   display: flex;
+  overflow-x: auto;
   gap: 1.5rem;
+  white-space: nowrap;
 }
 
 .abas a {

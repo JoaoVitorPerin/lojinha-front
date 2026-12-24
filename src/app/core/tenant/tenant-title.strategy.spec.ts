@@ -2,13 +2,14 @@ import { TestBed } from '@angular/core/testing';
 import { RouterStateSnapshot } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { TenantTitleStrategy } from './tenant-title.strategy';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('TenantTitleStrategy', () => {
   let strategy: TenantTitleStrategy;
-  let setTitle: jasmine.Spy;
+  let setTitle: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    setTitle = jasmine.createSpy('setTitle');
+    setTitle = vi.fn();
     TestBed.configureTestingModule({
       providers: [
         TenantTitleStrategy,
@@ -36,7 +37,7 @@ describe('TenantTitleStrategy', () => {
         firstChild: tenantRoute,
         children: [tenantRoute],
       },
-    } as RouterStateSnapshot;
+    } as unknown as RouterStateSnapshot;
 
     strategy.updateTitle(snapshot);
 

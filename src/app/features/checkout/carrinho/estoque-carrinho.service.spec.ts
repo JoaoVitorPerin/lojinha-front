@@ -47,7 +47,7 @@ describe('EstoqueCarrinhoService', () => {
   function conferir() {
     TestBed.inject(EstoqueCarrinhoService).conferir();
     return http.expectOne(
-      'http://localhost:5002/api/tenants/moda-bella/products/sizes?ids=v1',
+      'http://localhost:5002/api/tenants/moda-bella/products/cart?ids=v1',
     );
   }
 
@@ -60,7 +60,7 @@ describe('EstoqueCarrinhoService', () => {
     carrinho.adicionar(vestido, { nome: 'M', quantidade: 5 });
     carrinho.alterarQuantidade('v1', 4, 'P');
     conferir().flush([
-      { produtoId: 'v1', tamanhos: [{ nome: 'P', quantidade: 2 }, { nome: 'M', quantidade: 1 }] },
+      { produtoId: 'v1', precoCentavos: 100, isVestuario: true, tamanhos: [{ nome: 'P', quantidade: 2 }, { nome: 'M', quantidade: 1 }] },
     ]);
 
     expect(carrinho.itens().map(({ quantidade }) => quantidade)).toEqual([2, 1]);

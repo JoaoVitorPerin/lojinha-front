@@ -229,4 +229,15 @@ describe('ProdutoComponent', () => {
     expect(page.querySelector<HTMLButtonElement>('.botao-comprar')!.disabled).toBe(true);
     expect(page.querySelector('.botao-carrinho')).toBeNull();
   });
+
+  it('shows the stock of a common product and blocks it when sold out', () => {
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelector('.estoque-produto')).toBeNull();
+    produtos.next([{ ...produto, estoque: 4 }]);
+    fixture.detectChanges();
+    expect(page.querySelector('.estoque-produto')?.textContent).toContain('4 unidades');
+    produtos.next([{ ...produto, estoque: 0 }]);
+    fixture.detectChanges();
+    expect(page.querySelector<HTMLButtonElement>('.botao-comprar')!.disabled).toBe(true);
+  });
 });

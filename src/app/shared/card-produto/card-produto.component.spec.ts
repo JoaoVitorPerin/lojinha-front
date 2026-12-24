@@ -158,4 +158,16 @@ describe('CardProdutoComponent', () => {
     fixture.detectChanges();
     expect(acao.textContent).toContain('Esgotado');
   });
+
+  it('shows a sold out product without the add button, but lets it leave the cart', () => {
+    fixture.componentRef.setInput('produto', { ...produto, estoque: 0 });
+    fixture.detectChanges();
+    const acao = () => fixture.nativeElement.querySelector('.produto-adicionar');
+    expect(acao().tagName).toBe('A');
+    expect(acao().textContent).toContain('Esgotado');
+
+    adicionarProduto(produto);
+    fixture.detectChanges();
+    expect(acao().textContent).toContain('Remover do carrinho');
+  });
 });

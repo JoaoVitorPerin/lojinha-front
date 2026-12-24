@@ -79,8 +79,9 @@ export class ProdutoComponent {
       null,
   );
   protected readonly esgotado = computed(() => {
-    const { isVestuario, tamanhos } = this.produto() ?? {};
-    return !!isVestuario && !tamanhos?.some(({ quantidade }) => quantidade > 0);
+    const { isVestuario, tamanhos, estoque } = this.produto() ?? {};
+    if (!isVestuario) return estoque === 0;
+    return !tamanhos?.some(({ quantidade }) => quantidade > 0);
   });
   /** Volta a ficar vazio quando o cliente abre outro produto. */
   private readonly tamanhoEscolhido = linkedSignal<string | null, string | null>({

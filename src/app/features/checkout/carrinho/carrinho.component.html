@@ -55,8 +55,8 @@
                                             @if (item.tamanho) {
                                                 Tamanho esgotado. Remova o item para continuar.
                                             } @else {
-                                                Este produto agora é vendido por tamanho. Remova o item e
-                                                <a [routerLink]="['/', loja.slug, 'produto', item.produtoId]">escolha o tamanho</a>.
+                                                Produto esgotado ou alterado. Remova o item para continuar ou
+                                                <a [routerLink]="['/', loja.slug, 'produto', item.produtoId]">veja as opções atuais</a>.
                                             }
                                         </p>
                                     } @else if (item.disponivel !== undefined) {

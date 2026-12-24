@@ -141,6 +141,9 @@
 .botao-whatsapp,
 .botao-loja {
     display: inline-flex;
+    border: 0;
+    font: inherit;
+    cursor: pointer;
     min-height: 48px;
     align-items: center;
     justify-content: center;

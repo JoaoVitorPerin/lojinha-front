@@ -14,9 +14,16 @@ export interface DadosProduto {
   /** Imagens na ordem de exibição; sem o campo, a API mantém as atuais. */
   imagemIds?: string[];
   ativo: boolean;
-  /** Sem o campo, a API mantém a opção e os tamanhos atuais. */
+  /** Sem o campo, a API mantém a opção, os tamanhos e o estoque atuais. */
   isVestuario?: boolean;
-  tamanhos?: TamanhoProduto[];
+  tamanhos?: (TamanhoProduto & {
+    /** Quantidade antes da edição: a API aplica só a diferença e preserva vendas recentes. */
+    quantidadeAnterior?: number;
+  })[];
+  /** Nulo vende sem controlar o estoque; ignorado no vestuário. */
+  estoque?: number | null;
+  /** Mesmo papel de `quantidadeAnterior`. */
+  estoqueAnterior?: number;
 }
 
 @Injectable({ providedIn: 'root' })

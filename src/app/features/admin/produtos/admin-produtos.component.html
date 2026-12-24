@@ -130,6 +130,26 @@
         [mostrarErros]="faltaTamanhos()"
         [desabilitado]="salvando()"
       ></app-tamanhos-produto>
+    } @else {
+      <div class="campo campo-estoque">
+        <label for="estoque">Quantidade em estoque</label>
+        <input
+          id="estoque"
+          type="text"
+          formControlName="estoque"
+          inputmode="numeric"
+          maxlength="4"
+          placeholder="Sem controle"
+          [attr.aria-invalid]="campoInvalido('estoque')"
+        />
+        @if (campoInvalido('estoque')) {
+          <small class="erro">Informe um número inteiro de 0 a 9999 ou deixe em branco.</small>
+        } @else {
+          <small>
+            Diminui a cada pedido; com 0, aparece como esgotado. Em branco, vende sem limite.
+          </small>
+        }
+      </div>
     }
 
     <label class="opcao-ativo">
@@ -197,9 +217,7 @@
                 }
               </span>
               <small>{{ nomeCategoria(item) }}</small>
-              @if (item.isVestuario) {
-                <small>{{ resumoTamanhos(item) }}</small>
-              }
+              <small>{{ resumoEstoque(item) }}</small>
               @if (!item.ativo) {
                 <small>Oculto na loja</small>
               }

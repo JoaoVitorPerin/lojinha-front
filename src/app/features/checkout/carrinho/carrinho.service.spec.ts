@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { TenantService } from '../../../core/tenant/tenant.service';
-import { Produto } from '../../../models/produto.model';
+import { Produto, TamanhoProduto } from '../../../models/produto.model';
 import { CarrinhoService } from './carrinho.service';
 
 describe('CarrinhoService', () => {
@@ -82,17 +82,57 @@ describe('CarrinhoService', () => {
       carrinho.adicionar(pao);
       const consultados = new Set(['v1', 'p1']);
 
+      const naLoja = (tamanhos: TamanhoProduto[], precoCentavos = 1000, isVestuario = true) => ({
+        precoCentavos,
+        isVestuario,
+        tamanhos,
+      });
       expect(
-        carrinho.atualizarDisponiveis(consultados, new Map([['v1', [{ nome: 'P', quantidade: 3 }]]])),
+        carrinho.atualizarProdutos(
+          consultados,
+          new Map([
+            ['v1', naLoja([{ nome: 'P', quantidade: 3 }])],
+            ['p1', naLoja([], 1500, false)],
+          ]),
+        ),
       ).toBe(true);
+      expect(carrinho.itens()[2].precoCentavos).toBe(1500);
       expect(resumo()).toEqual([['P', 3, 3], ['M', 1, 0], [undefined, 1, undefined]]);
       expect(carrinho.temIndisponivel()).toBe(true);
 
       carrinho.remover('v1', 'M');
       expect(carrinho.temIndisponivel()).toBe(false);
       // Produto que virou vestuário depois de entrar no carrinho sem tamanho.
-      carrinho.atualizarDisponiveis(consultados, new Map([['p1', [{ nome: 'P', quantidade: 3 }]]]));
+      carrinho.atualizarProdutos(
+        consultados,
+        new Map([['p1', naLoja([{ nome: 'P', quantidade: 3 }])]]),
+      );
       expect(resumo()).toEqual([['P', 3, 0], [undefined, 1, 0]]);
     });
+  });
+
+  it('limits a common product to its stock and lifts the limit when the store stops controlling it', () => {
+    const bolsa: Produto = {
+      id: 'b1',
+      lojaId: 'loja-1',
+      nome: 'Bolsa',
+      precoCentavos: 1000,
+      estoque: 3,
+      ativo: true,
+    };
+    const naLoja = { precoCentavos: 1000, isVestuario: false, tamanhos: [] };
+    const consultados = new Set(['b1']);
+    carrinho.adicionar(bolsa);
+    carrinho.alterarQuantidade('b1', 9);
+    expect(carrinho.itens()[0].quantidade).toBe(3);
+
+    expect(carrinho.atualizarProdutos(consultados, new Map([['b1', { ...naLoja, estoque: 2 }]]))).toBe(true);
+    expect(carrinho.itens()[0].quantidade).toBe(2);
+    carrinho.atualizarProdutos(consultados, new Map([['b1', { ...naLoja, estoque: 0 }]]));
+    expect(carrinho.temIndisponivel()).toBe(true);
+    carrinho.atualizarProdutos(consultados, new Map([['b1', naLoja]]));
+    expect(carrinho.temIndisponivel()).toBe(false);
+    carrinho.alterarQuantidade('b1', 9);
+    expect(carrinho.itens()[0].quantidade).toBe(9);
   });
 });

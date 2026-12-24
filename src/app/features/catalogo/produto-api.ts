@@ -31,6 +31,15 @@ export function tamanhosDaApi(valor: unknown): TamanhoProduto[] {
   });
 }
 
+/** Vazio quando a loja não controla o estoque do produto. */
+export function estoqueDaApi(valor: unknown): { estoque?: number } {
+  if (valor === null || valor === undefined) return {};
+  if (!ehQuantidadeTamanhoValida(valor)) {
+    throw new Error('A API retornou o estoque em um formato inválido.');
+  }
+  return { estoque: valor };
+}
+
 /** Valida um produto recebido da API antes de usá-lo na aplicação. */
 export function produtoDaApi(valor: unknown): Produto {
   const produto = (valor ?? {}) as Record<string, unknown>;
@@ -66,6 +75,7 @@ export function produtoDaApi(valor: unknown): Produto {
       isVestuario: true,
       ...(tamanhos !== undefined && { tamanhos: tamanhosDaApi(tamanhos) }),
     }),
+    ...estoqueDaApi(produto['estoque']),
   };
 }
 

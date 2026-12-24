@@ -19,19 +19,30 @@
 
         <section class="cartao-confirmacao content-container" aria-live="polite">
             @if (pedido(); as pedido) {
-                <div class="icone-sucesso" aria-hidden="true">
-                    <i class="pi pi-check"></i>
-                </div>
-                <h1>Muito bem! Seu pedido está registrado.</h1>
-                <p class="mensagem">
-                    Agora, fale com um vendedor pelo WhatsApp para combinar a entrega e a forma
-                    de pagamento.
-                </p>
+                @if (pedido.status === 'cancelado') {
+                    <div class="icone-nao-encontrado" aria-hidden="true">
+                        <i class="pi pi-times"></i>
+                    </div>
+                } @else {
+                    <div class="icone-sucesso" aria-hidden="true">
+                        <i class="pi pi-check"></i>
+                    </div>
+                }
+                @if (pedido.status === 'aguardando-whatsapp') {
+                    <h1>Muito bem! Seu pedido está registrado.</h1>
+                    <p class="mensagem">
+                        Agora, fale com um vendedor pelo WhatsApp para combinar a entrega e a forma
+                        de pagamento.
+                    </p>
+                } @else {
+                    <h1>Pedido {{ nomeStatus[pedido.status].toLowerCase() }}</h1>
+                    <p class="mensagem">{{ descricaoStatus[pedido.status] }}</p>
+                }
 
                 <div class="dados-pedido">
                     <div class="identificacao-pedido">
                         <span>Número do pedido</span>
-                        <strong>#{{ pedido.id }}</strong>
+                        <strong>#{{ pedido.numero }}</strong>
                     </div>
                     <div class="linha-detalhe">
                         <span>Realizado em</span>
@@ -61,6 +72,11 @@
                 }
 
                 <a class="voltar-loja" [routerLink]="['/', loja.slug]">Voltar para a loja</a>
+            } @else if (estado() === 'carregando') {
+                <p class="mensagem" role="status">Carregando pedido...</p>
+            } @else if (estado() === 'erro') {
+                <h1>Não foi possível carregar o pedido</h1>
+                <button class="botao-loja" type="button" (click)="carregar()">Tentar novamente</button>
             } @else {
                 <div class="icone-nao-encontrado" aria-hidden="true">
                     <i class="pi pi-exclamation-circle"></i>

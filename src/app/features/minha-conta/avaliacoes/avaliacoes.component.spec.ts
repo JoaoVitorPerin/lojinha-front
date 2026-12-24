@@ -1,6 +1,7 @@
 import { PLATFORM_ID, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 import Aura from '@primeuix/themes/aura';
 import { providePrimeNG } from 'primeng/config';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -14,6 +15,7 @@ import { CarrinhoService } from '../../checkout/carrinho/carrinho.service';
 import { PedidoService } from '../../checkout/pedido.service';
 import { DadosContaService } from '../dados-conta.service';
 import { AvaliacoesComponent } from './avaliacoes.component';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('AvaliacoesComponent', () => {
   let fixture: ComponentFixture<AvaliacoesComponent>;
@@ -38,10 +40,9 @@ describe('AvaliacoesComponent', () => {
   };
   const pedidos: Pedido[] = [
     {
-      id: 'PED-2',
-      lojaId: loja.id,
-      lojaSlug: loja.slug,
-      lojaNome: loja.nome,
+      id: 'ped-2',
+      numero: 2,
+      status: 'entregue',
       criadoEm: '2026-12-19T12:00:00.000Z',
       itens: [
         { produtoId: 'p1', nome: 'Pão francês', quantidade: 1, precoCentavos: 100 },
@@ -51,23 +52,22 @@ describe('AvaliacoesComponent', () => {
       totalProdutosCentavos: 300,
     },
     {
-      id: 'PED-1',
-      lojaId: loja.id,
-      lojaSlug: loja.slug,
-      lojaNome: loja.nome,
+      id: 'ped-1',
+      numero: 1,
+      status: 'entregue',
       criadoEm: '2026-12-18T12:00:00.000Z',
       itens: [{ produtoId: 'p1', nome: 'Pão francês', quantidade: 2, precoCentavos: 100 }],
       endereco,
       totalProdutosCentavos: 200,
     },
   ];
-  const notificarSucesso = jasmine.createSpy('sucesso');
-  const notificarErro = jasmine.createSpy('erro');
+  const notificarSucesso = vi.fn();
+  const notificarErro = vi.fn();
 
   beforeEach(async () => {
     localStorage.removeItem(`avaliacoes:${loja.slug}`);
-    notificarSucesso.calls.reset();
-    notificarErro.calls.reset();
+    notificarSucesso.mockClear();
+    notificarErro.mockClear();
     await TestBed.configureTestingModule({
       imports: [AvaliacoesComponent],
       providers: [
@@ -77,7 +77,7 @@ describe('AvaliacoesComponent', () => {
           useValue: { loja: signal(loja), slug: signal(loja.slug) },
         },
         { provide: PLATFORM_ID, useValue: 'browser' },
-        { provide: PedidoService, useValue: { listar: () => pedidos } },
+        { provide: PedidoService, useValue: { listar: () => of({ itens: pedidos, temMais: false }) } },
         {
           provide: DadosContaService,
           useValue: {
@@ -113,7 +113,7 @@ describe('AvaliacoesComponent', () => {
     const linhas = fixture.nativeElement.querySelectorAll('.linha-produto');
 
     expect(linhas.length).toBe(2);
-    expect(linhas[0]!.textContent).toContain('#PED-2');
+    expect(linhas[0]!.textContent).toContain('#2');
     expect(fixture.nativeElement.querySelectorAll('[role="tab"]').length).toBe(0);
   });
 

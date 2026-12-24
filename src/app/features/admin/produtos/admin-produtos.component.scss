@@ -31,6 +31,25 @@
   resize: vertical;
 }
 
+.campo-estoque {
+  max-width: 420px;
+}
+
+.campo-estoque input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  padding: 0.7rem 0.8rem;
+  color: #1f2937;
+  font: inherit;
+}
+
+.campo-estoque input[aria-invalid='true'] {
+  border-color: #b42318;
+}
+
 .campos select:focus-visible,
 .campos textarea:focus-visible {
   outline: 3px solid color-mix(in srgb, var(--cor-primaria, #0a58ca) 45%, white);

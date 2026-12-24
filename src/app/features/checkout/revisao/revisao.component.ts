@@ -1,8 +1,12 @@
 import { CurrencyPipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, afterNextRender, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { SessaoClienteService } from '../../../core/auth/sessao-cliente.service';
 import { TenantService } from '../../../core/tenant/tenant.service';
 import { Endereco } from '../../../models/endereco.model';
+import { ItemCarrinho } from '../../../models/itemCarrinho.model';
 import { Pedido } from '../../../models/pedido.model';
 import { HeaderComponent } from '../../../shared/header/header.component';
 import { NotificacaoService } from '../../../shared/notificacao.service';
@@ -25,6 +29,7 @@ export class RevisaoComponent {
   private readonly router = inject(Router);
   private readonly notificacoes = inject(NotificacaoService);
 
+  private readonly sessao = inject(SessaoClienteService);
   private readonly estoque = inject(EstoqueCarrinhoService);
 
   protected readonly endereco = computed<Endereco | null>(() => {
@@ -34,6 +39,7 @@ export class RevisaoComponent {
   protected readonly itens = this.carrinho.itens;
   protected readonly totalProdutos = computed(() => this.carrinho.totalExibicaoCentavos());
   protected readonly confirmacao = signal(false);
+  protected readonly finalizando = signal(false);
   private readonly pedidoPendente = signal<Pedido | null>(null);
 
   protected readonly etapas = [
@@ -72,6 +78,7 @@ export class RevisaoComponent {
     const loja = this.tenant.loja();
     const endereco = this.endereco();
     const itens = this.itens();
+    if (this.finalizando()) return;
     if (!loja || !endereco || itens.length === 0 || !this.confirmacao()) {
       this.notificacoes.aviso('Confirme os produtos e o endereço antes de finalizar o pedido.');
       return;
@@ -82,19 +89,48 @@ export class RevisaoComponent {
       return;
     }
 
-    const pedidoExistente = this.pedidoPendente();
-    const pedido = pedidoExistente ?? this.pedidoService.registrar({ loja, itens, endereco });
-    if (!pedido) {
-      this.notificacoes.erro('Não foi possível registrar o pedido. Tente novamente.');
-      return;
+    this.finalizando.set(true);
+    try {
+      const pedido =
+        this.pedidoPendente() ?? (await this.registrar(loja.slug, itens, endereco.id));
+      if (pedido) await this.abrirConfirmacao(loja.slug, pedido);
+    } finally {
+      this.finalizando.set(false);
     }
-    if (!pedidoExistente) this.notificacoes.sucesso('Pedido registrado com sucesso.');
-    this.pedidoPendente.set(pedido);
+  }
 
+  private async registrar(
+    slug: string,
+    itens: ItemCarrinho[],
+    enderecoId: string,
+  ): Promise<Pedido | null> {
+    try {
+      const pedido = await firstValueFrom(this.pedidoService.criar(slug, { itens, enderecoId }));
+      this.pedidoPendente.set(pedido);
+      this.notificacoes.sucesso('Pedido registrado com sucesso.');
+      return pedido;
+    } catch (erro) {
+      this.sessao.tratarErro(
+        slug,
+        erro,
+        'Não foi possível registrar o pedido. Tente novamente.',
+        'Pedido',
+        'checkout/revisao',
+      );
+      if (erro instanceof HttpErrorResponse && erro.status === 409) {
+        // O cliente precisa ver os novos preços e quantidades antes de confirmar de novo.
+        this.confirmacao.set(false);
+        this.estoque.conferir();
+      }
+      return null;
+    }
+  }
+
+  private async abrirConfirmacao(slug: string, pedido: Pedido): Promise<void> {
     try {
       const navegou = await this.router.navigate([
         '/',
-        loja.slug,
+        slug,
         'checkout',
         'confirmacao',
         pedido.id,

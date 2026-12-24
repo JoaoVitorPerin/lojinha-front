@@ -1,10 +1,10 @@
 import { CurrencyPipe, DatePipe, isPlatformBrowser } from '@angular/common';
-import { Component, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
+import { Component, PLATFORM_ID, computed, effect, inject, linkedSignal, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map, of, switchMap } from 'rxjs';
 import { TenantService } from '../../core/tenant/tenant.service';
-import { AvaliacaoProduto, ImagemProduto, Produto } from '../../models/produto.model';
+import { AvaliacaoProduto, ImagemProduto, Produto, TamanhoProduto } from '../../models/produto.model';
 import { AvaliacaoComprador, AvaliacaoService } from '../../shared/avaliacao.service';
 import { CarouselProdutoComponent } from '../../shared/carousel-produto/carousel-produto.component';
 import { HeaderComponent } from '../../shared/header/header.component';
@@ -78,6 +78,29 @@ export class ProdutoComponent {
       this.imagens()[0] ??
       null,
   );
+  protected readonly esgotado = computed(() => {
+    const { isVestuario, tamanhos } = this.produto() ?? {};
+    return !!isVestuario && !tamanhos?.some(({ quantidade }) => quantidade > 0);
+  });
+  /** Volta a ficar vazio quando o cliente abre outro produto. */
+  private readonly tamanhoEscolhido = linkedSignal<string | null, string | null>({
+    source: this.produtoId,
+    computation: () => null,
+  });
+  /** O escolhido pelo cliente ou, se o produto só tem um tamanho, ele mesmo. */
+  protected readonly tamanho = computed<TamanhoProduto | null>(() => {
+    const tamanhos = this.produto()?.tamanhos ?? [];
+    const escolhido =
+      tamanhos.length === 1
+        ? tamanhos[0]
+        : tamanhos.find(({ nome }) => nome === this.tamanhoEscolhido());
+    return escolhido?.quantidade ? escolhido : null;
+  });
+  /** Avisa junto aos tamanhos quando o cliente tenta comprar sem escolher um. */
+  protected readonly faltaTamanho = linkedSignal({
+    source: this.produtoId,
+    computation: () => false,
+  });
   protected readonly oferta = computed(() => {
     const produto = this.produto();
     const precoDesconto = produto?.precoDescontoCentavos;
@@ -127,6 +150,11 @@ export class ProdutoComponent {
     this.imagemSelecionadaId.set(imagem.id);
   }
 
+  selecionarTamanho(nome: string): void {
+    this.tamanhoEscolhido.set(nome);
+    this.faltaTamanho.set(false);
+  }
+
   adicionarAoCarrinho(): void {
     const produto = this.produto();
     if (!produto) return;
@@ -137,21 +165,28 @@ export class ProdutoComponent {
   comprarAgora(): void {
     const produto = this.produto();
     const slug = this.tenant.slug();
-    if (!produto || !slug) return;
+    if (!produto || !slug || !this.adicionarProdutoComNotificacao(produto)) return;
 
-    this.adicionarProdutoComNotificacao(produto);
     void this.router.navigate(['/', slug, 'checkout', 'carrinho']);
   }
 
-  private adicionarProdutoComNotificacao(produto: Produto): void {
-    if (this.carrinho.adicionar(produto)) {
+  /** Retorna falso quando falta escolher o tamanho. */
+  private adicionarProdutoComNotificacao(produto: Produto): boolean {
+    const tamanho = this.tamanho() ?? undefined;
+    if (produto.isVestuario && !tamanho) {
+      this.faltaTamanho.set(true);
+      return false;
+    }
+
+    if (this.carrinho.adicionar(produto, tamanho)) {
       this.notificacoes.sucesso('Produto adicionado ao carrinho.');
-      return;
+      return true;
     }
 
     this.notificacoes.informacao(
-      'Este produto já está no carrinho. Altere a quantidade por lá.',
+      `Este ${tamanho ? 'tamanho' : 'produto'} já está no carrinho. Altere a quantidade por lá.`,
       'Carrinho',
     );
+    return true;
   }
 }

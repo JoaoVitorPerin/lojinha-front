@@ -63,7 +63,7 @@ export class ConfirmacaoComponent {
 
   private mensagemWhatsApp(pedido: Pedido, nomeLoja: string): string {
     const itens = pedido.itens
-      .map((item) => `- ${item.quantidade}x ${item.nome}`)
+      .map((item) => `- ${item.quantidade}x ${item.nome}${item.tamanho ? ` (tamanho ${item.tamanho})` : ''}`)
       .join('\n');
     const endereco = pedido.endereco;
     const complemento = endereco.complemento ? `, ${endereco.complemento}` : '';

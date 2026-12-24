@@ -24,6 +24,10 @@ export class CardProdutoComponent {
   protected readonly produtoNoCarrinho = computed(() =>
     this.carrinho.itens().some((item) => item.produtoId === this.produto().id),
   );
+  /** Falso também quando a lista não informa os tamanhos, como na busca. */
+  protected readonly esgotado = computed(
+    () => this.produto().tamanhos?.every(({ quantidade }) => quantidade === 0) ?? false,
+  );
   protected readonly animandoAcao = signal(false);
   private readonly notificacoes = inject(NotificacaoService);
   private readonly destroyRef = inject(DestroyRef);

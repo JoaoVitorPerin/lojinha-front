@@ -83,7 +83,7 @@
                             </span>
                         </div>
 
-                        @for (item of pedido.itens; track item.produtoId) {
+                        @for (item of pedido.itens; track item.produtoId + '|' + (item.tamanho ?? '')) {
                             <div class="item-pedido">
                                 @if (item.imagemUrl) {
                                     <img [src]="item.imagemUrl" [alt]="item.nome" loading="lazy">
@@ -92,6 +92,9 @@
                                 }
                                 <div class="dados-item">
                                     <h2>{{ item.nome }}</h2>
+                                    @if (item.tamanho) {
+                                        <span>Tamanho: {{ item.tamanho }}</span>
+                                    }
                                     <span>Quantidade: {{ item.quantidade }}</span>
                                 </div>
                                 <strong class="preco-item">

@@ -10,6 +10,7 @@ import { Loja } from '../../../models/loja.model';
 import { Pedido } from '../../../models/pedido.model';
 import { NotificacaoService } from '../../../shared/notificacao.service';
 import { CarrinhoService } from '../carrinho/carrinho.service';
+import { EstoqueCarrinhoService } from '../carrinho/estoque-carrinho.service';
 import { EnderecoService } from '../endereco/endereco.service';
 import { PedidoService } from '../pedido.service';
 import { RevisaoComponent } from './revisao.component';
@@ -69,6 +70,7 @@ describe('RevisaoComponent', () => {
           provide: CarrinhoService,
           useValue: {
             itens: signal(itens),
+            temIndisponivel: () => false,
             quantidadeTotal: () => 2,
             totalExibicaoCentavos: () => 3780,
             limpar: limparCarrinho,
@@ -83,6 +85,7 @@ describe('RevisaoComponent', () => {
             erroStatus: signal(null),
           },
         },
+        { provide: EstoqueCarrinhoService, useValue: { conferir: vi.fn() } },
         { provide: PedidoService, useValue: { registrar: registrarPedido } },
         {
           provide: NotificacaoService,

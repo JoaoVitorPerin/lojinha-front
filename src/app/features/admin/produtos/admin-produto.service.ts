@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { API_BASE_URL } from '../../../core/auth/auth.service';
-import { ImagemProduto, Produto } from '../../../models/produto.model';
+import { ImagemProduto, Produto, TamanhoProduto } from '../../../models/produto.model';
 import { imagemDaApi, produtoDaApi, produtosDaApi } from '../../catalogo/produto-api';
 
 export interface DadosProduto {
@@ -14,6 +14,9 @@ export interface DadosProduto {
   /** Imagens na ordem de exibição; sem o campo, a API mantém as atuais. */
   imagemIds?: string[];
   ativo: boolean;
+  /** Sem o campo, a API mantém a opção e os tamanhos atuais. */
+  isVestuario?: boolean;
+  tamanhos?: TamanhoProduto[];
 }
 
 @Injectable({ providedIn: 'root' })

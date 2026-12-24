@@ -17,6 +17,11 @@ import { AdminSessaoService } from '../admin-sessao.service';
 import { ACEITA_IMAGENS, ERRO_IMAGEM_RECUSADA, imagemAceita } from '../imagem-upload';
 import { AdminCategoriaService } from '../categorias/admin-categoria.service';
 import { AdminProdutoService, DadosProduto } from './admin-produto.service';
+import {
+  TamanhoFormulario,
+  TamanhosProdutoComponent,
+  tamanhosPreenchidos,
+} from './tamanhos/tamanhos-produto.component';
 import { formatarPreco, lerPrecoEmCentavos } from './preco';
 
 type CampoProduto = 'nome' | 'preco' | 'precoDesconto';
@@ -46,7 +51,7 @@ function validarDesconto(formulario: AbstractControl): ValidationErrors | null {
   selector: 'app-admin-produtos',
   templateUrl: './admin-produtos.component.html',
   styleUrls: ['../admin.component.scss', './admin-produtos.component.scss'],
-  imports: [CurrencyPipe, ReactiveFormsModule],
+  imports: [CurrencyPipe, ReactiveFormsModule, TamanhosProdutoComponent],
 })
 export class AdminProdutosComponent {
   private readonly tenant = inject(TenantService);
@@ -64,6 +69,9 @@ export class AdminProdutosComponent {
   protected readonly salvando = signal(false);
   /** Imagens do formulário, na ordem de exibição; a primeira é a principal. */
   protected readonly imagens = signal<ImagemFormulario[]>([]);
+  /** Tamanhos do formulário; só são enviados se o produto for vestuário. */
+  protected readonly tamanhos = signal<TamanhoFormulario[]>([]);
+  protected readonly faltaTamanhos = signal(false);
   protected readonly maximoImagens = MAXIMO_IMAGENS;
   protected readonly tiposImagem = ACEITA_IMAGENS;
 
@@ -75,6 +83,7 @@ export class AdminProdutosComponent {
       preco: ['', [Validators.required, validarPreco]],
       precoDesconto: ['', [validarPreco]],
       ativo: [true],
+      isVestuario: [false],
     },
     { validators: validarDesconto },
   );
@@ -119,7 +128,10 @@ export class AdminProdutosComponent {
           ? formatarPreco(dados.precoDescontoCentavos)
           : '',
       ativo: dados?.ativo ?? true,
+      isVestuario: dados?.isVestuario ?? false,
     });
+    this.tamanhos.set(dados?.tamanhos ?? []);
+    this.faltaTamanhos.set(false);
     this.trocarImagens(
       dados?.imagens?.map(({ id, miniaturaUrl }) => ({ id, previa: miniaturaUrl })) ?? [],
     );
@@ -166,10 +178,12 @@ export class AdminProdutosComponent {
   protected salvar(): void {
     this.formulario.markAllAsTouched();
     const produto = this.editando();
-    const { nome, categoriaId, descricao, preco, precoDesconto, ativo } =
+    const { nome, categoriaId, descricao, preco, precoDesconto, ativo, isVestuario } =
       this.formulario.getRawValue();
     const precoCentavos = lerPrecoEmCentavos(preco);
-    if (this.formulario.invalid || precoCentavos === null || !produto) return;
+    const tamanhos = isVestuario ? tamanhosPreenchidos(this.tamanhos()) : [];
+    this.faltaTamanhos.set(!tamanhos);
+    if (!tamanhos || this.formulario.invalid || precoCentavos === null || !produto) return;
 
     this.enviar(
       produto,
@@ -180,6 +194,8 @@ export class AdminProdutosComponent {
         precoCentavos,
         precoDescontoCentavos: lerPrecoEmCentavos(precoDesconto),
         ativo,
+        isVestuario,
+        tamanhos,
       },
       true,
     );
@@ -198,6 +214,11 @@ export class AdminProdutosComponent {
 
   protected nomeCategoria(produto: Produto): string {
     return this.categorias().find(({ id }) => id === produto.categoriaId)?.nome ?? 'Sem categoria';
+  }
+
+  protected resumoTamanhos({ tamanhos = [] }: Produto): string {
+    const unidades = tamanhos.reduce((soma, { quantidade }) => soma + quantidade, 0);
+    return `${tamanhos.map(({ nome }) => nome).join(', ')} · ${unidades ? `${unidades} unidade(s)` : 'esgotado'}`;
   }
 
   protected campoInvalido(campo: CampoProduto): boolean {

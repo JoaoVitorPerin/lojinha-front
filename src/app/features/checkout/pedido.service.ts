@@ -4,6 +4,7 @@ import { Loja } from '../../models/loja.model';
 import { Endereco } from '../../models/endereco.model';
 import { ItemCarrinho } from '../../models/itemCarrinho.model';
 import { Pedido } from '../../models/pedido.model';
+import { ehNomeTamanhoValido } from '../../models/produto.model';
 
 interface NovoPedido {
   loja: Loja;
@@ -19,7 +20,8 @@ function ehItemValido(valor: unknown): valor is ItemCarrinho {
     typeof item['nome'] === 'string' &&
     Number.isInteger(item['precoCentavos']) &&
     Number.isInteger(item['quantidade']) &&
-    (item['imagemUrl'] === undefined || typeof item['imagemUrl'] === 'string')
+    (item['imagemUrl'] === undefined || typeof item['imagemUrl'] === 'string') &&
+    (item['tamanho'] === undefined || ehNomeTamanhoValido(item['tamanho']))
   );
 }
 
@@ -82,7 +84,7 @@ export class PedidoService {
       lojaNome: dados.loja.nome,
       criadoEm: new Date().toISOString(),
       status: 'aguardando-whatsapp',
-      itens: dados.itens.map((item) => ({ ...item })),
+      itens: dados.itens.map(({ disponivel: _, ...item }) => item),
       endereco: { ...dados.endereco },
       totalProdutosCentavos: dados.itens.reduce(
         (total, item) => total + item.precoCentavos * item.quantidade,

@@ -165,7 +165,7 @@ describe('ProdutoComponent', () => {
   it('adds the product to the cart and shows a success toast', () => {
     fixture.nativeElement.querySelector('.botao-carrinho')!.click();
 
-    expect(adicionarAoCarrinho).toHaveBeenCalledWith(produto);
+    expect(adicionarAoCarrinho).toHaveBeenCalledWith(produto, undefined);
     expect(notificarSucesso).toHaveBeenCalledWith('Produto adicionado ao carrinho.');
   });
 
@@ -188,8 +188,45 @@ describe('ProdutoComponent', () => {
     fixture.nativeElement.querySelector('.botao-comprar')!.click();
     await fixture.whenStable();
 
-    expect(adicionarAoCarrinho).toHaveBeenCalledWith(produto);
+    expect(adicionarAoCarrinho).toHaveBeenCalledWith(produto, undefined);
     expect(notificarSucesso).toHaveBeenCalledWith('Produto adicionado ao carrinho.');
     expect(navegar).toHaveBeenCalledWith(['/', loja.slug, 'checkout', 'carrinho']);
+  });
+
+  it('requires an available size for clothing and shows its stock', () => {
+    const page = fixture.nativeElement as HTMLElement;
+    const roupa: Produto = {
+      ...produto,
+      isVestuario: true,
+      tamanhos: [
+        { nome: 'P', quantidade: 0 },
+        { nome: 'M', quantidade: 3 },
+      ],
+    };
+    produtos.next([roupa]);
+    fixture.detectChanges();
+    const opcoes = page.querySelectorAll<HTMLInputElement>('.opcoes-tamanho input');
+    expect([...opcoes].map(({ disabled }) => disabled)).toEqual([true, false]);
+
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    page.querySelector<HTMLButtonElement>('.botao-comprar')!.click();
+    fixture.detectChanges();
+    expect(adicionarAoCarrinho).not.toHaveBeenCalled();
+    expect(navegar).not.toHaveBeenCalled();
+    expect(page.querySelector('.falta-tamanho')?.textContent).toContain('Escolha um tamanho');
+
+    opcoes[1].click();
+    fixture.detectChanges();
+    expect(page.querySelector('.disponivel-tamanho')?.textContent).toContain('3 unidades');
+    page.querySelector<HTMLButtonElement>('.botao-carrinho')!.click();
+    expect(adicionarAoCarrinho).toHaveBeenCalledWith(roupa, { nome: 'M', quantidade: 3 });
+  });
+
+  it('blocks the purchase when every size is sold out', () => {
+    const page = fixture.nativeElement as HTMLElement;
+    produtos.next([{ ...produto, isVestuario: true, tamanhos: [{ nome: 'Único', quantidade: 0 }] }]);
+    fixture.detectChanges();
+    expect(page.querySelector<HTMLButtonElement>('.botao-comprar')!.disabled).toBe(true);
+    expect(page.querySelector('.botao-carrinho')).toBeNull();
   });
 });

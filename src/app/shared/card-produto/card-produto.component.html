@@ -37,6 +37,18 @@
         </p>
     }
 
+    @if (produto().isVestuario) {
+    <a
+        class="produto-adicionar"
+        pButton
+        size="small"
+        [severity]="esgotado() ? 'secondary' : 'primary'"
+        [routerLink]="['/', tenant.slug() ?? '', 'produto', produto().id]"
+        [attr.aria-label]="(esgotado() ? 'Esgotado: ' : 'Escolher tamanho de ') + produto().nome"
+    >
+        {{ esgotado() ? 'Esgotado' : 'Escolher tamanho' }}
+    </a>
+    } @else {
     <button
         class="produto-adicionar"
         pButton
@@ -57,4 +69,5 @@
             {{ produtoNoCarrinho() ? 'Remover do carrinho' : 'Adicionar ao carrinho' }}
         </span>
     </button>
+    }
 </article>

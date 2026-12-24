@@ -1,0 +1,79 @@
+<fieldset [disabled]="desabilitado()">
+  <legend>Tamanhos e quantidades</legend>
+
+  <div class="campo">
+    <label for="grade">Tipo de tamanho</label>
+    <select id="grade" #seletor (change)="escolherGrade(seletor.value)">
+      @for (opcao of grades; track opcao.nome) {
+        <option [value]="opcao.nome" [selected]="opcao === grade()">{{ opcao.nome }}</option>
+      }
+    </select>
+    <small>Clique nos tamanhos que você vende e informe quantas unidades tem de cada um.</small>
+  </div>
+
+  <div class="sugestoes" role="group" aria-label="Tamanhos sugeridos">
+    @for (nome of grade().tamanhos; track nome) {
+      <button
+        type="button"
+        [class.usado]="usado(nome)"
+        [attr.aria-pressed]="usado(nome)"
+        (click)="alternar(nome)"
+      >
+        {{ nome }}
+      </button>
+    }
+  </div>
+
+  <div class="outro">
+    <label for="outro-tamanho">Outro tamanho</label>
+    <input
+      #outro
+      id="outro-tamanho"
+      type="text"
+      maxlength="20"
+      placeholder="Ex.: 38/40"
+      (keydown.enter)="$event.preventDefault(); adicionarOutro(outro)"
+    />
+    <button type="button" (click)="adicionarOutro(outro)">Adicionar</button>
+  </div>
+
+  @if (tamanhos().length) {
+    <ul class="escolhidos">
+      @for (tamanho of tamanhos(); track tamanho.nome) {
+        <li>
+          <strong>{{ tamanho.nome }}</strong>
+          <input
+            #quantidade
+            type="number"
+            inputmode="numeric"
+            min="0"
+            step="1"
+            placeholder="Qtd."
+            [max]="maximoUnidades"
+            [value]="tamanho.quantidade ?? ''"
+            [attr.aria-label]="'Quantidade do tamanho ' + tamanho.nome"
+            [attr.aria-invalid]="quantidadeInvalida(tamanho)"
+            (input)="alterarQuantidade(tamanho.nome, quantidade.value)"
+          />
+          <button
+            type="button"
+            [attr.aria-label]="'Remover o tamanho ' + tamanho.nome"
+            (click)="remover(tamanho.nome)"
+          >
+            <i class="pi pi-times" aria-hidden="true"></i>
+          </button>
+        </li>
+      }
+    </ul>
+    <small>Total: {{ total() }} unidade(s). Use 0 para mostrar o tamanho como esgotado.</small>
+  }
+  @if (comErro()) {
+    <small class="erro" role="alert">
+      @if (tamanhos().length) {
+        Informe a quantidade de cada tamanho, de 0 a {{ maximoUnidades }}.
+      } @else {
+        Escolha ao menos um tamanho.
+      }
+    </small>
+  }
+</fieldset>

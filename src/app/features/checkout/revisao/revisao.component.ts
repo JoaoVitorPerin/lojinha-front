@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, afterNextRender, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { TenantService } from '../../../core/tenant/tenant.service';
 import { Endereco } from '../../../models/endereco.model';
@@ -7,6 +7,7 @@ import { Pedido } from '../../../models/pedido.model';
 import { HeaderComponent } from '../../../shared/header/header.component';
 import { NotificacaoService } from '../../../shared/notificacao.service';
 import { CarrinhoService } from '../carrinho/carrinho.service';
+import { EstoqueCarrinhoService } from '../carrinho/estoque-carrinho.service';
 import { EnderecoService } from '../endereco/endereco.service';
 import { PedidoService } from '../pedido.service';
 
@@ -23,6 +24,8 @@ export class RevisaoComponent {
   private readonly pedidoService = inject(PedidoService);
   private readonly router = inject(Router);
   private readonly notificacoes = inject(NotificacaoService);
+
+  private readonly estoque = inject(EstoqueCarrinhoService);
 
   protected readonly endereco = computed<Endereco | null>(() => {
     const id = this.enderecoService.selecionadoId();
@@ -41,6 +44,7 @@ export class RevisaoComponent {
   ];
 
   constructor() {
+    afterNextRender(() => this.estoque.conferir());
     effect(() => {
       const erro = this.enderecoService.erro();
       if (erro) this.notificacoes.erro(erro, 'Endereço');
@@ -70,6 +74,11 @@ export class RevisaoComponent {
     const itens = this.itens();
     if (!loja || !endereco || itens.length === 0 || !this.confirmacao()) {
       this.notificacoes.aviso('Confirme os produtos e o endereço antes de finalizar o pedido.');
+      return;
+    }
+
+    if (this.carrinho.temIndisponivel()) {
+      this.notificacoes.aviso('Remova do carrinho os itens esgotados antes de finalizar o pedido.');
       return;
     }
 

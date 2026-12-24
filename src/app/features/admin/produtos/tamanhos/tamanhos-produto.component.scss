@@ -1,0 +1,117 @@
+fieldset {
+  display: grid;
+  min-width: 0;
+  gap: 0.9rem;
+  margin: 0 0 0.75rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  padding: 1rem;
+}
+
+legend {
+  padding-inline: 0.35rem;
+  color: #334155;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.campo {
+  display: grid;
+  gap: 0.4rem;
+}
+
+label {
+  color: #334155;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+small {
+  color: #64748b;
+  font-size: 0.78rem;
+}
+
+small.erro {
+  color: #b42318;
+}
+
+select,
+input,
+button {
+  box-sizing: border-box;
+  min-height: 44px;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.8rem;
+  background: #fff;
+  color: #1f2937;
+  font: inherit;
+}
+
+select {
+  width: 100%;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+input[aria-invalid='true'] {
+  border-color: #b42318;
+}
+
+:is(select, input, button):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--cor-primaria, #0a58ca) 45%, white);
+  outline-offset: 2px;
+}
+
+.sugestoes,
+.outro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sugestoes button {
+  min-width: 48px;
+}
+
+.sugestoes .usado {
+  border-color: var(--cor-primaria, #0a58ca);
+  background: var(--cor-primaria, #0a58ca);
+  color: #fff;
+}
+
+.outro input {
+  width: 9rem;
+}
+
+.escolhidos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 0.6rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.escolhidos li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6rem 44px;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.escolhidos strong {
+  overflow-wrap: anywhere;
+}
+
+.escolhidos button {
+  padding: 0;
+}

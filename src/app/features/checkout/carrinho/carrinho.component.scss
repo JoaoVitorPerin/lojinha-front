@@ -157,6 +157,24 @@
     font-size: 0.85rem;
 }
 
+.tamanho-item,
+.disponivel-item,
+.item-indisponivel {
+    margin: 0 0 0.35rem;
+    color: #68757f;
+    font-size: 0.85rem;
+}
+
+.disponivel-item,
+.item-indisponivel {
+    margin: 0.35rem 0 0;
+    font-size: 0.8rem;
+}
+
+.item-indisponivel {
+    color: #b42318;
+}
+
 .controles-item {
     display: flex;
     align-items: center;

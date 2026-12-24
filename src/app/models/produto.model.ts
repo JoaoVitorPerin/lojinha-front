@@ -13,6 +13,22 @@ export interface ImagemProduto {
   miniaturaUrl: string;
 }
 
+export interface TamanhoProduto {
+  nome: string;
+  quantidade: number;
+}
+
+export const MAXIMO_UNIDADES_TAMANHO = 9999;
+
+/** Mesma regra da API: até 20 letras ou números, com espaço e / . , + - entre eles. */
+export function ehNomeTamanhoValido(valor: unknown): valor is string {
+  return typeof valor === 'string' && /^[\p{L}\p{N}][\p{L}\p{N} /.,+-]{0,19}$/u.test(valor);
+}
+
+export function ehQuantidadeTamanhoValida(valor: unknown): valor is number {
+  return Number.isInteger(valor) && Number(valor) >= 0 && Number(valor) <= MAXIMO_UNIDADES_TAMANHO;
+}
+
 export interface Produto {
   id: string;
   lojaId: string;
@@ -27,5 +43,9 @@ export interface Produto {
   imagens?: ImagemProduto[];
   resumoAvaliacoes?: string;
   avaliacoes?: AvaliacaoProduto[];
+  /** Vestuário é vendido por tamanho: o cliente precisa escolher um. */
+  isVestuario?: boolean;
+  /** Na ordem de exibição; ausente nos resultados da busca, que só trazem `isVestuario`. */
+  tamanhos?: TamanhoProduto[];
   ativo: boolean;
 }

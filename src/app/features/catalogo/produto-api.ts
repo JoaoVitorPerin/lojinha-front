@@ -1,4 +1,10 @@
-import { ImagemProduto, Produto } from '../../models/produto.model';
+import {
+  ImagemProduto,
+  Produto,
+  TamanhoProduto,
+  ehNomeTamanhoValido,
+  ehQuantidadeTamanhoValida,
+} from '../../models/produto.model';
 
 function textoOpcional(valor: unknown): string | undefined {
   return typeof valor === 'string' && valor.trim() ? valor : undefined;
@@ -12,10 +18,24 @@ export function imagemDaApi(valor: unknown): ImagemProduto {
   return { id, url, miniaturaUrl };
 }
 
+export function tamanhosDaApi(valor: unknown): TamanhoProduto[] {
+  if (!Array.isArray(valor)) {
+    throw new Error('A API retornou os tamanhos em um formato inválido.');
+  }
+  return valor.map((item: unknown) => {
+    const { nome, quantidade } = (item ?? {}) as Record<string, unknown>;
+    if (!ehNomeTamanhoValido(nome) || !ehQuantidadeTamanhoValida(quantidade)) {
+      throw new Error('A API retornou um tamanho em um formato inválido.');
+    }
+    return { nome, quantidade };
+  });
+}
+
 /** Valida um produto recebido da API antes de usá-lo na aplicação. */
 export function produtoDaApi(valor: unknown): Produto {
   const produto = (valor ?? {}) as Record<string, unknown>;
-  const { id, lojaId, nome, precoCentavos, precoDescontoCentavos, imagens, ativo } = produto;
+  const { id, lojaId, nome, precoCentavos, precoDescontoCentavos, imagens, ativo, tamanhos } =
+    produto;
 
   if (
     typeof id !== 'string' ||
@@ -42,6 +62,10 @@ export function produtoDaApi(valor: unknown): Produto {
     imagemUrl: textoOpcional(produto['imagemUrl']),
     imagens: Array.isArray(imagens) && imagens.length ? imagens.map(imagemDaApi) : undefined,
     ativo,
+    ...(produto['isVestuario'] === true && {
+      isVestuario: true,
+      ...(tamanhos !== undefined && { tamanhos: tamanhosDaApi(tamanhos) }),
+    }),
   };
 }
 

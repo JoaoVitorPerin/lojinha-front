@@ -90,6 +90,8 @@ describe('AdminProdutosComponent', () => {
       precoDescontoCentavos: null,
       imagemIds: [],
       ativo: true,
+      isVestuario: false,
+      tamanhos: [],
     });
     requisicao.flush({ ...requisicao.request.body, id: 's1', lojaId: 'l1' });
     fixture.detectChanges();
@@ -222,5 +224,41 @@ describe('AdminProdutosComponent', () => {
     carregarCategorias();
     http.expectOne(URL_PRODUTOS).flush(null, { status: 403, statusText: 'Forbidden' });
     expect(navegar).toHaveBeenCalledWith(['/', 'padaria-do-ze', 'admin', 'login']);
+  });
+
+  it('requires sizes with stock for clothing and sends them in order', () => {
+    carregarLista();
+    clicar('Editar');
+    (elemento.querySelector('#vestuario') as HTMLInputElement).click();
+    fixture.detectChanges();
+    clicar('Salvar produto');
+    expect(elemento.querySelector('fieldset .erro')?.textContent).toContain('ao menos um tamanho');
+
+    clicar('M');
+    clicar('P');
+    preencher('outro-tamanho', '38/40');
+    clicar('Adicionar');
+    const quantidades = [...elemento.querySelectorAll<HTMLInputElement>('[type="number"]')];
+    expect(quantidades.map((campo) => campo.getAttribute('aria-label')?.split(' ').pop())).toEqual([
+      'P',
+      'M',
+      '38/40',
+    ]);
+    clicar('Salvar produto');
+    http.expectNone(`${URL_PRODUTOS}/b1`);
+
+    ['2', '0', '7'].forEach((valor, indice) => {
+      quantidades[indice].value = valor;
+      quantidades[indice].dispatchEvent(new Event('input'));
+    });
+    fixture.detectChanges();
+    clicar('Salvar produto');
+    const { request } = http.expectOne(`${URL_PRODUTOS}/b1`);
+    expect(request.body.isVestuario).toBe(true);
+    expect(request.body.tamanhos).toEqual([
+      { nome: 'P', quantidade: 2 },
+      { nome: 'M', quantidade: 0 },
+      { nome: '38/40', quantidade: 7 },
+    ]);
   });
 });

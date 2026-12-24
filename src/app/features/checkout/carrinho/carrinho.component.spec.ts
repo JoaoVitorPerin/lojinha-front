@@ -1,10 +1,12 @@
 import { PLATFORM_ID, signal } from '@angular/core';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { TenantService } from '../../../core/tenant/tenant.service';
 import { DadosConta, DadosContaService } from '../../minha-conta/dados-conta.service';
 import { CarrinhoService } from './carrinho.service';
+import { EstoqueCarrinhoService } from './estoque-carrinho.service';
 import { CarrinhoComponent } from './carrinho.component';
 import { NotificacaoService } from '../../../shared/notificacao.service';
 
@@ -18,15 +20,17 @@ describe('CarrinhoComponent', () => {
     whatsapp: '5500000000000',
     tema: { primaria: '#000000', fundo: '#ffffff', texto: '#000000' },
   };
-  const carregarConta = jasmine.createSpy('carregar');
-  const notificarInformacao = jasmine.createSpy('informacao');
-  const temSessao = jasmine.createSpy('temSessao').and.returnValue(false);
+  const temIndisponivel = signal(false);
+  const carregarConta = vi.fn();
+  const notificarInformacao = vi.fn();
+  const temSessao = vi.fn().mockReturnValue(false);
 
   beforeEach(async () => {
-    carregarConta.calls.reset();
-    temSessao.calls.reset();
-    temSessao.and.returnValue(false);
-    notificarInformacao.calls.reset();
+    temIndisponivel.set(false);
+    carregarConta.mockReset();
+    temSessao.mockReset();
+    temSessao.mockReturnValue(false);
+    notificarInformacao.mockReset();
     await TestBed.configureTestingModule({
       imports: [CarrinhoComponent],
       providers: [
@@ -38,13 +42,15 @@ describe('CarrinhoComponent', () => {
           provide: CarrinhoService,
           useValue: {
             itens: signal([]),
+            temIndisponivel,
             quantidadeTotal: signal(1),
             totalExibicaoCentavos: signal(1000),
-            limpar: jasmine.createSpy('limpar'),
-            remover: jasmine.createSpy('remover'),
-            alterarQuantidade: jasmine.createSpy('alterarQuantidade'),
+            limpar: vi.fn(),
+            remover: vi.fn(),
+            alterarQuantidade: vi.fn(),
           },
         },
+        { provide: EstoqueCarrinhoService, useValue: { conferir: vi.fn() } },
         {
           provide: DadosContaService,
           useValue: { carregar: carregarConta, perfilAtual: signal(null) },
@@ -53,7 +59,7 @@ describe('CarrinhoComponent', () => {
           provide: NotificacaoService,
           useValue: {
             informacao: notificarInformacao,
-            erro: jasmine.createSpy('erro'),
+            erro: vi.fn(),
           },
         },
       ],
@@ -67,8 +73,8 @@ describe('CarrinhoComponent', () => {
   });
 
   it('redirects a visitor to login and keeps the checkout destination', () => {
-    carregarConta.and.returnValue(null);
-    const navegar = spyOn(TestBed.inject(Router), 'navigate').and.returnValue(Promise.resolve(true));
+    carregarConta.mockReturnValue(null);
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockReturnValue(Promise.resolve(true));
 
     component.continuar();
 
@@ -84,8 +90,8 @@ describe('CarrinhoComponent', () => {
       telefone: '41999990000',
       receberOfertas: false,
     };
-    carregarConta.and.returnValue(dados);
-    const navegar = spyOn(TestBed.inject(Router), 'navigate').and.returnValue(Promise.resolve(true));
+    carregarConta.mockReturnValue(dados);
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockReturnValue(Promise.resolve(true));
 
     component.continuar();
 
@@ -93,12 +99,24 @@ describe('CarrinhoComponent', () => {
   });
 
   it('continues to delivery for an authenticated session without a saved profile', () => {
-    carregarConta.and.returnValue(null);
-    temSessao.and.returnValue(true);
-    const navegar = spyOn(TestBed.inject(Router), 'navigate').and.returnValue(Promise.resolve(true));
+    carregarConta.mockReturnValue(null);
+    temSessao.mockReturnValue(true);
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockReturnValue(Promise.resolve(true));
 
     component.continuar();
 
     expect(navegar).toHaveBeenCalledWith(['/', loja.slug, 'checkout', 'endereco']);
+  });
+
+  it('does not continue while an item is unavailable', () => {
+    temSessao.mockReturnValue(true);
+    temIndisponivel.set(true);
+    fixture.detectChanges();
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    component.continuar();
+
+    expect(navegar).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('.continuar').disabled).toBe(true);
   });
 });

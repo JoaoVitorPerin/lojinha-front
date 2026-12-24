@@ -66,7 +66,7 @@
                     <h2 id="titulo-itens-revisao">Produtos do pedido</h2>
                     @if (itens().length > 0) {
                         <div class="lista-itens">
-                            @for (item of itens(); track item.produtoId) {
+                            @for (item of itens(); track item.produtoId + '|' + (item.tamanho ?? '')) {
                                 <article class="item-revisao">
                                     @if (item.imagemUrl) {
                                         <img [src]="item.imagemUrl" [alt]="item.nome">
@@ -75,6 +75,9 @@
                                     }
                                     <div class="dados-item">
                                         <h3>{{ item.nome }}</h3>
+                                        @if (item.tamanho) {
+                                            <p>Tamanho: {{ item.tamanho }}</p>
+                                        }
                                         <p>{{ item.quantidade }} unidade(s) · {{ item.precoCentavos / 100 | currency: 'BRL' }} cada</p>
                                     </div>
                                     <strong>
@@ -112,10 +115,16 @@
                         >
                         <span>Confirmo que revisei os produtos e o endereço de entrega.</span>
                     </label>
+                    @if (carrinho.temIndisponivel()) {
+                        <p class="aviso-indisponivel" role="alert">
+                            Há itens esgotados no pedido.
+                            <a [routerLink]="['/', loja.slug, 'checkout', 'carrinho']">Revise o carrinho</a>.
+                        </p>
+                    }
                     <button
                         class="botao-finalizar"
                         type="button"
-                        [disabled]="!endereco() || itens().length === 0 || !confirmacao()"
+                        [disabled]="!endereco() || itens().length === 0 || !confirmacao() || carrinho.temIndisponivel()"
                         (click)="finalizar()"
                     >
                         Finalizar pedido

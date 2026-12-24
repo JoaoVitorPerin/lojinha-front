@@ -71,16 +71,54 @@
 
                     <p class="loja-compra">
                         <i class="pi pi-shop" aria-hidden="true"></i>
-                        Disponível na {{ loja.nome }}
+                        {{ esgotado() ? 'Esgotado' : 'Disponível' }} na {{ loja.nome }}
                     </p>
 
-                    <button class="botao-comprar" type="button" (click)="comprarAgora()">
-                        Comprar agora
+                    @if (produto.isVestuario && produto.tamanhos?.length) {
+                        <fieldset class="tamanhos-produto">
+                            <legend>Tamanho</legend>
+                            <div class="opcoes-tamanho">
+                                @for (opcao of produto.tamanhos; track opcao.nome) {
+                                    <label [class.tamanho-esgotado]="opcao.quantidade === 0">
+                                        <input
+                                            class="sr-only"
+                                            type="radio"
+                                            name="tamanho"
+                                            [value]="opcao.nome"
+                                            [checked]="opcao.nome === tamanho()?.nome"
+                                            [disabled]="opcao.quantidade === 0"
+                                            (change)="selecionarTamanho(opcao.nome)"
+                                        >
+                                        <span>
+                                            {{ opcao.nome }}
+                                            @if (opcao.quantidade === 0) {
+                                                <span class="sr-only">(esgotado)</span>
+                                            }
+                                        </span>
+                                    </label>
+                                }
+                            </div>
+                            <p class="disponivel-tamanho" [class.falta-tamanho]="faltaTamanho()" aria-live="polite">
+                                @if (tamanho(); as tamanho) {
+                                    {{ tamanho.quantidade === 1 ? '1 unidade disponível' : tamanho.quantidade + ' unidades disponíveis' }}
+                                } @else if (faltaTamanho()) {
+                                    Escolha um tamanho para continuar.
+                                } @else if (!esgotado()) {
+                                    Escolha um tamanho para ver a quantidade disponível.
+                                }
+                            </p>
+                        </fieldset>
+                    }
+
+                    <button class="botao-comprar" type="button" [disabled]="esgotado()" (click)="comprarAgora()">
+                        {{ esgotado() ? 'Produto esgotado' : 'Comprar agora' }}
                     </button>
-                    <button class="botao-carrinho" type="button" (click)="adicionarAoCarrinho()">
-                        <i class="pi pi-shopping-cart" aria-hidden="true"></i>
-                        Adicionar ao carrinho
-                    </button>
+                    @if (!esgotado()) {
+                        <button class="botao-carrinho" type="button" (click)="adicionarAoCarrinho()">
+                            <i class="pi pi-shopping-cart" aria-hidden="true"></i>
+                            Adicionar ao carrinho
+                        </button>
+                    }
                 </aside>
             </div>
 

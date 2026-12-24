@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TenantService } from '../../core/tenant/tenant.service';
 import { CarrinhoService } from '../../features/checkout/carrinho/carrinho.service';
 import { ItemCarrinho } from '../../models/itemCarrinho.model';
@@ -33,20 +34,20 @@ describe('CardProdutoComponent', () => {
     ]);
     return true;
   };
-  const adicionarAoCarrinho = jasmine.createSpy('adicionar').and.callFake(adicionarProduto);
-  const removerDoCarrinho = jasmine.createSpy('remover').and.callFake((produtoId: string) => {
+  const adicionarAoCarrinho = vi.fn().mockImplementation(adicionarProduto);
+  const removerDoCarrinho = vi.fn().mockImplementation((produtoId: string) => {
     itensCarrinho.update((itens) => itens.filter((item) => item.produtoId !== produtoId));
   });
-  const notificarSucesso = jasmine.createSpy('sucesso');
-  const notificarInformacao = jasmine.createSpy('informacao');
+  const notificarSucesso = vi.fn();
+  const notificarInformacao = vi.fn();
 
   beforeEach(async () => {
     itensCarrinho.set([]);
-    adicionarAoCarrinho.calls.reset();
-    adicionarAoCarrinho.and.callFake(adicionarProduto);
-    removerDoCarrinho.calls.reset();
-    notificarSucesso.calls.reset();
-    notificarInformacao.calls.reset();
+    adicionarAoCarrinho.mockReset();
+    adicionarAoCarrinho.mockImplementation(adicionarProduto);
+    removerDoCarrinho.mockClear();
+    notificarSucesso.mockReset();
+    notificarInformacao.mockReset();
     await TestBed.configureTestingModule({
       imports: [CardProdutoComponent],
       providers: [{
@@ -129,7 +130,7 @@ describe('CardProdutoComponent', () => {
   });
 
   it('does not add the product again and explains that quantity changes happen in the cart', () => {
-    adicionarAoCarrinho.and.returnValue(false);
+    adicionarAoCarrinho.mockReturnValue(false);
 
     fixture.nativeElement.querySelector('button').click();
     fixture.detectChanges();
@@ -140,5 +141,21 @@ describe('CardProdutoComponent', () => {
       'Carrinho',
     );
     expect(fixture.nativeElement.querySelector('.produto-adicionar .pi-shopping-cart')).toBeTruthy();
+  });
+
+  it('sends clothing to the product page to choose the size', () => {
+    fixture.componentRef.setInput('produto', { ...produto, isVestuario: true });
+    fixture.detectChanges();
+    const acao = fixture.nativeElement.querySelector('.produto-adicionar');
+    expect(acao.getAttribute('href')).toBe('/loja-teste/produto/produto-1');
+    expect(acao.textContent).toContain('Escolher tamanho');
+
+    fixture.componentRef.setInput('produto', {
+      ...produto,
+      isVestuario: true,
+      tamanhos: [{ nome: 'M', quantidade: 0 }],
+    });
+    fixture.detectChanges();
+    expect(acao.textContent).toContain('Esgotado');
   });
 });

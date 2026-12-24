@@ -32,7 +32,7 @@
                             Vendido e entregue por: <strong>{{ loja.nome }}</strong>
                         </p>
 
-                        @for (item of carrinho.itens(); track item.produtoId) {
+                        @for (item of carrinho.itens(); track item.produtoId + '|' + (item.tamanho ?? '')) {
                             <article class="item-carrinho" [class.ultimo-item]="$last">
                                 @if (item.imagemUrl) {
                                     <img class="imagem-item" [src]="item.imagemUrl" [alt]="item.nome">
@@ -44,31 +44,48 @@
 
                                 <div class="informacoes-item">
                                     <h2>{{ item.nome }}</h2>
+                                    @if (item.tamanho) {
+                                        <p class="tamanho-item">Tamanho: <strong>{{ item.tamanho }}</strong></p>
+                                    }
                                     <p class="preco-unitario">
                                         {{ item.precoCentavos / 100 | currency: 'BRL' }} cada
                                     </p>
+                                    @if (item.disponivel === 0) {
+                                        <p class="item-indisponivel" role="alert">
+                                            @if (item.tamanho) {
+                                                Tamanho esgotado. Remova o item para continuar.
+                                            } @else {
+                                                Este produto agora é vendido por tamanho. Remova o item e
+                                                <a [routerLink]="['/', loja.slug, 'produto', item.produtoId]">escolha o tamanho</a>.
+                                            }
+                                        </p>
+                                    } @else if (item.disponivel !== undefined) {
+                                        <p class="disponivel-item">
+                                            {{ item.disponivel === 1 ? '1 unidade disponível' : item.disponivel + ' unidades disponíveis' }}
+                                        </p>
+                                    }
                                 </div>
 
-                                <div class="controles-item" [attr.aria-label]="'Quantidade de ' + item.nome">
+                                <div class="controles-item" [attr.aria-label]="'Quantidade de ' + descricao(item)">
                                     <button
                                         class="remover-item"
                                         type="button"
-                                        [attr.aria-label]="'Remover ' + item.nome"
-                                        (click)="carrinho.remover(item.produtoId)"
+                                        [attr.aria-label]="'Remover ' + descricao(item)"
+                                        (click)="carrinho.remover(item.produtoId, item.tamanho)"
                                     >
                                         <i class="pi pi-trash" aria-hidden="true"></i>
                                     </button>
                                     <div class="controle-quantidade">
                                         <button
                                             type="button"
-                                            [attr.aria-label]="'Diminuir quantidade de ' + item.nome"
+                                            [attr.aria-label]="'Diminuir quantidade de ' + descricao(item)"
                                             (click)="alterarQuantidade(item, item.quantidade - 1)"
                                         >−</button>
                                         <span>{{ item.quantidade }}</span>
                                         <button
                                             type="button"
-                                            [disabled]="item.quantidade >= 99"
-                                            [attr.aria-label]="'Aumentar quantidade de ' + item.nome"
+                                            [disabled]="item.quantidade >= quantidadeMaxima(item)"
+                                            [attr.aria-label]="'Aumentar quantidade de ' + descricao(item)"
                                             (click)="alterarQuantidade(item, item.quantidade + 1)"
                                         >+</button>
                                     </div>
@@ -112,7 +129,7 @@
                     <button
                         class="continuar"
                         type="button"
-                        [disabled]="carrinho.quantidadeTotal() === 0"
+                        [disabled]="carrinho.quantidadeTotal() === 0 || carrinho.temIndisponivel()"
                         (click)="continuar()"
                     >
                         Continuar

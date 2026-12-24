@@ -349,6 +349,69 @@
     color: var(--cor-primaria, #0a58ca);
 }
 
+.tamanhos-produto {
+    margin: 0 0 1.25rem;
+    border: 0;
+    padding: 0;
+}
+
+.tamanhos-produto legend {
+    margin-bottom: 0.5rem;
+    padding: 0;
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+.opcoes-tamanho {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.opcoes-tamanho label {
+    position: relative;
+    cursor: pointer;
+}
+
+.opcoes-tamanho label > span {
+    display: grid;
+    min-width: 44px;
+    min-height: 44px;
+    box-sizing: border-box;
+    place-items: center;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.5rem;
+    padding: 0.4rem 0.7rem;
+}
+
+.opcoes-tamanho input:checked + span {
+    border-color: var(--cor-primaria, #0a58ca);
+    background: var(--cor-primaria, #0a58ca);
+    color: #fff;
+    font-weight: 700;
+}
+
+.opcoes-tamanho .tamanho-esgotado {
+    color: #64748b;
+    cursor: not-allowed;
+    text-decoration: line-through;
+}
+
+.disponivel-tamanho {
+    margin: 0.5rem 0 0;
+    color: #475569;
+    font-size: 0.85rem;
+}
+
+.falta-tamanho {
+    color: #b42318;
+}
+
+.botao-comprar:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
 .botao-comprar,
 .botao-carrinho {
     display: flex;
@@ -387,6 +450,7 @@
 
 .botao-comprar:focus-visible,
 .botao-carrinho:focus-visible,
+.opcoes-tamanho input:focus-visible + span,
 .miniatura:focus-visible {
     outline: 3px solid color-mix(in srgb, var(--cor-primaria, #0a58ca) 45%, white);
     outline-offset: 2px;

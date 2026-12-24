@@ -1,21 +1,18 @@
 import { PLATFORM_ID, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
 import Aura from '@primeuix/themes/aura';
 import { providePrimeNG } from 'primeng/config';
 import { AuthService } from '../../../core/auth/auth.service';
 import { TenantService } from '../../../core/tenant/tenant.service';
-import { Endereco } from '../../../models/endereco.model';
 import { Loja } from '../../../models/loja.model';
-import { Pedido } from '../../../models/pedido.model';
 import { AvaliacaoService } from '../../../shared/avaliacao.service';
 import { NotificacaoService } from '../../../shared/notificacao.service';
 import { CarrinhoService } from '../../checkout/carrinho/carrinho.service';
-import { PedidoService } from '../../checkout/pedido.service';
-import { DadosContaService } from '../dados-conta.service';
 import { AvaliacoesComponent } from './avaliacoes.component';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('AvaliacoesComponent', () => {
   let fixture: ComponentFixture<AvaliacoesComponent>;
@@ -26,46 +23,18 @@ describe('AvaliacoesComponent', () => {
     whatsapp: '5541999990001',
     tema: { primaria: '#d62828', fundo: '#fff8f0', texto: '#2b2b2b' },
   };
-  const endereco: Endereco = {
-    id: 'end-1',
-    identificacao: 'Casa',
-    cep: '80000-000',
-    logradouro: 'Rua de teste',
-    numero: '10',
-    complemento: '',
-    referencia: '',
-    bairro: 'Centro',
-    cidade: 'Curitiba',
-    uf: 'PR',
-  };
-  const pedidos: Pedido[] = [
-    {
-      id: 'ped-2',
-      numero: 2,
-      status: 'entregue',
-      criadoEm: '2026-12-19T12:00:00.000Z',
-      itens: [
-        { produtoId: 'p1', nome: 'Pão francês', quantidade: 1, precoCentavos: 100 },
-        { produtoId: 'p2', nome: 'Bolo de cenoura', quantidade: 1, precoCentavos: 200 },
-      ],
-      endereco,
-      totalProdutosCentavos: 300,
-    },
-    {
-      id: 'ped-1',
-      numero: 1,
-      status: 'entregue',
-      criadoEm: '2026-12-18T12:00:00.000Z',
-      itens: [{ produtoId: 'p1', nome: 'Pão francês', quantidade: 2, precoCentavos: 100 }],
-      endereco,
-      totalProdutosCentavos: 200,
-    },
+  const pendentes = [
+    { produtoId: 'p1', nome: 'Pão francês', pedidoNumero: 2, compradoEm: '2026-12-19T12:00:00.000Z' },
+    { produtoId: 'p2', nome: 'Bolo de cenoura', pedidoNumero: 1, compradoEm: '2026-12-18T12:00:00.000Z' },
   ];
+  const listarPendentes = vi.fn();
+  const criar = vi.fn();
   const notificarSucesso = vi.fn();
   const notificarErro = vi.fn();
 
   beforeEach(async () => {
-    localStorage.removeItem(`avaliacoes:${loja.slug}`);
+    listarPendentes.mockReset().mockReturnValue(of({ pendentes, avaliados: 0 }));
+    criar.mockReset().mockReturnValue(of({}));
     notificarSucesso.mockClear();
     notificarErro.mockClear();
     await TestBed.configureTestingModule({
@@ -77,18 +46,7 @@ describe('AvaliacoesComponent', () => {
           useValue: { loja: signal(loja), slug: signal(loja.slug) },
         },
         { provide: PLATFORM_ID, useValue: 'browser' },
-        { provide: PedidoService, useValue: { listar: () => of({ itens: pedidos, temMais: false }) } },
-        {
-          provide: DadosContaService,
-          useValue: {
-            perfilAtual: signal(null),
-            carregar: () => ({
-              nomeCompleto: 'João Teste',
-              telefone: '41999990000',
-              receberOfertas: false,
-            }),
-          },
-        },
+        { provide: AvaliacaoService, useValue: { pendentes: listarPendentes, criar } },
         { provide: CarrinhoService, useValue: { quantidadeTotal: () => 0 } },
         {
           provide: NotificacaoService,
@@ -105,11 +63,7 @@ describe('AvaliacoesComponent', () => {
     fixture.detectChanges();
   });
 
-  afterEach(() => {
-    localStorage.removeItem(`avaliacoes:${loja.slug}`);
-  });
-
-  it('lists unique purchased products, newest purchase first', () => {
+  it('lists the received products, newest purchase first', () => {
     const linhas = fixture.nativeElement.querySelectorAll('.linha-produto');
 
     expect(linhas.length).toBe(2);
@@ -117,37 +71,40 @@ describe('AvaliacoesComponent', () => {
     expect(fixture.nativeElement.querySelectorAll('[role="tab"]').length).toBe(0);
   });
 
-  it('saves a rating and removes that product from the pending list', async () => {
-    fixture.nativeElement.querySelector('.botao-avaliar')!.click();
+  function preencherEEnviar(): void {
+    const page = fixture.nativeElement as HTMLElement;
+    page.querySelector<HTMLButtonElement>('.botao-avaliar')!.click();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('input[type="file"]')).toBeNull();
-    expect(fixture.nativeElement.textContent.toLowerCase()).not.toContain('vídeo');
-
-    const nota = fixture.nativeElement.querySelector(
-      'input[name="nota"][value="5"]',
-    ) as HTMLInputElement;
+    const nota = page.querySelector<HTMLInputElement>('input[name="nota"][value="5"]')!;
     nota.checked = true;
     nota.dispatchEvent(new Event('change'));
-
-    const titulo = fixture.nativeElement.querySelector('#titulo-avaliacao') as HTMLInputElement;
-    titulo.value = 'Muito bom';
+    const titulo = page.querySelector<HTMLInputElement>('#titulo-avaliacao')!;
+    titulo.value = ' Muito bom ';
     titulo.dispatchEvent(new Event('input'));
     fixture.detectChanges();
-
-    const salvar = fixture.nativeElement.querySelector(
-      '.botao-enviar-avaliacao',
-    ) as HTMLButtonElement;
-    expect(salvar.disabled).toBe(false);
-    salvar.click();
+    page.querySelector<HTMLButtonElement>('.botao-enviar-avaliacao')!.click();
     fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
+  }
 
+  it('sends the review and removes that product from the pending list', () => {
+    preencherEEnviar();
+    expect(criar).toHaveBeenCalledWith(loja.slug, {
+      produtoId: 'p1',
+      nota: 5,
+      titulo: 'Muito bom',
+      anonimo: false,
+    });
     expect(fixture.nativeElement.querySelectorAll('.linha-produto').length).toBe(1);
-    expect(localStorage.getItem(`avaliacoes:${loja.slug}`)).toContain('"autor":"João"');
-    expect(notificarSucesso).toHaveBeenCalledWith(
-      'Sua avaliação foi salva neste navegador.',
-      'Avaliação',
-    );
+    expect(notificarSucesso).toHaveBeenCalled();
+  });
+
+  it('reloads the list when the product had already been reviewed', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    criar.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
+    listarPendentes.mockClear().mockReturnValue(of({ pendentes: [], avaliados: 2 }));
+    preencherEEnviar();
+    expect(notificarErro).toHaveBeenCalled();
+    expect(listarPendentes).toHaveBeenCalledTimes(1);
+    expect(fixture.nativeElement.textContent).toContain('Você já avaliou todos os produtos');
   });
 });

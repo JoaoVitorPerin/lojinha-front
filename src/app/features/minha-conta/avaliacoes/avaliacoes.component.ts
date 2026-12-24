@@ -1,28 +1,26 @@
 import { DatePipe, isPlatformBrowser } from '@angular/common';
-import { Component, PLATFORM_ID, computed, effect, inject, signal, untracked } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  Component,
+  DestroyRef,
+  PLATFORM_ID,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { DialogModule } from 'primeng/dialog';
 import { SessaoClienteService } from '../../../core/auth/sessao-cliente.service';
 import { TenantService } from '../../../core/tenant/tenant.service';
-import { Pedido } from '../../../models/pedido.model';
-import { AvaliacaoComprador, AvaliacaoService } from '../../../shared/avaliacao.service';
+import { ProdutoAvaliavel } from '../../../models/avaliacao.model';
+import { AvaliacaoService } from '../../../shared/avaliacao.service';
 import { HeaderComponent } from '../../../shared/header/header.component';
 import { NotificacaoService } from '../../../shared/notificacao.service';
-import { PedidoService } from '../../checkout/pedido.service';
-import { DadosContaService } from '../dados-conta.service';
-
-interface ProdutoAvaliavel {
-  produtoId: string;
-  nome: string;
-  imagemUrl?: string;
-  pedidoId: string;
-  compradoEm: string;
-}
-
-/** Só os pedidos mais recentes, enquanto as avaliações ainda não vêm da API. */
-const PEDIDOS_CONSULTADOS = 50;
 
 type OrdenacaoAvaliacoes = 'recentes' | 'antigos';
 
@@ -34,16 +32,15 @@ type OrdenacaoAvaliacoes = 'recentes' | 'antigos';
 })
 export class AvaliacoesComponent {
   protected readonly tenant = inject(TenantService);
-  private readonly pedidoService = inject(PedidoService);
   private readonly avaliacaoService = inject(AvaliacaoService);
-  private readonly dadosContaService = inject(DadosContaService);
   private readonly notificacoes = inject(NotificacaoService);
   private readonly sessao = inject(SessaoClienteService);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly formBuilder = inject(FormBuilder);
 
-  protected readonly produtosComprados = signal<ProdutoAvaliavel[]>([]);
-  protected readonly avaliacoesSalvas = signal<AvaliacaoComprador[]>([]);
+  private readonly pendentes = signal<ProdutoAvaliavel[]>([]);
+  protected readonly avaliados = signal(0);
   protected readonly carregando = signal(true);
   protected readonly erroCarregamento = signal(false);
   protected readonly ordenacao = signal<OrdenacaoAvaliacoes>('recentes');
@@ -51,24 +48,17 @@ export class AvaliacoesComponent {
   protected readonly modalVisivel = signal(false);
   protected readonly notaSelecionada = signal(0);
   protected readonly anonimo = signal(false);
-  protected readonly primeiroNome = signal('Cliente');
+  protected readonly enviando = signal(false);
 
   protected readonly formulario = this.formBuilder.nonNullable.group({
     titulo: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(100)]],
     comentario: ['', [Validators.maxLength(1000)]],
   });
 
-  protected readonly produtosAvaliaveis = computed(() => {
-    const idsAvaliados = new Set(this.avaliacoesSalvas().map((avaliacao) => avaliacao.produtoId));
-    const produtos = this.produtosComprados().filter(
-      (produto) => !idsAvaliados.has(produto.produtoId),
-    );
-    return produtos.sort((produtoA, produtoB) => {
-      const diferenca =
-        Date.parse(produtoA.compradoEm) - Date.parse(produtoB.compradoEm);
-      return this.ordenacao() === 'recentes' ? -diferenca : diferenca;
-    });
-  });
+  /** A API envia da compra mais recente à mais antiga. */
+  protected readonly produtosAvaliaveis = computed(() =>
+    this.ordenacao() === 'recentes' ? this.pendentes() : [...this.pendentes()].reverse(),
+  );
 
   constructor() {
     effect(() => {
@@ -107,32 +97,42 @@ export class AvaliacoesComponent {
     this.formulario.markAllAsTouched();
     const produto = this.produtoSelecionado();
     const slug = this.tenant.slug();
-    if (this.formulario.invalid || !this.notaSelecionada() || !produto || !slug) return;
-
-    const dados = this.formulario.getRawValue();
-    const comentario = dados.comentario.trim();
-    const avaliacao: AvaliacaoComprador = {
-      id: this.gerarId(),
-      produtoId: produto.produtoId,
-      pedidoId: produto.pedidoId,
-      autor: this.anonimo() ? 'Cliente anônimo' : this.primeiroNome(),
-      nota: this.notaSelecionada(),
-      data: new Date().toISOString(),
-      titulo: dados.titulo.trim(),
-      ...(comentario ? { comentario } : {}),
-    };
-
-    try {
-      this.avaliacaoService.salvar(slug, avaliacao);
-      this.avaliacoesSalvas.update((avaliacoes) => [...avaliacoes, avaliacao]);
-      this.fecharAvaliacao();
-      this.notificacoes.sucesso('Sua avaliação foi salva neste navegador.', 'Avaliação');
-    } catch (erro) {
-      this.notificacoes.erro(
-        erro instanceof Error ? erro.message : 'Não foi possível salvar sua avaliação.',
-        'Avaliação',
-      );
+    if (this.formulario.invalid || !this.notaSelecionada() || !produto || !slug || this.enviando()) {
+      return;
     }
+
+    const { titulo, comentario } = this.formulario.getRawValue();
+    this.enviando.set(true);
+    this.avaliacaoService
+      .criar(slug, {
+        produtoId: produto.produtoId,
+        nota: this.notaSelecionada(),
+        titulo: titulo.trim(),
+        ...(comentario.trim() && { comentario: comentario.trim() }),
+        anonimo: this.anonimo(),
+      })
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.enviando.set(false)),
+      )
+      .subscribe({
+        next: () => {
+          this.pendentes.update((produtos) =>
+            produtos.filter(({ produtoId }) => produtoId !== produto.produtoId),
+          );
+          this.avaliados.update((total) => total + 1);
+          this.fecharAvaliacao();
+          this.notificacoes.sucesso('Sua avaliação foi publicada. Obrigado!', 'Avaliação');
+        },
+        error: (erro: unknown) => {
+          this.tratarErro(slug, erro, 'Não foi possível enviar sua avaliação.');
+          // Já avaliado em outra aba ou pedido alterado pela loja: a lista mostrada está velha.
+          if (erro instanceof HttpErrorResponse && erro.status === 409) {
+            this.fecharAvaliacao();
+            this.carregar(slug);
+          }
+        },
+      });
   }
 
   carregarNovamente(): void {
@@ -140,74 +140,31 @@ export class AvaliacoesComponent {
   }
 
   private carregar(slug: string | null): void {
-    this.carregando.set(true);
+    this.pendentes.set([]);
+    this.avaliados.set(0);
     this.erroCarregamento.set(false);
-    if (!slug) {
-      this.produtosComprados.set([]);
-      this.avaliacoesSalvas.set([]);
-      this.carregando.set(false);
-      return;
-    }
+    this.carregando.set(!!slug);
+    if (!slug) return;
 
-    this.pedidoService
-      .listar(slug, { tamanho: PEDIDOS_CONSULTADOS })
-      .pipe(finalize(() => this.carregando.set(false)))
+    this.avaliacaoService
+      .pendentes(slug)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.carregando.set(false)),
+      )
       .subscribe({
-        next: ({ itens }) => {
-          try {
-            this.avaliacoesSalvas.set(this.avaliacaoService.listar(slug));
-            this.produtosComprados.set(this.extrairProdutos(itens));
-          } catch (erro) {
-            this.falharCarregamento(slug, erro);
-          }
+        next: ({ pendentes, avaliados }) => {
+          this.pendentes.set(pendentes);
+          this.avaliados.set(avaliados);
         },
-        error: (erro: unknown) => this.falharCarregamento(slug, erro),
+        error: (erro: unknown) => {
+          this.erroCarregamento.set(true);
+          this.tratarErro(slug, erro, 'Não foi possível carregar as avaliações.');
+        },
       });
-
-    try {
-      const nome = this.dadosContaService.carregar(slug)?.nomeCompleto.trim();
-      this.primeiroNome.set(nome?.split(/\s+/)[0] || 'Cliente');
-    } catch (erro) {
-      this.primeiroNome.set('Cliente');
-      this.notificacoes.erro(
-        erro instanceof Error ? erro.message : 'Não foi possível carregar seu nome.',
-        'Avaliações',
-      );
-    }
   }
 
-  private falharCarregamento(slug: string, erro: unknown): void {
-    this.produtosComprados.set([]);
-    this.avaliacoesSalvas.set([]);
-    this.erroCarregamento.set(true);
-    this.sessao.tratarErro(
-      slug,
-      erro,
-      'Não foi possível carregar as avaliações.',
-      'Avaliações',
-      'minha-conta/avaliacoes',
-    );
-  }
-
-  private extrairProdutos(pedidos: Pedido[]): ProdutoAvaliavel[] {
-    const produtos = new Map<string, ProdutoAvaliavel>();
-    for (const pedido of pedidos) {
-      if (pedido.status === 'cancelado') continue;
-      for (const { produtoId, ...item } of pedido.itens) {
-        if (!produtoId || produtos.has(produtoId)) continue;
-        produtos.set(produtoId, {
-          produtoId,
-          nome: item.nome,
-          ...(item.imagemUrl ? { imagemUrl: item.imagemUrl } : {}),
-          pedidoId: String(pedido.numero),
-          compradoEm: pedido.criadoEm,
-        });
-      }
-    }
-    return [...produtos.values()];
-  }
-
-  private gerarId(): string {
-    return `AV-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  private tratarErro(slug: string, erro: unknown, alternativa: string): void {
+    this.sessao.tratarErro(slug, erro, alternativa, 'Avaliações', 'minha-conta/avaliacoes');
   }
 }

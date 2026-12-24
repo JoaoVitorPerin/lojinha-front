@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject, of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../core/auth/auth.service';
 import { TenantService } from '../../core/tenant/tenant.service';
@@ -30,23 +30,6 @@ describe('ProdutoComponent', () => {
     precoCentavos: 2490,
     precoDescontoCentavos: 1890,
     imagemUrl: '/pao.jpg',
-    resumoAvaliacoes: 'Clientes elogiam o sabor e a qualidade.',
-    avaliacoes: [
-      {
-        id: 'a1',
-        autor: 'Cliente da loja',
-        nota: 5,
-        data: '2026-11-25T12:00:00',
-        titulo: 'Muito bom!',
-      },
-      {
-        id: 'a2',
-        autor: 'Cliente da loja',
-        nota: 4,
-        data: '2026-11-18T12:00:00',
-        titulo: 'Gostei bastante',
-      },
-    ],
     ativo: true,
   };
   const produtoRelacionado: Produto = {
@@ -56,6 +39,7 @@ describe('ProdutoComponent', () => {
     precoCentavos: 3500,
     ativo: true,
   };
+  const avaliacao = { id: 'a1', nota: 5, data: '2026-11-25T12:00:00Z', titulo: 'Muito bom!' };
   const adicionarAoCarrinho = vi.fn();
   const notificarSucesso = vi.fn();
   const notificarInformacao = vi.fn();
@@ -70,18 +54,13 @@ describe('ProdutoComponent', () => {
     notificarSucesso.mockReset();
     notificarInformacao.mockReset();
     listarAvaliacoes.mockReset();
-    listarAvaliacoes.mockReturnValue([
-      {
-        id: 'local-1',
-        produtoId: 'p1',
-        pedidoId: 'PED-1',
-        autor: 'João',
-        nota: 5,
-        data: '2026-12-01T12:00:00.000Z',
-        titulo: 'Compra verificada',
-        comentario: 'Gostei muito.',
-      },
-    ]);
+    listarAvaliacoes.mockImplementation((_slug, _id, antes) =>
+      of(
+        antes
+          ? { itens: [{ ...avaliacao, id: 'a2', titulo: 'Bom' }], temMais: false, total: 2, media: 4.5 }
+          : { itens: [avaliacao], temMais: true, total: 2, media: 4.5 },
+      ),
+    );
     await TestBed.configureTestingModule({
       imports: [ProdutoComponent],
       providers: [
@@ -129,16 +108,32 @@ describe('ProdutoComponent', () => {
     expect(fixture.nativeElement.querySelector('.etiqueta-desconto')?.textContent).toContain('-24%');
   });
 
-  it('shows product reviews and related products without review controls', () => {
-    const page = fixture.nativeElement as HTMLElement;
+  it('shows the average of all reviews and loads the next ones', () => {
+    const secao = (fixture.nativeElement as HTMLElement).querySelector('.secao-avaliacoes')!;
+    expect(secao.textContent).toContain('2 avaliações');
+    expect(secao.textContent).toContain('Cliente anônimo');
+    expect(secao.querySelectorAll('.avaliacao')).toHaveLength(1);
 
-    expect(page.querySelector('.secao-avaliacoes')?.textContent).toContain('Avaliações dos usuários');
-    expect(page.querySelector('.secao-avaliacoes')?.textContent).toContain('Muito bom!');
-    expect(page.querySelector('.secao-avaliacoes')?.textContent).toContain('Compra verificada');
-    expect(page.querySelectorAll('.secao-avaliacoes .avaliacao').length).toBe(3);
-    expect(page.querySelector('.secao-avaliacoes select')).toBeNull();
-    expect(page.querySelector('.secao-avaliacoes button')).toBeNull();
-    expect(page.querySelector('app-carousel-produto')).toBeTruthy();
+    secao.querySelector<HTMLButtonElement>('.mais-avaliacoes')!.click();
+    fixture.detectChanges();
+    expect(listarAvaliacoes).toHaveBeenLastCalledWith(loja.slug, 'p1', 'a1');
+    expect(secao.querySelectorAll('.avaliacao')).toHaveLength(2);
+    expect(secao.querySelector('.mais-avaliacoes')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-carousel-produto')).toBeTruthy();
+  });
+
+  it('keeps the page working when the reviews fail and allows trying again', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const secao = (fixture.nativeElement as HTMLElement).querySelector('.secao-avaliacoes')!;
+    const botao = () => secao.querySelector<HTMLButtonElement>('.mais-avaliacoes');
+    listarAvaliacoes.mockReturnValueOnce(throwError(() => new Error('sem rede')));
+    botao()!.click();
+    fixture.detectChanges();
+    expect(secao.textContent).toContain('Não foi possível carregar as avaliações.');
+    expect(secao.querySelectorAll('.avaliacao')).toHaveLength(1);
+    botao()!.click();
+    fixture.detectChanges();
+    expect(secao.querySelectorAll('.avaliacao')).toHaveLength(2);
   });
 
   it('switches the main image and ignores the choice when the product has other images', () => {

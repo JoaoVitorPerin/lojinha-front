@@ -108,6 +108,14 @@ export const routes: Routes = [
               ),
           },
           {
+            path: 'avaliacoes',
+            title: 'Avaliações da loja',
+            loadComponent: () =>
+              import('./features/admin/avaliacoes/admin-avaliacoes.component').then(
+                (m) => m.AdminAvaliacoesComponent,
+              ),
+          },
+          {
             path: 'categorias',
             title: 'Categorias da loja',
             loadComponent: () =>

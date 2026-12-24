@@ -1,0 +1,68 @@
+header,
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+header a {
+  color: #334155;
+  font-size: 0.9rem;
+}
+
+.cartao h2 {
+  margin: 0.5rem 0;
+}
+
+.cartao h2,
+.comentario {
+  overflow-wrap: anywhere;
+}
+
+.comentario {
+  margin: 0 0 0.75rem;
+  color: #475569;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.oculta :is(h2, .comentario, .estrelas) {
+  opacity: 0.55;
+}
+
+.estrelas {
+  margin-top: 0.5rem;
+  color: var(--cor-primaria, #0a58ca);
+}
+
+.etiqueta {
+  border-radius: 99px;
+  padding: 0.25rem 0.7rem;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+footer {
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+.botao-secundario {
+  min-height: 44px;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: #fff;
+  color: #334155;
+  font: inherit;
+  cursor: pointer;
+}
+
+.botao-secundario:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}

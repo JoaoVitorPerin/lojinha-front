@@ -1,12 +1,3 @@
-export interface AvaliacaoProduto {
-  id: string;
-  autor: string;
-  nota: number;
-  data: string;
-  titulo: string;
-  comentario?: string;
-}
-
 export interface ImagemProduto {
   id: string;
   url: string;
@@ -41,8 +32,6 @@ export interface Produto {
   imagemUrl?: string;
   /** Todas as imagens, na ordem de exibição; ausente quando não há nenhuma enviada. */
   imagens?: ImagemProduto[];
-  resumoAvaliacoes?: string;
-  avaliacoes?: AvaliacaoProduto[];
   /** Vestuário é vendido por tamanho: o cliente precisa escolher um. */
   isVestuario?: boolean;
   /** Na ordem de exibição; ausente nos resultados da busca, que só trazem `isVestuario`. */

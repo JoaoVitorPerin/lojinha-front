@@ -15,6 +15,10 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Client
   },
   {
+    path: ':loja/admin/avaliacoes',
+    renderMode: RenderMode.Client
+  },
+  {
     path: ':loja/admin/categorias',
     renderMode: RenderMode.Client
   },

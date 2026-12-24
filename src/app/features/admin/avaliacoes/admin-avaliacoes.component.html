@@ -1,0 +1,62 @@
+<h1>Avaliações</h1>
+<p class="introducao">
+  Escritas por clientes que receberam o produto. As ocultas saem da loja e da nota média.
+</p>
+
+@for (avaliacao of avaliacoes(); track avaliacao.id) {
+  <article class="cartao" [class.oculta]="avaliacao.oculta">
+    <header>
+      <a [routerLink]="['/', tenant.slug(), 'produto', avaliacao.produtoId]" target="_blank">
+        {{ avaliacao.produtoNome }}
+      </a>
+      @if (avaliacao.oculta) {
+        <span class="etiqueta">Oculta</span>
+      }
+    </header>
+    <div class="estrelas" role="img" [attr.aria-label]="'Nota ' + avaliacao.nota + ' de 5'">
+      @for (estrela of [1, 2, 3, 4, 5]; track estrela) {
+        <i
+          class="pi"
+          [class]="estrela <= avaliacao.nota ? 'pi-star-fill' : 'pi-star'"
+          aria-hidden="true"
+        ></i>
+      }
+    </div>
+    <h2>{{ avaliacao.titulo }}</h2>
+    @if (avaliacao.comentario) {
+      <p class="comentario">{{ avaliacao.comentario }}</p>
+    }
+    <footer>
+      <span>
+        {{ avaliacao.autor ?? autorAnonimo }} ·
+        <time [attr.datetime]="avaliacao.data">{{ avaliacao.data | date: 'dd/MM/yyyy' }}</time>
+      </span>
+      <button
+        class="botao-secundario"
+        type="button"
+        [disabled]="salvandoId() !== null"
+        [attr.aria-label]="
+          (avaliacao.oculta ? 'Mostrar' : 'Ocultar') + ' a avaliação ' + avaliacao.titulo
+        "
+        (click)="alternarVisibilidade(avaliacao)"
+      >
+        {{ avaliacao.oculta ? 'Mostrar na loja' : 'Ocultar da loja' }}
+      </button>
+    </footer>
+  </article>
+} @empty {
+  @if (estado() === 'pronto') {
+    <p class="cartao">Nenhuma avaliação recebida ainda.</p>
+  }
+}
+
+@if (estado() === 'carregando') {
+  <p role="status">Carregando avaliações...</p>
+} @else if (estado() === 'erro') {
+  <section class="cartao">
+    <p>Não foi possível carregar as avaliações.</p>
+    <button class="botao-principal" type="button" (click)="carregar()">Tentar novamente</button>
+  </section>
+} @else if (temMais()) {
+  <button class="botao-secundario" type="button" (click)="carregar()">Carregar mais</button>
+}

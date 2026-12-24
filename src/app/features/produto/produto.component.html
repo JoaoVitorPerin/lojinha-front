@@ -134,68 +134,78 @@
                     Avaliações dos usuários
                 </h2>
 
-                @if (avaliacoes().length > 0) {
-                    <div class="resumo-avaliacoes">
-                        <div class="nota-geral">
-                            <div class="nota-valor">
-                                <strong>{{ mediaAvaliacoes() }}</strong>
-                                <span>/5</span>
-                            </div>
-                            <p>{{ avaliacoes().length }} avaliações</p>
-                            <div
-                                class="estrelas"
-                                role="img"
-                                [attr.aria-label]="'Nota média ' + mediaAvaliacoes() + ' de 5'"
-                            >
-                                @for (estrela of [1, 2, 3, 4, 5]; track estrela) {
-                                    <i
-                                        class="pi"
-                                        [class.pi-star-fill]="estrela <= estrelasMedia()"
-                                        [class.pi-star]="estrela > estrelasMedia()"
-                                        aria-hidden="true"
-                                    ></i>
-                                }
-                            </div>
-                        </div>
-
-                        @if (produto.resumoAvaliacoes) {
-                            <div class="resumo-texto">
-                                <h3>O que outros clientes acharam deste produto:</h3>
-                                <p>{{ produto.resumoAvaliacoes }}</p>
-                            </div>
-                        }
-                    </div>
-
-                    <div class="lista-avaliacoes">
-                        @for (avaliacao of avaliacoes(); track avaliacao.id) {
-                            <article class="avaliacao">
-                                <div class="avaliacao-autor">{{ avaliacao.autor }}</div>
+                @if (avaliacoes(); as avaliacoes) {
+                    @if (avaliacoes.total > 0) {
+                        <div class="resumo-avaliacoes">
+                            <div class="nota-geral">
+                                <div class="nota-valor">
+                                    <strong>{{ avaliacoes.media | number: '1.0-1' }}</strong>
+                                    <span>/5</span>
+                                </div>
+                                <p>{{ avaliacoes.total === 1 ? '1 avaliação' : avaliacoes.total + ' avaliações' }}</p>
                                 <div
                                     class="estrelas"
                                     role="img"
-                                    [attr.aria-label]="'Nota ' + avaliacao.nota + ' de 5'"
+                                    [attr.aria-label]="'Nota média ' + (avaliacoes.media | number: '1.0-1') + ' de 5'"
                                 >
                                     @for (estrela of [1, 2, 3, 4, 5]; track estrela) {
                                         <i
                                             class="pi"
-                                            [class.pi-star-fill]="estrela <= avaliacao.nota"
-                                            [class.pi-star]="estrela > avaliacao.nota"
+                                            [class.pi-star-fill]="estrela <= estrelasMedia()"
+                                            [class.pi-star]="estrela > estrelasMedia()"
                                             aria-hidden="true"
                                         ></i>
                                     }
                                 </div>
-                                <time class="avaliacao-data" [attr.datetime]="avaliacao.data">
-                                    Avaliado em {{ avaliacao.data | date: 'dd/MM/yyyy' }}
-                                </time>
-                                <h3>{{ avaliacao.titulo }}</h3>
-                                @if (avaliacao.comentario) {
-                                    <p>{{ avaliacao.comentario }}</p>
-                                }
-                            </article>
-                        }
-                    </div>
-                } @else {
-                    <p class="sem-avaliacoes">Este produto ainda não recebeu avaliações.</p>
+                            </div>
+                        </div>
+
+                        <div class="lista-avaliacoes">
+                            @for (avaliacao of avaliacoes.itens; track avaliacao.id) {
+                                <article class="avaliacao">
+                                    <div class="avaliacao-autor">{{ avaliacao.autor ?? autorAnonimo }}</div>
+                                    <div
+                                        class="estrelas"
+                                        role="img"
+                                        [attr.aria-label]="'Nota ' + avaliacao.nota + ' de 5'"
+                                    >
+                                        @for (estrela of [1, 2, 3, 4, 5]; track estrela) {
+                                            <i
+                                                class="pi"
+                                                [class.pi-star-fill]="estrela <= avaliacao.nota"
+                                                [class.pi-star]="estrela > avaliacao.nota"
+                                                aria-hidden="true"
+                                            ></i>
+                                        }
+                                    </div>
+                                    <time class="avaliacao-data" [attr.datetime]="avaliacao.data">
+                                        Avaliado em {{ avaliacao.data | date: 'dd/MM/yyyy' }}
+                                    </time>
+                                    <h3>{{ avaliacao.titulo }}</h3>
+                                    @if (avaliacao.comentario) {
+                                        <p>{{ avaliacao.comentario }}</p>
+                                    }
+                                </article>
+                            }
+                        </div>
+                    } @else {
+                        <p class="sem-avaliacoes">Este produto ainda não recebeu avaliações.</p>
+                    }
+                }
+                @if (estadoAvaliacoes() === 'erro') {
+                    <p class="sem-avaliacoes">Não foi possível carregar as avaliações.</p>
+                }
+                @if (estadoAvaliacoes() === 'erro' || avaliacoes()?.temMais) {
+                    <button
+                        class="mais-avaliacoes"
+                        type="button"
+                        [disabled]="estadoAvaliacoes() === 'carregando'"
+                        (click)="carregarMaisAvaliacoes()"
+                    >
+                        {{ estadoAvaliacoes() === 'erro' ? 'Tentar novamente' : 'Ver mais avaliações' }}
+                    </button>
+                } @else if (!avaliacoes()) {
+                    <p class="sem-avaliacoes" role="status">Carregando avaliações...</p>
                 }
             </section>
 

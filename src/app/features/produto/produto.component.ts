@@ -1,11 +1,23 @@
-import { CurrencyPipe, DatePipe, isPlatformBrowser } from '@angular/common';
-import { Component, PLATFORM_ID, computed, effect, inject, linkedSignal, signal } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { map, of, switchMap } from 'rxjs';
+import {
+  EMPTY,
+  Observable,
+  Subject,
+  catchError,
+  exhaustMap,
+  map,
+  of,
+  startWith,
+  switchMap,
+  tap,
+} from 'rxjs';
 import { TenantService } from '../../core/tenant/tenant.service';
-import { AvaliacaoProduto, ImagemProduto, Produto, TamanhoProduto } from '../../models/produto.model';
-import { AvaliacaoComprador, AvaliacaoService } from '../../shared/avaliacao.service';
+import { AUTOR_ANONIMO, AvaliacoesDoProduto } from '../../models/avaliacao.model';
+import { ImagemProduto, Produto, TamanhoProduto } from '../../models/produto.model';
+import { AvaliacaoService } from '../../shared/avaliacao.service';
 import { CarouselProdutoComponent } from '../../shared/carousel-produto/carousel-produto.component';
 import { HeaderComponent } from '../../shared/header/header.component';
 import { NotificacaoService } from '../../shared/notificacao.service';
@@ -16,7 +28,7 @@ import { ProdutoService } from '../catalogo/produto.service';
   selector: 'app-produto',
   templateUrl: './produto.component.html',
   styleUrls: ['./produto.component.scss'],
-  imports: [CarouselProdutoComponent, CurrencyPipe, DatePipe, HeaderComponent, RouterLink],
+  imports: [CarouselProdutoComponent, CurrencyPipe, DatePipe, DecimalPipe, HeaderComponent, RouterLink],
 })
 export class ProdutoComponent {
   protected readonly tenant = inject(TenantService);
@@ -26,7 +38,6 @@ export class ProdutoComponent {
   private readonly carrinho = inject(CarrinhoService);
   private readonly notificacoes = inject(NotificacaoService);
   private readonly avaliacaoService = inject(AvaliacaoService);
-  private readonly platformId = inject(PLATFORM_ID);
   private readonly produtoId = toSignal(
     this.route.paramMap.pipe(map((params) => params.get('produtoId'))),
     { initialValue: null },
@@ -43,28 +54,11 @@ export class ProdutoComponent {
   protected readonly produtosRelacionados = computed(
     () => this.produtos()?.filter((produto) => produto.id !== this.produtoId()) ?? [],
   );
-  protected readonly avaliacoesLocais = signal<AvaliacaoComprador[]>([]);
-  protected readonly avaliacoes = computed<AvaliacaoProduto[]>(
-    () => {
-      const avaliacoes = [
-        ...(this.produto()?.avaliacoes ?? []),
-        ...this.avaliacoesLocais(),
-      ];
-      return avaliacoes.sort(
-        (avaliacaoA, avaliacaoB) =>
-          Date.parse(avaliacaoB.data) - Date.parse(avaliacaoA.data),
-      );
-    },
-  );
-  protected readonly mediaAvaliacoes = computed(() => {
-    const notas = this.avaliacoes()
-      .map((avaliacao) => avaliacao.nota)
-      .filter((nota) => Number.isFinite(nota) && nota >= 1 && nota <= 5);
-    return notas.length
-      ? Math.round((notas.reduce((total, nota) => total + nota, 0) / notas.length) * 10) / 10
-      : null;
-  });
-  protected readonly estrelasMedia = computed(() => Math.round(this.mediaAvaliacoes() ?? 0));
+  protected readonly avaliacoes = signal<AvaliacoesDoProduto | null>(null);
+  protected readonly estadoAvaliacoes = signal<'carregando' | 'pronto' | 'erro'>('carregando');
+  private readonly pedirAvaliacoes = new Subject<void>();
+  protected readonly estrelasMedia = computed(() => Math.round(this.avaliacoes()?.media ?? 0));
+  protected readonly autorAnonimo = AUTOR_ANONIMO;
   protected readonly imagens = computed<ImagemProduto[]>(() => {
     const { imagens, imagemUrl } = this.produto() ?? {};
     if (imagens) return imagens;
@@ -125,26 +119,28 @@ export class ProdutoComponent {
   });
 
   constructor() {
-    effect(() => {
-      const lojaSlug = this.tenant.slug();
-      const produtoId = this.produto()?.id;
-      if (!isPlatformBrowser(this.platformId) || !lojaSlug || !produtoId) {
-        this.avaliacoesLocais.set([]);
-        return;
-      }
+    toObservable(computed(() => this.produto()?.id))
+      .pipe(
+        // Trocar de produto descarta a resposta do anterior que ainda não chegou.
+        switchMap((produtoId) => {
+          this.avaliacoes.set(null);
+          this.estadoAvaliacoes.set('carregando');
+          const slug = this.tenant.slug();
+          return slug && produtoId
+            ? this.pedirAvaliacoes.pipe(
+                startWith(undefined),
+                exhaustMap(() => this.buscarAvaliacoes(slug, produtoId)),
+              )
+            : EMPTY;
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe();
+  }
 
-      try {
-        this.avaliacoesLocais.set(
-          this.avaliacaoService.listar(lojaSlug).filter((avaliacao) => avaliacao.produtoId === produtoId),
-        );
-      } catch (erro) {
-        this.avaliacoesLocais.set([]);
-        this.notificacoes.erro(
-          erro instanceof Error ? erro.message : 'Não foi possível carregar as avaliações.',
-          'Avaliações',
-        );
-      }
-    });
+  /** Traz as avaliações seguintes ou, depois de uma falha, tenta de novo. */
+  carregarMaisAvaliacoes(): void {
+    this.pedirAvaliacoes.next();
   }
 
   selecionarImagem(imagem: ImagemProduto): void {
@@ -169,6 +165,22 @@ export class ProdutoComponent {
     if (!produto || !slug || !this.adicionarProdutoComNotificacao(produto)) return;
 
     void this.router.navigate(['/', slug, 'checkout', 'carrinho']);
+  }
+
+  private buscarAvaliacoes(slug: string, produtoId: string): Observable<unknown> {
+    const atuais = this.avaliacoes()?.itens ?? [];
+    this.estadoAvaliacoes.set('carregando');
+    return this.avaliacaoService.listar(slug, produtoId, atuais.at(-1)?.id).pipe(
+      tap((pagina) => {
+        this.avaliacoes.set({ ...pagina, itens: [...atuais, ...pagina.itens] });
+        this.estadoAvaliacoes.set('pronto');
+      }),
+      catchError((erro: unknown) => {
+        console.error('Não foi possível carregar as avaliações.', erro);
+        this.estadoAvaliacoes.set('erro');
+        return EMPTY;
+      }),
+    );
   }
 
   /** Retorna falso quando falta escolher o tamanho. */

@@ -69,6 +69,13 @@
       >
         Categorias
       </a>
+      <a
+        [routerLink]="['/', loja.slug, 'admin', 'avaliacoes']"
+        routerLinkActive="ativa"
+        ariaCurrentWhenActive="page"
+      >
+        Avaliações
+      </a>
     </nav>
     @if (som.ligado() && som.bloqueado()) {
       <p class="som-bloqueado">

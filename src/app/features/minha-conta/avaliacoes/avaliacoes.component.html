@@ -61,7 +61,7 @@
                         </div>
                         <div class="dado-pedido">
                             <span class="rotulo-mobile">Número do pedido</span>
-                            <span>#{{ produto.pedidoId }}</span>
+                            <span>#{{ produto.pedidoNumero }}</span>
                         </div>
                         <div class="dado-data">
                             <span class="rotulo-mobile">Data da compra</span>
@@ -80,12 +80,12 @@
                 <span class="icone-vazio" aria-hidden="true">
                     <i class="pi pi-star-fill"></i>
                 </span>
-                @if (produtosComprados().length > 0) {
+                @if (avaliados() > 0) {
                     <h2>Você já avaliou todos os produtos</h2>
                     <p>Obrigado por compartilhar sua opinião!</p>
                 } @else {
                     <h2>Nenhum produto disponível para avaliação</h2>
-                    <p>Depois de fazer um pedido, os produtos aparecerão aqui.</p>
+                    <p>Quando a loja marcar seu pedido como entregue, os produtos aparecerão aqui.</p>
                     <a class="botao-tentar-novamente" [routerLink]="['/', loja.slug]">
                         Ver produtos
                     </a>
@@ -94,7 +94,7 @@
         }
 
         <p class="aviso-persistencia">
-            As avaliações ficam salvas somente neste navegador e ainda não são enviadas à loja.
+            As avaliações ficam visíveis para todos na página do produto.
         </p>
     </main>
 
@@ -203,9 +203,9 @@
                     <button
                         class="botao-enviar-avaliacao"
                         type="submit"
-                        [disabled]="formulario.invalid || notaSelecionada() === 0"
+                        [disabled]="formulario.invalid || notaSelecionada() === 0 || enviando()"
                     >
-                        Avaliar produto
+                        {{ enviando() ? 'Enviando...' : 'Avaliar produto' }}
                     </button>
                 </div>
             </form>

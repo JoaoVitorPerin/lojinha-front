@@ -1,12 +1,13 @@
 import { HttpClient } from '@angular/common/http';
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, catchError, map, of, tap, timeout } from 'rxjs';
+import { Observable, catchError, map, of, tap, throwError, timeout } from 'rxjs';
 import { Loja } from '../../models/loja.model';
 import { PLATFORM_ID } from '@angular/core';
 import { palette, updatePrimaryPalette } from '@primeuix/themes';
 import { API_BASE_URL } from '../auth/auth.service';
 import { lojaDaApi } from './loja-api';
+import { ehLojaSuspensa } from './loja-suspensa';
 
 // Reserva para quando a API não responde. O id também liga a loja aos banners ainda mockados.
 const LOJAS_MOCK: Loja[] = [
@@ -83,6 +84,9 @@ export class TenantService {
       timeout(5000),
       map((resposta) => this.comIdDoCatalogo(lojaDaApi(resposta))),
       catchError((erro: unknown) => {
+        // Suspensão não é falha da API: os dados locais não podem manter a loja no ar.
+        if (ehLojaSuspensa(erro)) return throwError(() => erro);
+
         console.warn('Não foi possível carregar a loja pela API; usando os dados locais.', erro);
         return of(LOJAS_MOCK.find((loja) => loja.slug === slug) ?? null);
       }),

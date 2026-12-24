@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { AdminAuthService } from '../../core/auth/admin-auth.service';
 import { mensagemErroApi } from '../../core/http/api-error';
+import { ehLojaSuspensa } from '../../core/tenant/loja-suspensa';
 import { NotificacaoService } from '../../shared/notificacao.service';
 
 @Injectable({ providedIn: 'root' })
@@ -20,7 +21,7 @@ export class AdminSessaoService {
     console.error(alternativa, erro);
     const status = erro instanceof HttpErrorResponse ? erro.status : null;
     this.notificacoes.erro(
-      status === 403
+      status === 403 && !ehLojaSuspensa(erro)
         ? 'Sua conta não tem mais acesso ao painel desta loja.'
         : mensagemErroApi(erro, alternativa),
       resumo,

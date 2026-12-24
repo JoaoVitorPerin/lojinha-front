@@ -1,0 +1,49 @@
+<main class="pagina-autenticacao content-container">
+  <section class="cartao-autenticacao" aria-labelledby="titulo-master-login">
+    <div class="cabecalho-autenticacao">
+      <span class="icone-autenticacao" aria-hidden="true"><i class="pi pi-shield"></i></span>
+      <h1 id="titulo-master-login">Administração da plataforma</h1>
+      <p>Acesso restrito a contas master.</p>
+    </div>
+
+    <form [formGroup]="formulario" (ngSubmit)="entrar()" novalidate>
+      <div class="campo">
+        <label for="email">E-mail</label>
+        <input
+          id="email"
+          type="email"
+          formControlName="email"
+          autocomplete="username"
+          [attr.aria-invalid]="campoInvalido('email')"
+        />
+        @if (campoInvalido('email')) {
+          <small>Informe um e-mail válido.</small>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="senha">Senha</label>
+        <input
+          id="senha"
+          type="password"
+          formControlName="senha"
+          maxlength="128"
+          autocomplete="current-password"
+          [attr.aria-invalid]="campoInvalido('senha')"
+        />
+        @if (campoInvalido('senha')) {
+          <small>Informe sua senha.</small>
+        }
+      </div>
+
+      <button
+        class="botao-autenticacao"
+        type="submit"
+        [disabled]="enviando()"
+        [attr.aria-busy]="enviando()"
+      >
+        {{ enviando() ? 'Entrando...' : 'Entrar' }}
+      </button>
+    </form>
+  </section>
+</main>

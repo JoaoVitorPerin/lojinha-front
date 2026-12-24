@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { adminGuard } from './core/auth/admin.guard';
+import { masterGuard } from './core/auth/master.guard';
 import { tenantResolver } from './core/tenant/tenant.resolver';
 
 export const routes: Routes = [
@@ -8,6 +9,29 @@ export const routes: Routes = [
     title: 'Página não encontrada',
     loadComponent: () =>
       import('./features/nao-encontrada/nao-encontrada').then((m) => m.NaoEncontrada),
+  },
+  {
+    path: 'loja-indisponivel',
+    title: 'Loja indisponível',
+    loadComponent: () =>
+      import('./features/loja-indisponivel/loja-indisponivel.component').then(
+        (m) => m.LojaIndisponivelComponent,
+      ),
+  },
+  // Precisa vir antes de ':loja'. O banco impede que uma loja use estes endereços.
+  {
+    path: 'master/login',
+    title: 'Administração da plataforma',
+    loadComponent: () =>
+      import('./features/master/login/master-login.component').then((m) => m.MasterLoginComponent),
+  },
+  {
+    path: 'master',
+    pathMatch: 'full',
+    title: 'Administração da plataforma',
+    canActivate: [masterGuard],
+    loadComponent: () =>
+      import('./features/master/master.component').then((m) => m.MasterComponent),
   },
   {
     path: ':loja',

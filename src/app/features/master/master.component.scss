@@ -1,0 +1,89 @@
+.resumo {
+  margin: 0 0 0.75rem;
+  color: #475569;
+  font-size: 0.9rem;
+}
+
+.lista-lojas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista-lojas li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 0.75rem;
+  padding: 1rem;
+}
+
+.dados-loja {
+  min-width: min(100%, 260px);
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.dados-loja h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.dados-loja p {
+  margin: 0.35rem 0 0;
+  color: #475569;
+  font-size: 0.875rem;
+}
+
+.dados-loja a {
+  color: var(--cor-primaria, #0a58ca);
+}
+
+.situacao {
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 0.75rem;
+}
+
+.situacao.suspensa {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.acoes-loja {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.botao-secundario {
+  box-sizing: border-box;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: #fff;
+  color: #334155;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.botao-secundario.perigo {
+  border-color: #fca5a5;
+  color: #b91c1c;
+}
+
+.botao-secundario:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}

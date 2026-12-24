@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Loja } from '../../models/loja.model';
+import { ehLojaSuspensa } from './loja-suspensa';
 import { TenantService } from './tenant.service';
 
 describe('TenantService', () => {
@@ -44,6 +45,16 @@ describe('TenantService', () => {
     const loja = carregar('moda-bella');
     http.expectOne(`${API}/moda-bella`).error(new ProgressEvent('error'));
     expect(loja()?.nome).toBe('Moda Bella');
+  });
+
+  it('does not open a suspended store with the local data', () => {
+    let erro: unknown;
+    service.carregar('moda-bella').subscribe({ error: (valor: unknown) => (erro = valor) });
+    http
+      .expectOne(`${API}/moda-bella`)
+      .flush({ codigo: 'loja_suspensa' }, { status: 403, statusText: 'Forbidden' });
+    expect(ehLojaSuspensa(erro)).toBe(true);
+    expect(service.loja()).toBeNull();
   });
 
   it('returns null for unknown stores and rejects malformed slugs without a request', () => {

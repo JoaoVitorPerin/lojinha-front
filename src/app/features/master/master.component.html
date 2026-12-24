@@ -1,0 +1,85 @@
+<header class="topo-admin">
+  <div class="topo-conteudo content-container">
+    <strong>Administração da plataforma</strong>
+    <div class="acoes-topo">
+      <button type="button" (click)="sair()">
+        <i class="pi pi-sign-out" aria-hidden="true"></i>
+        Sair
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="pagina-admin content-container">
+  <h1>Lojas</h1>
+  <p class="introducao">
+    Uma loja suspensa sai do ar para os clientes e para o lojista. Os dados ficam guardados e voltam
+    quando você reativar.
+  </p>
+
+  @switch (estado()) {
+    @case ('carregando') {
+      <p role="status">Carregando lojas...</p>
+    }
+    @case ('erro') {
+      <section class="cartao">
+        <p>Não foi possível carregar as lojas.</p>
+        <button class="botao-principal" type="button" (click)="carregar()">Tentar novamente</button>
+      </section>
+    }
+    @case ('pronto') {
+      <p class="resumo" role="status">
+        {{ lojas().length }} no total, {{ suspensas() }}
+        {{ suspensas() === 1 ? 'suspensa' : 'suspensas' }}
+      </p>
+      <ul class="lista-lojas">
+        @for (loja of lojas(); track loja.id) {
+          <li class="cartao">
+            <div class="dados-loja">
+              <h2>
+                {{ loja.nome }}
+                <span class="situacao" [class.suspensa]="loja.suspensaEm">
+                  {{ loja.suspensaEm ? 'Suspensa' : 'Ativa' }}
+                </span>
+              </h2>
+              <p>
+                <a [routerLink]="['/', loja.slug]" target="_blank" rel="noopener">/{{ loja.slug }}</a>
+                · {{ loja.produtosAtivos }}
+                {{ loja.produtosAtivos === 1 ? 'produto ativo' : 'produtos ativos' }}
+                · desde {{ loja.criadaEm | date: 'dd/MM/yyyy' }}
+              </p>
+              @if (loja.suspensaEm; as data) {
+                <p>Suspensa em {{ data | date: "dd/MM/yyyy 'às' HH:mm" }}</p>
+              }
+            </div>
+            <div class="acoes-loja">
+              @if (loja.whatsapp) {
+                <a
+                  class="botao-secundario"
+                  [href]="'https://wa.me/' + loja.whatsapp"
+                  target="_blank"
+                  rel="noopener"
+                  [attr.aria-label]="'Falar com ' + loja.nome + ' no WhatsApp'"
+                >
+                  <i class="pi pi-whatsapp" aria-hidden="true"></i> WhatsApp
+                </a>
+              }
+              <button
+                class="botao-secundario"
+                type="button"
+                [class.perigo]="!loja.suspensaEm"
+                [disabled]="salvando()"
+                [attr.aria-label]="(loja.suspensaEm ? 'Reativar ' : 'Suspender ') + loja.nome"
+                (click)="alternar(loja)"
+              >
+                {{ loja.suspensaEm ? 'Reativar' : 'Suspender' }}
+              </button>
+            </div>
+          </li>
+        } @empty {
+          <li class="cartao">Nenhuma loja cadastrada.</li>
+        }
+      </ul>
+    }
+  }
+</main>

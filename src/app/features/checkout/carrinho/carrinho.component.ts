@@ -9,16 +9,19 @@ import { NotificacaoService } from '../../../shared/notificacao.service';
 import { DadosConta, DadosContaService } from '../../minha-conta/dados-conta.service';
 import { CarrinhoService, quantidadeMaxima } from './carrinho.service';
 import { EstoqueCarrinhoService } from './estoque-carrinho.service';
+import { CupomComponent } from '../cupom/cupom.component';
+import { CupomService } from '../cupom/cupom.service';
 
 @Component({
   selector: 'app-carrinho',
   templateUrl: './carrinho.component.html',
   styleUrls: ['./carrinho.component.scss'],
-  imports: [CurrencyPipe, HeaderComponent, RouterLink],
+  imports: [CupomComponent, CurrencyPipe, HeaderComponent, RouterLink],
 })
 export class CarrinhoComponent {
   protected readonly tenant = inject(TenantService);
   protected readonly carrinho = inject(CarrinhoService);
+  protected readonly cupom = inject(CupomService);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
   private readonly dadosContaService = inject(DadosContaService);

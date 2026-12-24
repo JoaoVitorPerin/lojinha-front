@@ -118,10 +118,13 @@
                         <span>Valor dos produtos ({{ carrinho.quantidadeTotal() }}):</span>
                         <strong>{{ carrinho.totalExibicaoCentavos() / 100 | currency: 'BRL' }}</strong>
                     </div>
+                    @if (carrinho.quantidadeTotal() > 0) {
+                        <app-cupom></app-cupom>
+                    }
                     <hr>
                     <div class="linha-resumo total">
                         <span>Total dos produtos:</span>
-                        <strong>{{ carrinho.totalExibicaoCentavos() / 100 | currency: 'BRL' }}</strong>
+                        <strong>{{ cupom.totalCentavos() / 100 | currency: 'BRL' }}</strong>
                     </div>
                 </section>
 

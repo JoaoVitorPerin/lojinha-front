@@ -45,6 +45,8 @@ describe('PedidoService', () => {
       uf: 'PR',
     },
     totalProdutosCentavos: 2500,
+    descontoCentavos: 0,
+    totalCentavos: 2500,
     cliente: null,
   };
   let service: PedidoService;

@@ -44,6 +44,8 @@ describe('MinhaContaComponent', () => {
     itens: [{ produtoId: 'p1', nome: 'Pão francês', quantidade: 2, precoCentavos: 1000 }],
     endereco,
     totalProdutosCentavos: 2000,
+    descontoCentavos: 0,
+    totalCentavos: 2000,
     status: 'aguardando-whatsapp',
   };
   const listarPedidos = vi.fn();

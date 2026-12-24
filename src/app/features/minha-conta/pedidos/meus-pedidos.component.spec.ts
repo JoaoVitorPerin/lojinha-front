@@ -43,6 +43,8 @@ describe('MeusPedidosComponent', () => {
     itens: [],
     endereco,
     totalProdutosCentavos: 0,
+    descontoCentavos: 0,
+    totalCentavos: 0,
   };
   const pedidos: Pedido[] = [
     {

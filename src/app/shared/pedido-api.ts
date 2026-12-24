@@ -60,9 +60,21 @@ function itemDaApi(valor: unknown): ItemPedido {
 }
 
 export function pedidoDaApi(valor: unknown): Pedido {
-  const { id, numero, status, criadoEm, itens, endereco, totalProdutosCentavos, cliente } = (valor ??
-    {}) as Record<string, unknown>;
+  const {
+    id,
+    numero,
+    status,
+    criadoEm,
+    itens,
+    endereco,
+    totalProdutosCentavos,
+    descontoCentavos,
+    totalCentavos,
+    cupom,
+    cliente,
+  } = (valor ?? {}) as Record<string, unknown>;
   const dadosEndereco = (endereco ?? {}) as Record<string, unknown>;
+  const { codigo, descricao } = (cupom ?? {}) as Record<string, unknown>;
   const { nome, telefone } = (cliente ?? {}) as Record<string, unknown>;
   if (
     typeof id !== 'string' ||
@@ -72,6 +84,8 @@ export function pedidoDaApi(valor: unknown): Pedido {
     !Number.isFinite(Date.parse(criadoEm)) ||
     !Array.isArray(itens) ||
     !Number.isInteger(totalProdutosCentavos) ||
+    !Number.isInteger(descontoCentavos) ||
+    !Number.isInteger(totalCentavos) ||
     CAMPOS_ENDERECO.some((campo) => typeof dadosEndereco[campo] !== 'string')
   ) {
     return invalido();
@@ -84,6 +98,11 @@ export function pedidoDaApi(valor: unknown): Pedido {
     itens: itens.map(itemDaApi),
     endereco: dadosEndereco as unknown as Pedido['endereco'],
     totalProdutosCentavos: totalProdutosCentavos as number,
+    descontoCentavos: descontoCentavos as number,
+    totalCentavos: totalCentavos as number,
+    ...(typeof codigo === 'string' && {
+      cupom: { codigo, ...(typeof descricao === 'string' && { descricao }) },
+    }),
     ...(typeof nome === 'string' &&
       typeof telefone === 'string' && { cliente: { nome, telefone } }),
   };

@@ -99,10 +99,13 @@
                         <span>Valor dos produtos ({{ carrinho.quantidadeTotal() }}):</span>
                         <strong>{{ totalProdutos() / 100 | currency: 'BRL' }}</strong>
                     </div>
+                    @if (carrinho.quantidadeTotal() > 0) {
+                        <app-cupom></app-cupom>
+                    }
                     <hr>
                     <div class="linha-resumo total">
                         <span>Total:</span>
-                        <strong>{{ totalProdutos() / 100 | currency: 'BRL' }}</strong>
+                        <strong>{{ cupom.totalCentavos() / 100 | currency: 'BRL' }}</strong>
                     </div>
                 </section>
 
@@ -124,7 +127,7 @@
                     <button
                         class="botao-finalizar"
                         type="button"
-                        [disabled]="!endereco() || itens().length === 0 || !confirmacao() || carrinho.temIndisponivel() || finalizando()"
+                        [disabled]="!endereco() || itens().length === 0 || !confirmacao() || carrinho.temIndisponivel() || cupom.consultando() || finalizando()"
                         [attr.aria-busy]="finalizando()"
                         (click)="finalizar()"
                     >

@@ -70,6 +70,13 @@
         Categorias
       </a>
       <a
+        [routerLink]="['/', loja.slug, 'admin', 'cupons']"
+        routerLinkActive="ativa"
+        ariaCurrentWhenActive="page"
+      >
+        Cupons
+      </a>
+      <a
         [routerLink]="['/', loja.slug, 'admin', 'avaliacoes']"
         routerLinkActive="ativa"
         ariaCurrentWhenActive="page"

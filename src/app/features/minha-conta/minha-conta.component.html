@@ -116,7 +116,7 @@
 
                     <footer class="rodape-ultimo-pedido">
                         <span>{{ pedido.itens.length }} produto(s)</span>
-                        <strong>Total: {{ pedido.totalProdutosCentavos / 100 | currency: 'BRL' }}</strong>
+                        <strong>Total: {{ pedido.totalCentavos / 100 | currency: 'BRL' }}</strong>
                     </footer>
                 </article>
             } @else {

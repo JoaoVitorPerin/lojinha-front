@@ -1,0 +1,39 @@
+@if (servico.cupom(); as cupom) {
+  <div class="aplicado">
+    <span>
+      Cupom <strong>{{ cupom.codigo }}</strong>
+      <button
+        type="button"
+        [attr.aria-label]="'Remover o cupom ' + cupom.codigo"
+        (click)="servico.remover()"
+      >
+        Remover
+      </button>
+    </span>
+    @if (servico.descontoCentavos(); as desconto) {
+      <strong class="desconto">- {{ desconto / 100 | currency: 'BRL' }}</strong>
+    }
+  </div>
+  @if (cupom.descricao) {
+    <p>{{ cupom.descricao }}</p>
+  }
+  @if (servico.faltaCentavos(); as falta) {
+    <p class="falta" role="status">
+      Faltam {{ falta / 100 | currency: 'BRL' }} em produtos para este cupom valer.
+    </p>
+  }
+} @else {
+  <form (submit)="aplicar($event, codigo.value)">
+    <label class="somente-leitor" for="cupom">Cupom</label>
+    <input
+      #codigo
+      id="cupom"
+      type="text"
+      maxlength="30"
+      autocomplete="off"
+      autocapitalize="characters"
+      placeholder="Cupom"
+    />
+    <button type="submit" [disabled]="servico.consultando()">Aplicar</button>
+  </form>
+}

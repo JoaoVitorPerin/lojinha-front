@@ -46,7 +46,13 @@ export interface Pedido {
   criadoEm: string;
   itens: ItemPedido[];
   endereco: Omit<Endereco, 'id'>;
+  /** Soma dos produtos, sem o desconto do cupom. */
   totalProdutosCentavos: number;
+  descontoCentavos: number;
+  /** O que o cliente paga pelos produtos, já com o desconto. */
+  totalCentavos: number;
+  /** Um cupom sem desconto traz só a descrição do benefício. */
+  cupom?: { codigo: string; descricao?: string };
   /** Só no painel da loja. */
   cliente?: { nome: string; telefone: string };
 }

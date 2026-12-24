@@ -13,6 +13,7 @@ import { Pedido } from '../../../models/pedido.model';
 import { NotificacaoService } from '../../../shared/notificacao.service';
 import { CarrinhoService } from '../carrinho/carrinho.service';
 import { EstoqueCarrinhoService } from '../carrinho/estoque-carrinho.service';
+import { CupomService } from '../cupom/cupom.service';
 import { EnderecoService } from '../endereco/endereco.service';
 import { PedidoService } from '../pedido.service';
 import { RevisaoComponent } from './revisao.component';
@@ -49,9 +50,14 @@ describe('RevisaoComponent', () => {
     itens,
     endereco,
     totalProdutosCentavos: 3780,
+    descontoCentavos: 0,
+    totalCentavos: 3780,
   };
   const criarPedido = vi.fn().mockReturnValue(of(pedido));
   const limparCarrinho = vi.fn();
+  const cupomAplicado = signal<{ codigo: string } | null>(null);
+  const conferirCupom = vi.fn();
+  const removerCupom = vi.fn();
   const conferir = vi.fn();
   const notificarSucesso = vi.fn();
   const notificarErro = vi.fn();
@@ -60,6 +66,9 @@ describe('RevisaoComponent', () => {
   beforeEach(async () => {
     criarPedido.mockReset().mockReturnValue(of(pedido));
     limparCarrinho.mockReset();
+    conferirCupom.mockReset();
+    removerCupom.mockReset();
+    cupomAplicado.set(null);
     conferir.mockReset();
     notificarSucesso.mockReset();
     notificarErro.mockReset();
@@ -86,6 +95,19 @@ describe('RevisaoComponent', () => {
             selecionadoId: signal(endereco.id),
             erro: signal(''),
             erroStatus: signal(null),
+          },
+        },
+        {
+          provide: CupomService,
+          useValue: {
+            cupom: signal(null),
+            aplicado: cupomAplicado,
+            consultando: signal(false),
+            faltaCentavos: signal(0),
+            descontoCentavos: signal(378),
+            totalCentavos: signal(0),
+            conferir: conferirCupom,
+            remover: removerCupom,
           },
         },
         { provide: EstoqueCarrinhoService, useValue: { conferir } },
@@ -130,6 +152,7 @@ describe('RevisaoComponent', () => {
     expect(criarPedido).toHaveBeenCalledWith(loja.slug, { itens, enderecoId: endereco.id });
     expect(notificarSucesso).toHaveBeenCalledWith('Pedido registrado com sucesso.');
     expect(limparCarrinho).toHaveBeenCalled();
+    expect(removerCupom).toHaveBeenCalled();
     expect(navegar).toHaveBeenCalledWith([
       '/',
       loja.slug,
@@ -174,6 +197,8 @@ describe('RevisaoComponent', () => {
       throwError(() => new HttpErrorResponse({ status: 409, error: { title: 'Preço mudou.' } })),
     );
     conferir.mockReset();
+    conferirCupom.mockReset();
+    cupomAplicado.set({ codigo: 'NATAL10' });
     const checkbox = fixture.nativeElement.querySelector('.confirmacao-revisao input');
     checkbox.checked = true;
     checkbox.dispatchEvent(new Event('change'));
@@ -184,7 +209,9 @@ describe('RevisaoComponent', () => {
     fixture.detectChanges();
 
     expect(notificarErro).toHaveBeenCalledWith('Preço mudou.', 'Pedido');
+    expect(criarPedido.mock.calls[0][1].cupom).toEqual({ codigo: 'NATAL10', descontoCentavos: 378 });
     expect(conferir).toHaveBeenCalledTimes(1);
+    expect(conferirCupom).toHaveBeenCalledTimes(1);
     expect(checkbox.checked).toBe(false);
     expect(limparCarrinho).not.toHaveBeenCalled();
     expect(navegar).not.toHaveBeenCalled();

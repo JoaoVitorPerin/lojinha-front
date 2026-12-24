@@ -8,6 +8,7 @@ import { DadosConta, DadosContaService } from '../../minha-conta/dados-conta.ser
 import { CarrinhoService } from './carrinho.service';
 import { EstoqueCarrinhoService } from './estoque-carrinho.service';
 import { CarrinhoComponent } from './carrinho.component';
+import { CupomService } from '../cupom/cupom.service';
 import { NotificacaoService } from '../../../shared/notificacao.service';
 
 describe('CarrinhoComponent', () => {
@@ -48,6 +49,19 @@ describe('CarrinhoComponent', () => {
             limpar: vi.fn(),
             remover: vi.fn(),
             alterarQuantidade: vi.fn(),
+          },
+        },
+        {
+          provide: CupomService,
+          useValue: {
+            cupom: signal(null),
+            aplicado: signal(null),
+            consultando: signal(false),
+            faltaCentavos: signal(0),
+            descontoCentavos: signal(0),
+            totalCentavos: signal(0),
+            conferir: vi.fn(),
+            remover: vi.fn(),
           },
         },
         { provide: EstoqueCarrinhoService, useValue: { conferir: vi.fn() } },

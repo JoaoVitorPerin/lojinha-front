@@ -114,10 +114,9 @@ export class ConfirmacaoComponent {
       .join('\n');
     const endereco = pedido.endereco;
     const complemento = endereco.complemento ? `, ${endereco.complemento}` : '';
-    const valor = new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL',
-    }).format(pedido.totalProdutosCentavos / 100);
+    const formato = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+    const valor = (centavos: number) => formato.format(centavos / 100);
+    const { cupom, descontoCentavos } = pedido;
 
     return [
       `Olá! Acabei de registrar o pedido #${pedido.numero} na ${nomeLoja}.`,
@@ -125,7 +124,13 @@ export class ConfirmacaoComponent {
       'Itens do pedido:',
       itens,
       `Endereço: ${endereco.logradouro}, ${endereco.numero}${complemento}, ${endereco.bairro}, ${endereco.cidade}/${endereco.uf}, CEP ${endereco.cep}.`,
-      `Subtotal dos produtos: ${valor}.`,
+      `Subtotal dos produtos: ${valor(pedido.totalProdutosCentavos)}.`,
+      ...(cupom
+        ? [
+            `Cupom ${cupom.codigo}${cupom.descricao ? ` (${cupom.descricao})` : ''}${descontoCentavos ? `: -${valor(descontoCentavos)}` : ''}.`,
+            `Total com o cupom: ${valor(pedido.totalCentavos)}.`,
+          ]
+        : []),
     ].join('\n');
   }
 }

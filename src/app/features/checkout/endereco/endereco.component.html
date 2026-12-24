@@ -87,23 +87,14 @@
                         <span>Valor dos produtos ({{ carrinho.quantidadeTotal() }}):</span>
                         <strong>{{ subtotal() / 100 | currency: 'BRL' }}</strong>
                     </div>
+                    @if (carrinho.quantidadeTotal() > 0) {
+                        <app-cupom></app-cupom>
+                    }
                     <hr>
                     <div class="linha-resumo total">
                         <span>Total:</span>
-                        <strong>{{ subtotal() / 100 | currency: 'BRL' }}</strong>
+                        <strong>{{ cupom.totalCentavos() / 100 | currency: 'BRL' }}</strong>
                     </div>
-                </section>
-
-                <section class="painel-cupom" aria-label="Cupom de desconto">
-                    <label class="sr-only" for="cupom">Cupom de desconto</label>
-                    <input
-                        id="cupom"
-                        type="text"
-                        placeholder="Cupom de desconto"
-                        [value]="cupom()"
-                        (input)="atualizarCupom($event)"
-                    >
-                    <button type="button" (click)="aplicarCupom()">Aplicar</button>
                 </section>
 
                 <section class="painel-acoes">

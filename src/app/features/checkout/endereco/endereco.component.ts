@@ -6,6 +6,8 @@ import { TenantService } from '../../../core/tenant/tenant.service';
 import { HeaderComponent } from '../../../shared/header/header.component';
 import { NotificacaoService } from '../../../shared/notificacao.service';
 import { CarrinhoService } from '../carrinho/carrinho.service';
+import { CupomComponent } from '../cupom/cupom.component';
+import { CupomService } from '../cupom/cupom.service';
 import { EnderecoEditorComponent } from './endereco-editor.component';
 import { EnderecoService } from './endereco.service';
 
@@ -13,11 +15,12 @@ import { EnderecoService } from './endereco.service';
   selector: 'app-endereco-checkout',
   templateUrl: './endereco.component.html',
   styleUrls: ['./endereco.component.scss'],
-  imports: [CurrencyPipe, EnderecoEditorComponent, HeaderComponent, RouterLink],
+  imports: [CupomComponent, CurrencyPipe, EnderecoEditorComponent, HeaderComponent, RouterLink],
 })
 export class EnderecoComponent {
   protected readonly tenant = inject(TenantService);
   protected readonly carrinho = inject(CarrinhoService);
+  protected readonly cupom = inject(CupomService);
   protected readonly enderecoService = inject(EnderecoService);
   private readonly router = inject(Router);
   private readonly notificacoes = inject(NotificacaoService);
@@ -26,7 +29,6 @@ export class EnderecoComponent {
   protected readonly selecionadoId = this.enderecoService.selecionadoId;
   protected readonly erroPersistencia = this.enderecoService.erro;
   protected readonly carregado = this.enderecoService.carregado;
-  protected readonly cupom = signal('');
   protected readonly selecionandoId = signal<string | null>(null);
 
   protected readonly etapas = [
@@ -68,18 +70,6 @@ export class EnderecoComponent {
         error: (erro: unknown) =>
           console.error('Falha ao definir o endereço preferencial.', erro),
       });
-  }
-
-  atualizarCupom(evento: Event): void {
-    this.cupom.set((evento.target as HTMLInputElement).value);
-  }
-
-  aplicarCupom(): void {
-    if (this.cupom().trim()) {
-      this.notificacoes.informacao('A validação de cupons ainda não está disponível.', 'Cupom');
-    } else {
-      this.notificacoes.aviso('Informe um cupom para aplicar.', 'Cupom');
-    }
   }
 
   continuar(): void {

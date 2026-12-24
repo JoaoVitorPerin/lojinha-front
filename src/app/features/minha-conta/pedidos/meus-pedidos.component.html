@@ -106,7 +106,12 @@
 
                         <footer class="rodape-pedido">
                             <span>{{ pedido.itens.length }} produto(s)</span>
-                            <strong>Total dos produtos: {{ pedido.totalProdutosCentavos / 100 | currency: 'BRL' }}</strong>
+                            @if (pedido.cupom; as cupom) {
+                                <span>
+                                    Cupom {{ cupom.codigo }}{{ pedido.descontoCentavos ? ': - ' + (pedido.descontoCentavos / 100 | currency: 'BRL') : '' }}
+                                </span>
+                            }
+                            <strong>Total: {{ pedido.totalCentavos / 100 | currency: 'BRL' }}</strong>
                         </footer>
                     </article>
                 }

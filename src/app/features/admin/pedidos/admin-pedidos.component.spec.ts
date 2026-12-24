@@ -30,6 +30,8 @@ describe('AdminPedidosComponent', () => {
       uf: 'PR',
     },
     totalProdutosCentavos: 2000,
+    descontoCentavos: 0,
+    totalCentavos: 2000,
     cliente: { nome: 'Ana', telefone: '41988887777' },
   };
   const listar = vi.fn();

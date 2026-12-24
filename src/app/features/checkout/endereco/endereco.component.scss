@@ -59,7 +59,6 @@
 
 .painel-enderecos,
 .painel-resumo,
-.painel-cupom,
 .painel-acoes {
     border: 1px solid #e1e5e8;
     border-radius: 0.35rem;
@@ -184,7 +183,6 @@
 }
 
 .painel-resumo,
-.painel-cupom,
 .painel-acoes {
     padding: 1.1rem;
 }
@@ -237,39 +235,6 @@
     font-size: 1rem;
 }
 
-.painel-cupom {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.5rem;
-}
-
-.painel-cupom input {
-    min-width: 0;
-    height: 42px;
-    border: 1px solid #9aa5ad;
-    border-radius: 0.35rem;
-    padding-inline: 0.75rem;
-    font: inherit;
-}
-
-.painel-cupom input:focus {
-    border-color: var(--cor-primaria, #0866bd);
-    outline: 2px solid color-mix(in srgb, var(--cor-primaria, #0866bd) 20%, white);
-}
-
-.painel-cupom button {
-    border: 0;
-    border-radius: 0.35rem;
-    padding: 0.5rem 0.75rem;
-    background: var(--cor-primaria, #0866bd);
-    color: #fff;
-    font: inherit;
-    font-weight: 650;
-    cursor: pointer;
-}
-
-
-
 .painel-acoes {
     display: flex;
     flex-direction: column;
@@ -319,8 +284,7 @@
 
 .cadastrar-endereco:focus-visible,
 .editar-endereco:focus-visible,
-.continuar:focus-visible,
-.painel-cupom button:focus-visible {
+.continuar:focus-visible {
     outline: 3px solid color-mix(in srgb, var(--cor-primaria, #0866bd) 45%, white);
     outline-offset: 2px;
 }
@@ -344,7 +308,6 @@
 @media (max-width: 600px) {
     .painel-enderecos,
     .painel-resumo,
-    .painel-cupom,
     .painel-acoes {
         padding: 1rem;
     }

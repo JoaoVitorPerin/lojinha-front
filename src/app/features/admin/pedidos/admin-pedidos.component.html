@@ -74,9 +74,20 @@
               <span>{{ (item.precoCentavos * item.quantidade) / 100 | currency: 'BRL' }}</span>
             </li>
           }
+          @if (pedido.cupom; as cupom) {
+            <li>
+              <span>
+                Cupom <strong>{{ cupom.codigo }}</strong>
+                {{ cupom.descricao ? '· ' + cupom.descricao : '' }}
+              </span>
+              @if (pedido.descontoCentavos) {
+                <span>- {{ pedido.descontoCentavos / 100 | currency: 'BRL' }}</span>
+              }
+            </li>
+          }
           <li class="total">
-            <span>Total dos produtos</span>
-            <strong>{{ pedido.totalProdutosCentavos / 100 | currency: 'BRL' }}</strong>
+            <span>{{ pedido.descontoCentavos ? 'Total com desconto' : 'Total dos produtos' }}</span>
+            <strong>{{ pedido.totalCentavos / 100 | currency: 'BRL' }}</strong>
           </li>
         </ul>
 

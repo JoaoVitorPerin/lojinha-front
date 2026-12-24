@@ -52,6 +52,18 @@
                         <span>Produtos ({{ pedido.itens.length }})</span>
                         <strong>{{ pedido.totalProdutosCentavos / 100 | currency: 'BRL' }}</strong>
                     </div>
+                    @if (pedido.cupom; as cupom) {
+                        <div class="linha-detalhe">
+                            <span>Cupom {{ cupom.codigo }}{{ cupom.descricao ? ' (' + cupom.descricao + ')' : '' }}</span>
+                            @if (pedido.descontoCentavos) {
+                                <strong>- {{ pedido.descontoCentavos / 100 | currency: 'BRL' }}</strong>
+                            }
+                        </div>
+                        <div class="linha-detalhe">
+                            <span>Total</span>
+                            <strong>{{ pedido.totalCentavos / 100 | currency: 'BRL' }}</strong>
+                        </div>
+                    }
                     <div class="linha-detalhe endereco">
                         <span>Endereço informado</span>
                         <span>

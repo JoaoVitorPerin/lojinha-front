@@ -124,6 +124,14 @@ export const routes: Routes = [
               ),
           },
           {
+            path: 'cupons',
+            title: 'Cupons da loja',
+            loadComponent: () =>
+              import('./features/admin/cupons/admin-cupons.component').then(
+                (m) => m.AdminCuponsComponent,
+              ),
+          },
+          {
             path: 'pagina-inicial',
             title: 'Página inicial da loja',
             loadComponent: () =>

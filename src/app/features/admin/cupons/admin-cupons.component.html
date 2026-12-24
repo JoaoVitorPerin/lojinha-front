@@ -1,0 +1,222 @@
+@if (editando(); as cupom) {
+  <h1>{{ cupom === 'novo' ? 'Novo cupom' : 'Editar cupom' }}</h1>
+  <p class="introducao">Mudanças valem só para os próximos pedidos.</p>
+
+  <form [formGroup]="formulario" (ngSubmit)="salvar()" novalidate>
+    <section class="cartao">
+      <div class="campos">
+        <div class="campo">
+          <label for="codigo">Código *</label>
+          <input
+            id="codigo"
+            formControlName="codigo"
+            type="text"
+            class="codigo"
+            maxlength="30"
+            autocomplete="off"
+            placeholder="Ex.: NATAL10"
+            [attr.aria-invalid]="campoInvalido('codigo')"
+          />
+          @if (campoInvalido('codigo')) {
+            <small class="erro">Use de 3 a 30 letras sem acento, números, hífen ou sublinhado.</small>
+          } @else {
+            <small>O cliente digita este código no carrinho.</small>
+          }
+        </div>
+        <div class="campo">
+          <label for="tipo">O que o cupom dá *</label>
+          <select id="tipo" formControlName="tipo">
+            <option value="percentual">Porcentagem de desconto</option>
+            <option value="valor">Valor fixo de desconto</option>
+            <option value="sem-desconto">Sem desconto (brinde ou outro benefício)</option>
+          </select>
+        </div>
+        @switch (formulario.controls.tipo.value) {
+          @case ('percentual') {
+            <div class="campo">
+              <label for="percentual">Desconto (%) *</label>
+              <input
+                id="percentual"
+                formControlName="percentual"
+                type="text"
+                inputmode="numeric"
+                maxlength="3"
+                [attr.aria-invalid]="campoInvalido('percentual')"
+              />
+              @if (campoInvalido('percentual')) {
+                <small class="erro">Informe um número inteiro de 1 a 100.</small>
+              }
+            </div>
+          }
+          @case ('valor') {
+            <div class="campo">
+              <label for="valor">Desconto (R$) *</label>
+              <input
+                id="valor"
+                formControlName="valor"
+                type="text"
+                inputmode="decimal"
+                maxlength="14"
+                [attr.aria-invalid]="campoInvalido('valor')"
+              />
+              @if (campoInvalido('valor')) {
+                <small class="erro">Informe um valor, como 20,00.</small>
+              } @else {
+                <small>Se for maior que a compra, o total fica em zero.</small>
+              }
+            </div>
+          }
+        }
+        <div class="campo">
+          <label for="descricao">{{ formulario.controls.tipo.value === 'sem-desconto' ? 'Benefício *' : 'Descrição' }}</label>
+          <input
+            id="descricao"
+            formControlName="descricao"
+            type="text"
+            maxlength="150"
+            placeholder="Ex.: Ganhe uma ecobag"
+            [attr.aria-invalid]="campoInvalido('descricao')"
+          />
+          @if (campoInvalido('descricao')) {
+            <small class="erro">Diga o que o cliente ganha com o cupom.</small>
+          } @else {
+            <small>O cliente vê este texto no carrinho e no pedido.</small>
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="cartao">
+      <h2>Regras opcionais</h2>
+      <div class="campos">
+        <div class="campo">
+          <label for="minimo">Compra mínima (R$)</label>
+          <input
+            id="minimo"
+            formControlName="minimo"
+            type="text"
+            inputmode="decimal"
+            maxlength="14"
+            placeholder="Sem mínimo"
+            [attr.aria-invalid]="campoInvalido('minimo')"
+          />
+          @if (campoInvalido('minimo')) {
+            <small class="erro">Informe um valor, como 100,00, ou deixe em branco.</small>
+          }
+        </div>
+        <div class="campo">
+          <label for="limiteUsos">Limite total de usos</label>
+          <input
+            id="limiteUsos"
+            formControlName="limiteUsos"
+            type="text"
+            inputmode="numeric"
+            maxlength="6"
+            placeholder="Sem limite"
+            [attr.aria-invalid]="campoInvalido('limiteUsos')"
+          />
+          @if (campoInvalido('limiteUsos')) {
+            <small class="erro">Informe um número inteiro maior que zero ou deixe em branco.</small>
+          } @else {
+            <small>Soma os pedidos de todos os clientes.</small>
+          }
+        </div>
+        <div class="campo">
+          <label for="validoAte">Vale até</label>
+          <input id="validoAte" type="date" formControlName="validoAte" />
+          <small>Inclui o dia escolhido. Em branco, não vence.</small>
+        </div>
+      </div>
+      <label class="opcao-ativo">
+        <input type="checkbox" formControlName="ativo" />
+        Cupom ativo
+      </label>
+    </section>
+
+    <div class="acoes">
+      <button class="botao-secundario" type="button" (click)="editando.set(null)">Cancelar</button>
+      <button class="botao-principal" type="submit" [disabled]="salvando()">
+        {{ salvando() ? 'Salvando...' : 'Salvar cupom' }}
+      </button>
+    </div>
+  </form>
+} @else {
+  <div class="cabecalho">
+    <div>
+      <h1>Cupons</h1>
+      <p class="introducao">
+        Valem sobre o total dos produtos, inclusive os em promoção. O cliente usa um por pedido,
+        quantas vezes quiser.
+      </p>
+    </div>
+    <button class="botao-principal" type="button" (click)="abrirFormulario('novo')">
+      Novo cupom
+    </button>
+  </div>
+
+  @switch (estado()) {
+    @case ('carregando') {
+      <p role="status">Carregando cupons...</p>
+    }
+    @case ('erro') {
+      <section class="cartao">
+        <p>Não foi possível carregar os cupons.</p>
+        <button class="botao-principal" type="button" (click)="carregar()">Tentar novamente</button>
+      </section>
+    }
+    @case ('pronto') {
+      @for (cupom of cupons(); track cupom.id) {
+        @let situacaoAtual = situacao(cupom);
+        <article class="cartao cupom">
+          <div>
+            <h2>
+              {{ cupom.codigo }}
+              <span class="situacao" [class.valendo]="situacaoAtual === 'Valendo'">
+                {{ situacaoAtual }}
+              </span>
+            </h2>
+            <p>
+              @if (cupom.percentual) {
+                <strong>{{ cupom.percentual }}% de desconto</strong>
+              } @else if (cupom.valorCentavos) {
+                <strong>{{ cupom.valorCentavos / 100 | currency: 'BRL' }} de desconto</strong>
+              }
+              {{ cupom.descricao }}
+            </p>
+            <p class="regras">
+              {{ resumoUsos(cupom) }}
+              @if (cupom.minimoCentavos) {
+                · mínimo de {{ cupom.minimoCentavos / 100 | currency: 'BRL' }}
+              }
+              @if (cupom.validoAte) {
+                · até {{ data(cupom.validoAte) }}
+              }
+            </p>
+          </div>
+          <div class="acoes-cupom">
+            <button
+              class="botao-secundario"
+              type="button"
+              [disabled]="salvando()"
+              [attr.aria-label]="'Editar ' + cupom.codigo"
+              (click)="abrirFormulario(cupom)"
+            >
+              Editar
+            </button>
+            <button
+              class="botao-secundario"
+              type="button"
+              [disabled]="salvando()"
+              [attr.aria-label]="(cupom.ativo ? 'Desativar ' : 'Ativar ') + cupom.codigo"
+              (click)="alternarAtivo(cupom)"
+            >
+              {{ cupom.ativo ? 'Desativar' : 'Ativar' }}
+            </button>
+          </div>
+        </article>
+      } @empty {
+        <p class="cartao">Nenhum cupom ainda. Crie o primeiro em "Novo cupom".</p>
+      }
+    }
+  }
+}

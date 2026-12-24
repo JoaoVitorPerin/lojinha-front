@@ -12,6 +12,8 @@ import { HeaderComponent } from '../../../shared/header/header.component';
 import { NotificacaoService } from '../../../shared/notificacao.service';
 import { CarrinhoService } from '../carrinho/carrinho.service';
 import { EstoqueCarrinhoService } from '../carrinho/estoque-carrinho.service';
+import { CupomComponent } from '../cupom/cupom.component';
+import { CupomService } from '../cupom/cupom.service';
 import { EnderecoService } from '../endereco/endereco.service';
 import { PedidoService } from '../pedido.service';
 
@@ -19,11 +21,12 @@ import { PedidoService } from '../pedido.service';
   selector: 'app-revisao-checkout',
   templateUrl: './revisao.component.html',
   styleUrls: ['./revisao.component.scss'],
-  imports: [CurrencyPipe, HeaderComponent, RouterLink],
+  imports: [CupomComponent, CurrencyPipe, HeaderComponent, RouterLink],
 })
 export class RevisaoComponent {
   protected readonly tenant = inject(TenantService);
   protected readonly carrinho = inject(CarrinhoService);
+  protected readonly cupom = inject(CupomService);
   private readonly enderecoService = inject(EnderecoService);
   private readonly pedidoService = inject(PedidoService);
   private readonly router = inject(Router);
@@ -78,7 +81,7 @@ export class RevisaoComponent {
     const loja = this.tenant.loja();
     const endereco = this.endereco();
     const itens = this.itens();
-    if (this.finalizando()) return;
+    if (this.finalizando() || this.cupom.consultando()) return;
     if (!loja || !endereco || itens.length === 0 || !this.confirmacao()) {
       this.notificacoes.aviso('Confirme os produtos e o endereço antes de finalizar o pedido.');
       return;
@@ -105,7 +108,16 @@ export class RevisaoComponent {
     enderecoId: string,
   ): Promise<Pedido | null> {
     try {
-      const pedido = await firstValueFrom(this.pedidoService.criar(slug, { itens, enderecoId }));
+      const cupom = this.cupom.aplicado();
+      const pedido = await firstValueFrom(
+        this.pedidoService.criar(slug, {
+          itens,
+          enderecoId,
+          ...(cupom && {
+            cupom: { codigo: cupom.codigo, descontoCentavos: this.cupom.descontoCentavos() },
+          }),
+        }),
+      );
       this.pedidoPendente.set(pedido);
       this.notificacoes.sucesso('Pedido registrado com sucesso.');
       return pedido;
@@ -118,9 +130,10 @@ export class RevisaoComponent {
         'checkout/revisao',
       );
       if (erro instanceof HttpErrorResponse && erro.status === 409) {
-        // O cliente precisa ver os novos preços e quantidades antes de confirmar de novo.
+        // O cliente precisa ver os novos preços, quantidades e desconto antes de confirmar de novo.
         this.confirmacao.set(false);
         this.estoque.conferir();
+        this.cupom.conferir();
       }
       return null;
     }
@@ -143,6 +156,7 @@ export class RevisaoComponent {
       }
 
       this.carrinho.limpar();
+      this.cupom.remover();
       this.pedidoPendente.set(null);
     } catch (erro) {
       console.error('Não foi possível abrir a confirmação do pedido.', erro);

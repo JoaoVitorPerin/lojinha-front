@@ -14,6 +14,7 @@ import {
 interface NovoPedido {
   itens: ItemCarrinho[];
   enderecoId: string;
+  cupom?: { codigo: string; descontoCentavos: number };
 }
 
 /** Pedidos do cliente. Só chame no navegador: a sessão não existe no servidor. */
@@ -23,10 +24,13 @@ export class PedidoService {
   private readonly apiBaseUrl = inject(API_BASE_URL);
 
   /** Envia o que foi escolhido; preços, estoque e total definitivos são calculados pela API. */
-  criar(lojaSlug: string, { itens, enderecoId }: NovoPedido): Observable<Pedido> {
+  criar(lojaSlug: string, { itens, enderecoId, cupom }: NovoPedido): Observable<Pedido> {
     const pedido = {
       enderecoId,
-      totalCentavos: itens.reduce((soma, i) => soma + i.precoCentavos * i.quantidade, 0),
+      ...(cupom && { cupom: cupom.codigo }),
+      totalCentavos:
+        itens.reduce((soma, i) => soma + i.precoCentavos * i.quantidade, 0) -
+        (cupom?.descontoCentavos ?? 0),
       itens: itens.map(({ produtoId, tamanho, quantidade }) => ({
         produtoId,
         ...(tamanho && { tamanho }),

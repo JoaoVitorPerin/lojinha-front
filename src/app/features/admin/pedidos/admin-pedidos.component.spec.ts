@@ -9,6 +9,7 @@ import { NotificacaoService } from '../../../shared/notificacao.service';
 import { AdminSessaoService } from '../admin-sessao.service';
 import { AdminPedidoService } from './admin-pedido.service';
 import { AdminPedidosComponent } from './admin-pedidos.component';
+import { AvisoPedidosService } from './aviso-pedidos.service';
 
 describe('AdminPedidosComponent', () => {
   const pedido: Pedido = {
@@ -34,6 +35,8 @@ describe('AdminPedidosComponent', () => {
   const listar = vi.fn();
   const mudarStatus = vi.fn();
   const tratarErro = vi.fn();
+  const novos = signal(0);
+  const atualizar = vi.fn();
   let fixture: ComponentFixture<AdminPedidosComponent>;
   let elemento: HTMLElement;
 
@@ -43,6 +46,8 @@ describe('AdminPedidosComponent', () => {
       .mockReset()
       .mockImplementation((_slug, _id, status) => of({ ...pedido, status }));
     tratarErro.mockReset();
+    atualizar.mockReset();
+    novos.set(0);
     TestBed.configureTestingModule({
       providers: [
         {
@@ -51,6 +56,10 @@ describe('AdminPedidosComponent', () => {
         },
         { provide: AdminPedidoService, useValue: { listar, mudarStatus } },
         { provide: AdminSessaoService, useValue: { tratarErro } },
+        {
+          provide: AvisoPedidosService,
+          useValue: { novos, atualizar, marcarVistos: () => novos.set(0) },
+        },
         { provide: NotificacaoService, useValue: { sucesso: vi.fn() } },
       ],
     });
@@ -81,6 +90,7 @@ describe('AdminPedidosComponent', () => {
     clicar('Confirmar');
     expect(mudarStatus).toHaveBeenCalledWith('moda-bella', 'ped-1', 'confirmado');
     expect(elemento.querySelector('.situacao')?.textContent).toBe('Confirmado');
+    expect(atualizar).toHaveBeenCalledTimes(1);
     clicar('Marcar como entregue');
     expect(elemento.querySelector('.situacao')?.textContent).toBe('Entregue');
   });
@@ -93,6 +103,15 @@ describe('AdminPedidosComponent', () => {
     clicar('Cancelar');
     expect(elemento.querySelector('.situacao')?.textContent).toBe('Cancelado');
     expect(elemento.querySelectorAll('.acoes-pedido button')).toHaveLength(0);
+  });
+
+  it('offers to show the orders that arrived after the list was loaded', () => {
+    novos.set(2);
+    fixture.detectChanges();
+    listar.mockClear();
+    clicar('Chegaram 2 pedidos novos · Mostrar');
+    expect(listar).toHaveBeenCalledTimes(1);
+    expect(elemento.querySelector('.novos')).toBeNull();
   });
 
   it('reloads the list when the order had already changed', () => {

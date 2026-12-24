@@ -9,6 +9,12 @@
   </button>
 </div>
 
+@if (aviso.novos(); as novos) {
+  <button class="botao-principal novos" type="button" (click)="lista.recarregar()">
+    {{ novos === 1 ? 'Chegou 1 pedido novo' : 'Chegaram ' + novos + ' pedidos novos' }} · Mostrar
+  </button>
+}
+
 <div class="filtros">
   <label>
     Buscar

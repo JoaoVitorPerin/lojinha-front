@@ -15,6 +15,7 @@ import { ListaPedidos } from '../../../shared/lista-pedidos';
 import { NotificacaoService } from '../../../shared/notificacao.service';
 import { AdminSessaoService } from '../admin-sessao.service';
 import { AdminPedidoService } from './admin-pedido.service';
+import { AvisoPedidosService } from './aviso-pedidos.service';
 
 interface AcaoPedido {
   nome: string;
@@ -44,6 +45,7 @@ export class AdminPedidosComponent {
   private readonly notificacoes = inject(NotificacaoService);
   private readonly destroyRef = inject(DestroyRef);
 
+  protected readonly aviso = inject(AvisoPedidosService);
   protected readonly situacoes = STATUS_PEDIDO;
   protected readonly nomeStatus = NOME_STATUS_PEDIDO;
   protected readonly acoes = ACOES;
@@ -51,6 +53,7 @@ export class AdminPedidosComponent {
   protected readonly lista = new ListaPedidos(
     (filtro) => {
       const slug = this.tenant.slug();
+      if (!filtro.antes) this.aviso.marcarVistos();
       return slug ? this.pedidoService.listar(slug, filtro) : NEVER;
     },
     (erro) =>
@@ -92,6 +95,7 @@ export class AdminPedidosComponent {
       .subscribe({
         next: (salvo) => {
           this.lista.substituir(salvo);
+          this.aviso.atualizar();
           this.notificacoes.sucesso(
             `Pedido #${salvo.numero}: ${NOME_STATUS_PEDIDO[salvo.status].toLowerCase()}.`,
             'Pedidos',

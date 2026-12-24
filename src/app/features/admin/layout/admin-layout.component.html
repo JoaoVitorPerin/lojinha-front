@@ -3,6 +3,19 @@
     <div class="topo-conteudo content-container">
       <strong>{{ loja.nome }} <span>Painel da loja</span></strong>
       <div class="acoes-topo">
+        <button
+          type="button"
+          [attr.aria-pressed]="som.ligado()"
+          aria-label="Som de pedido novo"
+          (click)="som.alternar()"
+        >
+          <i
+            class="pi"
+            [class]="som.ligado() ? 'pi-volume-up' : 'pi-volume-off'"
+            aria-hidden="true"
+          ></i>
+          {{ som.ligado() ? 'Som ligado' : 'Som desligado' }}
+        </button>
         <a [routerLink]="['/', loja.slug]" target="_blank" rel="noopener">
           <i class="pi pi-external-link" aria-hidden="true"></i>
           Ver loja
@@ -28,6 +41,12 @@
         ariaCurrentWhenActive="page"
       >
         Pedidos
+        @if (aviso.aguardando(); as aguardando) {
+          <span class="contador">
+            {{ aguardando > 99 ? '99+' : aguardando }}
+            <span class="somente-leitor">aguardando</span>
+          </span>
+        }
       </a>
       <a
         [routerLink]="['/', loja.slug, 'admin', 'pagina-inicial']"
@@ -51,6 +70,13 @@
         Categorias
       </a>
     </nav>
+    @if (som.ligado() && som.bloqueado()) {
+      <p class="som-bloqueado">
+        <span class="content-container">
+          Clique em qualquer lugar da página para ativar o som de pedido novo.
+        </span>
+      </p>
+    }
   </header>
 
   <main class="pagina-admin content-container">

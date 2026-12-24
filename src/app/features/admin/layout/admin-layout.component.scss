@@ -29,6 +29,7 @@
 
 .acoes-topo {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
@@ -67,6 +68,7 @@
 }
 
 .abas a {
+  position: relative;
   display: inline-flex;
   min-height: 44px;
   align-items: center;
@@ -80,6 +82,36 @@
   border-bottom-color: var(--cor-primaria, #0a58ca);
   color: #1f2937;
   font-weight: 600;
+}
+
+.contador {
+  margin-left: 0.4rem;
+  border-radius: 99px;
+  padding: 0.1rem 0.5rem;
+  background: #b42318;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.somente-leitor {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+.som-bloqueado {
+  margin: 0;
+  padding-block: 0.5rem;
+  background: #fef3c7;
+  color: #854d0e;
+  font-size: 0.85rem;
+}
+
+.som-bloqueado span {
+  display: block;
 }
 
 a:focus-visible,

@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { of, switchMap } from 'rxjs';
 import { TenantService } from '../../../core/tenant/tenant.service';
+import { filtrarProdutos } from '../filtrar-produtos';
 import { ProdutoService } from '../produto.service';
 import { BannerService } from '../banner.service';
 import { CarouselProdutoComponent } from '../../../shared/carousel-produto/carousel-produto.component';
@@ -37,14 +38,9 @@ export class ListaProdutos {
     { initialValue: [] },
   );
 
-  protected readonly produtosFiltrados = computed(() => {
-    const termo = this.termoBusca().trim().toLocaleLowerCase('pt-BR');
-    if (!termo) return this.produtos();
-
-    return this.produtos().filter((produto) =>
-      `${produto.nome} ${produto.descricao ?? ''}`.toLocaleLowerCase('pt-BR').includes(termo),
-    );
-  });
+  protected readonly produtosFiltrados = computed(() =>
+    filtrarProdutos(this.produtos(), this.termoBusca()),
+  );
 
   protected readonly produtosEmOferta = computed(() =>
     this.produtosFiltrados().filter(

@@ -53,6 +53,14 @@ export const routes: Routes = [
               import('./features/admin/admin.component').then((m) => m.AdminComponent),
           },
           {
+            path: 'categorias',
+            title: 'Categorias da loja',
+            loadComponent: () =>
+              import('./features/admin/categorias/admin-categorias.component').then(
+                (m) => m.AdminCategoriasComponent,
+              ),
+          },
+          {
             path: 'produtos',
             title: 'Produtos da loja',
             loadComponent: () =>
@@ -130,6 +138,14 @@ export const routes: Routes = [
         title: 'Minha conta',
         loadComponent: () =>
           import('./features/minha-conta/minha-conta.component').then((m) => m.MinhaContaComponent),
+      },
+      {
+        path: 'categoria/:categoriaSlug',
+        title: 'Categoria',
+        loadComponent: () =>
+          import('./features/catalogo/categoria/categoria.component').then(
+            (m) => m.CategoriaComponent,
+          ),
       },
       {
         path: 'produto/:produtoId',

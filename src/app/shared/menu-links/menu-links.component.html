@@ -1,0 +1,13 @@
+@if (itens().length > 0) {
+  <nav [attr.aria-label]="rotuloAcessivel()">
+    <ul>
+      @for (item of itens(); track item.id) {
+        <li>
+          <a [routerLink]="item.link" routerLinkActive="ativo" ariaCurrentWhenActive="page">
+            {{ item.rotulo }}
+          </a>
+        </li>
+      }
+    </ul>
+  </nav>
+}

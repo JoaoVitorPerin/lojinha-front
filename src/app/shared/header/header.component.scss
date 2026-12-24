@@ -16,10 +16,13 @@
     justify-content: space-between;
 }
 
-.marca-motion {
-    display: block;
+.marca-area {
     flex: 0 0 160px;
     min-width: 0;
+    transition:
+        opacity 180ms ease,
+        transform 180ms ease,
+        visibility 0s;
 }
 
 .marca {
@@ -188,7 +191,7 @@
             padding 240ms ease;
     }
 
-    .marca-motion {
+    .marca-area {
         grid-area: marca;
         flex-basis: auto;
         overflow: hidden;
@@ -242,7 +245,7 @@
         padding-block: 0.5rem;
     }
 
-    .header-content--compact .marca-motion {
+    .header-content--compact .marca-area {
         position: absolute;
         z-index: 1;
         top: 0;
@@ -251,6 +254,11 @@
         height: 40px;
         overflow: visible;
         pointer-events: none;
+        opacity: 0;
+        transform: translateY(-0.5rem) scale(0.96);
+        // Só sai da navegação por teclado quando a transição termina.
+        visibility: hidden;
+        transition-delay: 0s, 0s, 180ms;
     }
 
     .header-content--compact .acoes-header {
@@ -281,29 +289,12 @@
     }
 }
 
-.marca-enter-from,
-.marca-leave-to {
-    opacity: 0;
-    transform: translateY(-0.5rem) scale(0.96);
-}
-
-.marca-enter-active,
-.marca-leave-active {
-    transition: opacity 180ms ease, transform 180ms ease;
-}
-
-.marca-enter-to,
-.marca-leave-from {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-}
-
 @media (prefers-reduced-motion: reduce) {
     .header-bar,
     .header-content,
     .busca,
-    .marca-enter-active,
-    .marca-leave-active {
+    .marca-area,
+    .header-content--compact .marca-area {
         transition: none;
     }
 }

@@ -12,6 +12,8 @@ import { CarrinhoService } from '../checkout/carrinho/carrinho.service';
 import { PedidoService } from '../checkout/pedido.service';
 import { DadosContaService } from './dados-conta.service';
 import { MinhaContaComponent } from './minha-conta.component';
+import { of } from 'rxjs';
+import { CategoriaService } from '../../features/catalogo/categoria.service';
 
 describe('MinhaContaComponent', () => {
   let component: MinhaContaComponent;
@@ -56,6 +58,7 @@ describe('MinhaContaComponent', () => {
     await TestBed.configureTestingModule({
       imports: [MinhaContaComponent],
       providers: [
+        { provide: CategoriaService, useValue: { listar: () => of([]) } },
         {
           provide: AuthService,
           useValue: {

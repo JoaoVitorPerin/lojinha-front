@@ -7,6 +7,7 @@ import { produtoDaApi, produtosDaApi } from '../../catalogo/produto-api';
 
 export interface DadosProduto {
   nome: string;
+  categoriaId: string | null;
   descricao: string | null;
   precoCentavos: number;
   precoDescontoCentavos: number | null;

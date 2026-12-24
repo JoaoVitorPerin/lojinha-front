@@ -1,0 +1,43 @@
+@if (tenant.loja(); as loja) {
+  <app-header (buscaChange)="termoBusca.set($event)"></app-header>
+
+  <main class="pagina-categoria content-container">
+    @if (categoria(); as categoria) {
+      <nav class="caminho" aria-label="Navegação estrutural">
+        <a [routerLink]="['/', loja.slug]">Início</a>
+        <i class="pi pi-angle-right" aria-hidden="true"></i>
+        <span aria-current="page">{{ categoria.nome }}</span>
+      </nav>
+      <h1>{{ categoria.nome }}</h1>
+
+      @if (produtos().length > 0) {
+        <ul class="grade-produtos">
+          @for (produto of produtos(); track produto.id) {
+            <li><app-card-produto [produto]="produto"></app-card-produto></li>
+          }
+        </ul>
+      } @else {
+        <p class="estado" role="status">
+          {{
+            termoBusca().trim()
+              ? 'Nenhum produto desta categoria corresponde à sua busca.'
+              : 'Ainda não há produtos nesta categoria.'
+          }}
+        </p>
+      }
+    } @else if (catalogo() === null) {
+      <p class="estado" role="status">Carregando produtos...</p>
+    } @else {
+      <section class="estado" aria-live="polite">
+        @if (catalogo() === 'erro') {
+          <h1>Não foi possível abrir a categoria</h1>
+          <p>Tente novamente em instantes.</p>
+        } @else {
+          <h1>Categoria não encontrada</h1>
+          <p>Esta categoria não está disponível nesta loja.</p>
+        }
+        <a [routerLink]="['/', loja.slug]">Voltar para a loja</a>
+      </section>
+    }
+  </main>
+}

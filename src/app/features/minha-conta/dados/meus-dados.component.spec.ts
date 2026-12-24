@@ -10,6 +10,8 @@ import { Loja } from '../../../models/loja.model';
 import { NotificacaoService } from '../../../shared/notificacao.service';
 import { CarrinhoService } from '../../checkout/carrinho/carrinho.service';
 import { MeusDadosComponent } from './meus-dados.component';
+import { of } from 'rxjs';
+import { CategoriaService } from '../../../features/catalogo/categoria.service';
 
 describe('MeusDadosComponent', () => {
   let fixture: ComponentFixture<MeusDadosComponent>;
@@ -41,6 +43,7 @@ describe('MeusDadosComponent', () => {
     await TestBed.configureTestingModule({
       imports: [MeusDadosComponent],
       providers: [
+        { provide: CategoriaService, useValue: { listar: () => of([]) } },
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: API_BASE_URL, useValue: 'http://localhost:5002/api' },

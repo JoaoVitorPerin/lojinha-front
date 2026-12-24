@@ -1,0 +1,95 @@
+<h1>Categorias</h1>
+<p class="introducao">
+  Escolha até {{ maximoMenu }} categorias para o menu da loja, abaixo da busca. Elas aparecem na
+  ordem em que você marcar.
+</p>
+
+@switch (estado()) {
+  @case ('carregando') {
+    <p role="status">Carregando categorias...</p>
+  }
+  @case ('erro') {
+    <section class="cartao">
+      <p>Não foi possível carregar as categorias.</p>
+      <button class="botao-principal" type="button" (click)="carregar()">Tentar novamente</button>
+    </section>
+  }
+  @case ('pronto') {
+    <form class="cartao" [formGroup]="formulario" (ngSubmit)="salvar()" novalidate>
+      <div class="linha-formulario campos">
+        <div class="campo">
+          <label for="nome-categoria">
+            {{ renomeando() ? 'Novo nome da categoria' : 'Nova categoria' }}
+          </label>
+          <input
+            id="nome-categoria"
+            type="text"
+            formControlName="nome"
+            maxlength="40"
+            placeholder="Ex.: Bebidas"
+            [attr.aria-invalid]="nomeInvalido()"
+          />
+          @if (nomeInvalido()) {
+            <small class="erro">Informe um nome com letras ou números.</small>
+          }
+        </div>
+        <div class="acoes-formulario">
+          @if (renomeando()) {
+            <button class="botao-secundario" type="button" (click)="cancelarRenomeacao()">
+              Cancelar
+            </button>
+          }
+          <button class="botao-principal" type="submit" [disabled]="salvando()">
+            {{ renomeando() ? 'Salvar nome' : 'Adicionar' }}
+          </button>
+        </div>
+      </div>
+    </form>
+
+    @if (categorias().length > 0) {
+      <p class="contador" role="status">{{ menu().length }} de {{ maximoMenu }} no menu da loja</p>
+    }
+    <ul class="lista-categorias">
+      @for (categoria of categorias(); track categoria.id) {
+        <li class="cartao">
+          <strong>{{ categoria.nome }}</strong>
+          <label class="opcao-menu">
+            <input
+              type="checkbox"
+              [checked]="categoria.posicaoMenu !== undefined"
+              [disabled]="
+                salvando() ||
+                (categoria.posicaoMenu === undefined && menu().length >= maximoMenu)
+              "
+              [attr.aria-label]="'Exibir ' + categoria.nome + ' no menu da loja'"
+              (change)="alternarMenu(categoria, $event)"
+            />
+            Exibir no menu
+          </label>
+          <div class="acoes-categoria">
+            <button
+              class="botao-secundario"
+              type="button"
+              [disabled]="salvando()"
+              [attr.aria-label]="'Renomear ' + categoria.nome"
+              (click)="iniciarRenomeacao(categoria)"
+            >
+              Renomear
+            </button>
+            <button
+              class="botao-secundario"
+              type="button"
+              [disabled]="salvando()"
+              [attr.aria-label]="'Excluir ' + categoria.nome"
+              (click)="excluir(categoria)"
+            >
+              Excluir
+            </button>
+          </div>
+        </li>
+      } @empty {
+        <li class="cartao">Nenhuma categoria ainda. Crie a primeira no campo acima.</li>
+      }
+    </ul>
+  }
+}

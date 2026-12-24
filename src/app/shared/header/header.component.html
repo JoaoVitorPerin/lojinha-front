@@ -5,16 +5,7 @@
             [class.header-content--compact]="headerCompact()"
             [class.header-content--sem-busca]="!mostrarBusca()"
         >
-            <p-motion
-                class="marca-motion"
-                [visible]="!headerCompact()"
-                [enterFromClass]="'marca-enter-from'"
-                [enterActiveClass]="'marca-enter-active'"
-                [enterToClass]="'marca-enter-to'"
-                [leaveFromClass]="'marca-leave-from'"
-                [leaveActiveClass]="'marca-leave-active'"
-                [leaveToClass]="'marca-leave-to'"
-            >
+            <div class="marca-area">
                 <a
                     class="marca"
                     [routerLink]="['/', loja.slug]"
@@ -26,7 +17,7 @@
                         <span class="nome-loja">{{ loja.nome }}</span>
                     }
                 </a>
-            </p-motion>
+            </div>
 
             @if (mostrarBusca()) {
                 <form class="busca" role="search" (submit)="enviarBusca($event)">
@@ -82,5 +73,10 @@
                 }
             </div>
         </div>
+        <app-menu-links
+            class="content-container"
+            rotuloAcessivel="Categorias da loja"
+            [itens]="itensMenu()"
+        ></app-menu-links>
     </header>
 }

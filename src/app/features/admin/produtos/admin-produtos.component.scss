@@ -11,6 +11,12 @@
   grid-column: 1 / -1;
 }
 
+.campos select {
+  min-height: 46px;
+  background: #fff;
+}
+
+.campos select,
 .campos textarea {
   box-sizing: border-box;
   width: 100%;
@@ -19,9 +25,13 @@
   padding: 0.7rem 0.8rem;
   color: #1f2937;
   font: inherit;
+}
+
+.campos textarea {
   resize: vertical;
 }
 
+.campos select:focus-visible,
 .campos textarea:focus-visible {
   outline: 3px solid color-mix(in srgb, var(--cor-primaria, #0a58ca) 45%, white);
   outline-offset: 2px;

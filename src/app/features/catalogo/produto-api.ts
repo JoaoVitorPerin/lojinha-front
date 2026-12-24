@@ -23,6 +23,7 @@ export function produtoDaApi(valor: unknown): Produto {
   return {
     id,
     lojaId,
+    categoriaId: textoOpcional(produto['categoriaId']),
     nome,
     descricao: textoOpcional(produto['descricao']),
     precoCentavos,

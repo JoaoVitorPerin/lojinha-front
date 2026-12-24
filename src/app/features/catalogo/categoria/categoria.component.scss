@@ -1,0 +1,46 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  background: var(--cor-fundo, #f5f5f5);
+}
+
+.pagina-categoria {
+  padding-block: 1.25rem 3rem;
+}
+
+.caminho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+.caminho a,
+.estado a {
+  color: var(--cor-primaria, #0a58ca);
+}
+
+h1 {
+  margin: 1rem 0;
+  font-size: 1.4rem;
+}
+
+.grade-produtos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.grade-produtos li {
+  min-width: 0;
+}
+
+.estado {
+  padding-block: 2.5rem;
+  text-align: center;
+}

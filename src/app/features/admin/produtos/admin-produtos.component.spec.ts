@@ -12,6 +12,7 @@ describe('AdminProdutosComponent', () => {
   const URL = 'http://localhost:5002/api/tenants/padaria-do-ze/admin/products';
   const bolo = {
     id: 'b1',
+    categoriaId: 'c1',
     lojaId: 'l1',
     nome: 'Bolo',
     descricao: null,
@@ -43,7 +44,14 @@ describe('AdminProdutosComponent', () => {
 
   afterEach(() => http.verify());
 
+  function carregarCategorias(): void {
+    http
+      .expectOne('http://localhost:5002/api/tenants/padaria-do-ze/categories')
+      .flush([{ id: 'c1', nome: 'Doces', slug: 'doces', posicaoMenu: null }]);
+  }
+
   function carregarLista(): void {
+    carregarCategorias();
     http.expectOne(URL).flush([bolo]);
     fixture.detectChanges();
   }
@@ -67,12 +75,16 @@ describe('AdminProdutosComponent', () => {
     clicar('Novo produto');
     preencher('nome', ' Sonho ');
     preencher('preco', '9,90');
+    const categoria = elemento.querySelector('#categoria') as HTMLSelectElement;
+    categoria.value = 'c1';
+    categoria.dispatchEvent(new Event('change'));
     clicar('Salvar produto');
 
     const requisicao = http.expectOne(URL);
     expect(requisicao.request.method).toBe('POST');
     expect(requisicao.request.body).toEqual({
       nome: 'Sonho',
+      categoriaId: 'c1',
       descricao: null,
       precoCentavos: 990,
       precoDescontoCentavos: null,
@@ -130,6 +142,7 @@ describe('AdminProdutosComponent', () => {
 
   it('returns to login when the access was removed', () => {
     const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    carregarCategorias();
     http.expectOne(URL).flush(null, { status: 403, statusText: 'Forbidden' });
     expect(navegar).toHaveBeenCalledWith(['/', 'padaria-do-ze', 'admin', 'login']);
   });

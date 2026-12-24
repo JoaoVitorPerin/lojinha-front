@@ -11,19 +11,23 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { MotionModule } from 'primeng/motion';
+import { catchError, of, switchMap } from 'rxjs';
+import { CategoriaService } from '../../features/catalogo/categoria.service';
 import { CarrinhoService } from '../../features/checkout/carrinho/carrinho.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { TenantService } from '../../core/tenant/tenant.service';
 import { DadosContaService } from '../../features/minha-conta/dados-conta.service';
+import { categoriasDoMenu } from '../../models/categoria.model';
+import { ItemMenuLink, MenuLinksComponent } from '../menu-links/menu-links.component';
 import { NotificacaoService } from '../notificacao.service';
 
 @Component({
   selector: 'app-header',
   templateUrl: './header.component.html',
   styleUrls: ['./header.component.scss'],
-  imports: [MotionModule, RouterLink],
+  imports: [MenuLinksComponent, RouterLink],
 })
 export class HeaderComponent {
   protected readonly tenant = inject(TenantService);
@@ -31,6 +35,7 @@ export class HeaderComponent {
   protected readonly headerCompact = signal(false);
   private readonly auth = inject(AuthService);
   private readonly dadosContaService = inject(DadosContaService);
+  private readonly categoriaService = inject(CategoriaService);
   private readonly notificacoes = inject(NotificacaoService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
@@ -50,6 +55,28 @@ export class HeaderComponent {
   mostrarBusca = input(true);
   mostrarCarrinho = input(true);
   readonly buscaChange = output<string>();
+
+  /** O menu acompanha a busca; se as categorias falharem, a página segue sem ele. */
+  private readonly lojaDoMenu = computed(() =>
+    this.mostrarBusca() ? (this.tenant.loja()?.slug ?? null) : null,
+  );
+  private readonly categorias = toSignal(
+    toObservable(this.lojaDoMenu).pipe(
+      switchMap((slug) =>
+        slug ? this.categoriaService.listar(slug).pipe(catchError(() => of([]))) : of([]),
+      ),
+    ),
+    { initialValue: [] },
+  );
+  protected readonly itensMenu = computed<ItemMenuLink[]>(() => {
+    const loja = this.lojaDoMenu();
+    if (!loja) return [];
+    return categoriasDoMenu(this.categorias()).map(({ id, nome, slug }) => ({
+      id,
+      rotulo: nome,
+      link: ['/', loja, 'categoria', slug],
+    }));
+  });
 
   constructor() {
     effect(() => {

@@ -51,6 +51,19 @@
       </div>
 
       <div class="campo campo-largo">
+        <label for="categoria">Categoria</label>
+        <select id="categoria" formControlName="categoriaId">
+          <option value="">Sem categoria</option>
+          @for (categoria of categorias(); track categoria.id) {
+            <option [value]="categoria.id">{{ categoria.nome }}</option>
+          }
+        </select>
+        @if (categorias().length === 0) {
+          <small>Crie categorias na aba Categorias para organizar a loja.</small>
+        }
+      </div>
+
+      <div class="campo campo-largo">
         <label for="descricao">Descrição</label>
         <textarea id="descricao" formControlName="descricao" rows="4" maxlength="2000"></textarea>
       </div>
@@ -138,6 +151,7 @@
                   {{ item.precoCentavos / 100 | currency: 'BRL' }}
                 }
               </span>
+              <small>{{ nomeCategoria(item) }}</small>
               @if (!item.ativo) {
                 <small>Oculto na loja</small>
               }

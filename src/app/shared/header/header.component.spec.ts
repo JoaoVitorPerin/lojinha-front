@@ -10,6 +10,8 @@ import { NotificacaoService } from '../notificacao.service';
 import { DadosContaService } from '../../features/minha-conta/dados-conta.service';
 
 import { HeaderComponent } from './header.component';
+import { of, throwError } from 'rxjs';
+import { CategoriaService } from '../../features/catalogo/categoria.service';
 
 describe('HeaderComponent', () => {
   let component: HeaderComponent;
@@ -23,12 +25,21 @@ describe('HeaderComponent', () => {
     tema: { primaria: '#000000', fundo: '#ffffff', texto: '#000000' },
   };
   let usuario: UsuarioAutenticado | null;
+  const listarCategorias = vi.fn();
 
   beforeEach(async () => {
     usuario = null;
+    listarCategorias.mockReturnValue(
+      of([
+        { id: 'c1', nome: 'Bebidas', slug: 'bebidas', posicaoMenu: 2 },
+        { id: 'c2', nome: 'Doces', slug: 'doces', posicaoMenu: 1 },
+        { id: 'c3', nome: 'Frios', slug: 'frios' },
+      ]),
+    );
     await TestBed.configureTestingModule({
       imports: [HeaderComponent],
       providers: [
+        { provide: CategoriaService, useValue: { listar: listarCategorias } },
         { provide: TenantService, useValue: { loja: signal(loja) } },
         { provide: CarrinhoService, useValue: { quantidadeTotal: signal(2) } },
         {
@@ -103,5 +114,29 @@ describe('HeaderComponent', () => {
     expect(fixture.nativeElement.querySelector('.marca')?.getAttribute('href')).toBe(
       '/loja-teste',
     );
+  });
+
+  function linksDoMenu(): (string | null)[] {
+    return [...fixture.nativeElement.querySelectorAll('app-menu-links a')].map((link) =>
+      link.getAttribute('href'),
+    );
+  }
+
+  it('shows only the selected categories, in the chosen order', () => {
+    expect(linksDoMenu()).toEqual(['/loja-teste/categoria/doces', '/loja-teste/categoria/bebidas']);
+  });
+
+  it('hides the menu together with the search', () => {
+    fixture.componentRef.setInput('mostrarBusca', false);
+    fixture.detectChanges();
+    expect(linksDoMenu()).toEqual([]);
+  });
+
+  it('keeps the header working when categories fail to load', () => {
+    listarCategorias.mockReturnValue(throwError(() => new Error('API indisponível')));
+    fixture = TestBed.createComponent(HeaderComponent);
+    fixture.detectChanges();
+    expect(linksDoMenu()).toEqual([]);
+    expect(fixture.nativeElement.querySelector('.busca')).toBeTruthy();
   });
 });

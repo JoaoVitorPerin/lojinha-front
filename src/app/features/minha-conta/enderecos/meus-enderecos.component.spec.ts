@@ -12,6 +12,7 @@ import { CarrinhoService } from '../../checkout/carrinho/carrinho.service';
 import { DadosContaService } from '../dados-conta.service';
 import { EnderecoService } from '../../checkout/endereco/endereco.service';
 import { MeusEnderecosComponent } from './meus-enderecos.component';
+import { CategoriaService } from '../../../features/catalogo/categoria.service';
 
 describe('MeusEnderecosComponent', () => {
   let fixture: ComponentFixture<MeusEnderecosComponent>;
@@ -58,6 +59,7 @@ describe('MeusEnderecosComponent', () => {
     await TestBed.configureTestingModule({
       imports: [MeusEnderecosComponent],
       providers: [
+        { provide: CategoriaService, useValue: { listar: () => of([]) } },
         {
           provide: EnderecoService,
           useValue: {

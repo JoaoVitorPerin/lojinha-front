@@ -10,6 +10,7 @@ export interface AvaliacaoProduto {
 export interface Produto {
   id: string;
   lojaId: string;
+  categoriaId?: string;
   nome: string;
   descricao?: string;
   precoCentavos: number;

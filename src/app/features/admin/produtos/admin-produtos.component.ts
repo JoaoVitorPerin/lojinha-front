@@ -8,12 +8,14 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { finalize } from 'rxjs';
+import { finalize, forkJoin } from 'rxjs';
 import { TenantService } from '../../../core/tenant/tenant.service';
 import { validarUrlImagem } from '../../../core/validation/url-imagem';
+import { Categoria } from '../../../models/categoria.model';
 import { Produto } from '../../../models/produto.model';
 import { NotificacaoService } from '../../../shared/notificacao.service';
 import { AdminSessaoService } from '../admin-sessao.service';
+import { AdminCategoriaService } from '../categorias/admin-categoria.service';
 import { AdminProdutoService, DadosProduto } from './admin-produto.service';
 import { formatarPreco, lerPrecoEmCentavos } from './preco';
 
@@ -39,12 +41,14 @@ function validarDesconto(formulario: AbstractControl): ValidationErrors | null {
 export class AdminProdutosComponent {
   private readonly tenant = inject(TenantService);
   private readonly produtoService = inject(AdminProdutoService);
+  private readonly categoriaService = inject(AdminCategoriaService);
   private readonly sessao = inject(AdminSessaoService);
   private readonly notificacoes = inject(NotificacaoService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly estado = signal<'carregando' | 'pronto' | 'erro'>('carregando');
   protected readonly produtos = signal<Produto[]>([]);
+  protected readonly categorias = signal<Categoria[]>([]);
   /** Produto aberto no formulário: 'novo' para cadastro ou null quando a lista está visível. */
   protected readonly editando = signal<Produto | 'novo' | null>(null);
   protected readonly salvando = signal(false);
@@ -52,6 +56,7 @@ export class AdminProdutosComponent {
   protected readonly formulario = inject(FormBuilder).nonNullable.group(
     {
       nome: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(120)]],
+      categoriaId: [''],
       descricao: ['', [Validators.maxLength(2000)]],
       preco: ['', [Validators.required, validarPreco]],
       precoDesconto: ['', [validarPreco]],
@@ -70,12 +75,15 @@ export class AdminProdutosComponent {
     if (!slug) return;
 
     this.estado.set('carregando');
-    this.produtoService
-      .listar(slug)
+    forkJoin({
+      produtos: this.produtoService.listar(slug),
+      categorias: this.categoriaService.listar(slug),
+    })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (produtos) => {
+        next: ({ produtos, categorias }) => {
           this.produtos.set(produtos);
+          this.categorias.set(categorias);
           this.estado.set('pronto');
         },
         error: (erro: unknown) => {
@@ -89,6 +97,7 @@ export class AdminProdutosComponent {
     const dados = produto === 'novo' ? null : produto;
     this.formulario.reset({
       nome: dados?.nome ?? '',
+      categoriaId: dados?.categoriaId ?? '',
       descricao: dados?.descricao ?? '',
       preco: dados ? formatarPreco(dados.precoCentavos) : '',
       precoDesconto:
@@ -104,13 +113,14 @@ export class AdminProdutosComponent {
   protected salvar(): void {
     this.formulario.markAllAsTouched();
     const produto = this.editando();
-    const { nome, descricao, preco, precoDesconto, imagemUrl, ativo } =
+    const { nome, categoriaId, descricao, preco, precoDesconto, imagemUrl, ativo } =
       this.formulario.getRawValue();
     const precoCentavos = lerPrecoEmCentavos(preco);
     if (this.formulario.invalid || precoCentavos === null || !produto) return;
 
     this.enviar(produto, {
       nome: nome.trim(),
+      categoriaId: categoriaId || null,
       descricao: descricao.trim() || null,
       precoCentavos,
       precoDescontoCentavos: lerPrecoEmCentavos(precoDesconto),
@@ -122,12 +132,19 @@ export class AdminProdutosComponent {
   protected alternarAtivo(produto: Produto): void {
     this.enviar(produto, {
       nome: produto.nome,
+      categoriaId: produto.categoriaId ?? null,
       descricao: produto.descricao ?? null,
       precoCentavos: produto.precoCentavos,
       precoDescontoCentavos: produto.precoDescontoCentavos ?? null,
       imagemUrl: produto.imagemUrl ?? null,
       ativo: !produto.ativo,
     });
+  }
+
+  protected nomeCategoria(produto: Produto): string {
+    return (
+      this.categorias().find(({ id }) => id === produto.categoriaId)?.nome ?? 'Sem categoria'
+    );
   }
 
   protected campoInvalido(campo: CampoProduto): boolean {
